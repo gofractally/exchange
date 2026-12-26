@@ -1,0 +1,13 @@
+import "../ui/src/hooks-live.test.ts";
+import "../ui/src/hooks-dummy.test.ts";
+import "../ui/src/lib/num.test.ts";
+import "../ui/src/lib/history.test.ts";
+import "../ui/src/lib/pool.test.ts";
+import "../ui/src/lib/price.test.ts";
+import "../ui/src/lib/time.test.ts";
+import "../ui/src/lib/use.test.tsx";
+import "../ui/src/app.test.tsx";
+import "../ui/src/main.test.ts";
+import "./walk/walk-rules.test.mjs";
+import {run} from "./spec";
+await run();

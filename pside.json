@@ -1,0 +1,127 @@
+{
+  "name": "Exchange",
+  "entry": "ui/src/main.tsx",
+  "web": {},
+  "format": "network-v1",
+  "network": {
+    "name": "Ex",
+    "interfaces": [
+      "accounts",
+      "http",
+      "tokens",
+      "transact"
+    ]
+  },
+  "units": [
+    {
+      "name": "ex-model",
+      "root": "rust/ex-model",
+      "dependencies": [],
+      "role": "library"
+    },
+    {
+      "name": "ex",
+      "root": "rust/ex",
+      "dependencies": [
+        "event-wire",
+        "ex-model",
+        "psio",
+        "psibase",
+        "psibase_service",
+        "psibase_macros",
+        "async_graphql",
+        "serde",
+        "serde_json",
+        "psibase_user_workspace_hack"
+      ],
+      "role": "service"
+    },
+    {
+      "name": "ex-index",
+      "root": "rust/ex-index",
+      "dependencies": [
+        "psio",
+        "psibase",
+        "psibase_service",
+        "psibase_macros",
+        "serde",
+        "ex",
+        "psibase_user_workspace_hack"
+      ],
+      "role": "index"
+    },
+    {
+      "name": "r-tokens",
+      "root": "rust/r-tokens",
+      "dependencies": [
+        "psio",
+        "psibase",
+        "psibase_service",
+        "serde"
+      ],
+      "role": "library"
+    },
+    {
+      "name": "r-ex",
+      "root": "rust/r-ex",
+      "dependencies": [
+        "psio",
+        "psibase",
+        "psibase_service",
+        "serde",
+        "serde_json",
+        "ex",
+        "ex-index",
+        "r-tokens",
+        "async_graphql",
+        "psibase_user_workspace_hack"
+      ],
+      "role": "query"
+    },
+    {
+      "name": "ex-client-api",
+      "root": "rust/ex-client-api",
+      "dependencies": [
+        "psio",
+        "psibase_client_plugin"
+      ],
+      "role": "library"
+    },
+    {
+      "name": "local-tokens-client-api",
+      "root": "rust/tokens-client-api",
+      "dependencies": [
+        "psio",
+        "psibase_client_plugin"
+      ],
+      "role": "library"
+    },
+    {
+      "name": "ex-client-plugin",
+      "root": "rust/ex-client-plugin",
+      "dependencies": [
+        "psio",
+        "psibase",
+        "psibase_client_plugin",
+        "ex-client-api",
+        "ex-model",
+        "local-tokens-client-api",
+        "event-wire",
+        "serde",
+        "serde_json"
+      ],
+      "role": "plugin"
+    },
+    {
+      "name": "ex-cli-view",
+      "root": "rust/ex-cli-view",
+      "dependencies": [
+        "psio",
+        "psibase_client_plugin",
+        "ex-client-api",
+        "ratatui"
+      ],
+      "role": "cli"
+    }
+  ]
+}

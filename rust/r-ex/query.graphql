@@ -1,0 +1,571 @@
+scalar AccountNumber
+
+"""
+A row of the token service by its four parts (service.schema `Address`).
+"""
+type Address {
+	trustee: AccountNumber!
+	beneficiary: AccountNumber!
+	kind: Int!
+	tag: String!
+}
+
+type Audit {
+	summed: Pair!
+	unclaimed: Pair!
+	held: Pair!
+	levelsChecked: Int!
+	levelFaults: Int!
+	complete: Boolean!
+	next: String
+}
+
+type Candle {
+	start: Int!
+	open: Px!
+	high: Px!
+	low: Px!
+	close: Px!
+	base: Int!
+	quote: Int!
+	trades: Int!
+}
+
+type Config {
+	gridBits: Int!
+	maxLevels: Int!
+	"""
+	The least a take may hand over, in atoms of the token it pays
+	with: `max(1, minTake)`, and never more than one whole token.
+	"""
+	minTake: Int!
+	"""
+	STAGE 2: false.
+	"""
+	marginOpen: Boolean!
+}
+
+type Entry {
+	shares: Int!
+	sold: Pair!
+	bought: Pair!
+	fee: Int!
+	paidIn: Pair!
+	returned: Pair!
+	priceBefore: Ratio!
+	priceAfter: Ratio!
+	levels: Int!
+	whole: Boolean!
+	refused: String
+}
+
+"""
+One line of the person's own history: `ex+2`'s row of the account
+(`ex_index::person`). `n`: the line's number, from 0, over every
+line of the account ever written (the cursor of `me.history`). TOOK: `seq`, `side`, `base`,
+`quote`, `fee` and `px` are the trade's own (as on the tape);
+`order` is the order the placing left resting. PAID: `base` and
+`quote` are the proceeds paid, of each token; `order` is the one
+order paid, none: the orders of a `cancelAll`, summed. ENTERED,
+EXITED: `base` and `quote` are what was paid into the pool for the
+shares, or out of it for them. The tokens are the market's.
+"""
+type HistoryLine {
+	n: Int!
+	kind: LineKind!
+	time: Int!
+	market: Int!
+	baseToken: Int!
+	quoteToken: Int!
+	side: Side!
+	base: Int!
+	quote: Int!
+	fee: Int!
+	px: Px!
+	order: Int
+	seq: Int!
+}
+
+"""
+A market's records for the index service: handed over by `ex`, and
+indexed by `ex+2`. Both are read as of the block the query is
+answered at: equal unless a record was lost.
+"""
+type Indexed {
+	handed: Int!
+	done: Int!
+}
+
+"""
+60, 300, 900, 3600, 14400, 86400 seconds.
+"""
+enum Interval {
+	M1
+	M5
+	M15
+	H1
+	H4
+	D1
+}
+
+type Level {
+	side: Side!
+	price: Price!
+	generation: Int!
+	remaining: Int!
+	"""
+	U128: decimal digits.
+	"""
+	shares: String!
+	acc: String!
+}
+
+type LevelConnection {
+	"""
+	Information to aid in pagination.
+	"""
+	pageInfo: PageInfo!
+	"""
+	A list of edges.
+	"""
+	edges: [LevelEdge!]!
+	"""
+	A list of nodes.
+	"""
+	nodes: [Level!]!
+}
+
+"""
+An edge in a connection.
+"""
+type LevelEdge {
+	"""
+	The item at the end of the edge
+	"""
+	node: Level!
+	"""
+	A cursor for use in pagination
+	"""
+	cursor: String!
+}
+
+"""
+What a line of the person's own history is.
+"""
+enum LineKind {
+	"""
+	The person traded as the taker.
+	"""
+	TOOK
+	"""
+	Proceeds of the person's orders were paid to them.
+	"""
+	PAID
+	"""
+	The person entered the market's pool.
+	"""
+	ENTERED
+	"""
+	The person left the market's pool.
+	"""
+	EXITED
+}
+
+type Market {
+	id: Int!
+	base: Int!
+	quote: Int!
+	basePrecision: Int!
+	"""
+	The quote token's precision as the market keeps it (a buy's least
+	take is held to one whole quote token).
+	"""
+	quotePrecision: Int!
+	feePpm: Int!
+	shareToken: Int!
+	sidePoolOf: Int
+	pool: Pool!
+	"""
+	The newest trade's (quote, base); null: no trade yet.
+	"""
+	last: Px
+	"""
+	The price of the last trade before today 00:00 UTC.
+	"""
+	prevClose: Px
+	"""
+	Today's candle; null: no trade today.
+	"""
+	day: Candle
+	bestBid: Price
+	bestAsk: Price
+	minimumAtBid: Int
+	minimumAtAsk: Int
+}
+
+type MarketConnection {
+	"""
+	Information to aid in pagination.
+	"""
+	pageInfo: PageInfo!
+	"""
+	A list of edges.
+	"""
+	edges: [MarketEdge!]!
+	"""
+	A list of nodes.
+	"""
+	nodes: [Market!]!
+}
+
+"""
+An edge in a connection.
+"""
+type MarketEdge {
+	"""
+	The item at the end of the edge
+	"""
+	node: Market!
+	"""
+	A cursor for use in pagination
+	"""
+	cursor: String!
+}
+
+type Me {
+	"""
+	The person's orders (resting, and closed ones not yet claimed
+	away), by id; of one market or of all. A cursor is the id.
+	"""
+	orders(market: Int, first: Int, after: String): OrderConnection!
+	order(id: Int!): Order
+	"""
+	The person's transfers with `ex`, newest first: ONE call of the
+	token service's range read for the pair, by ITS index (the
+	party's list, the token's where one is named, and the pair's
+	links for the counterparty); no row is read here. `upTo` is its
+	`last`, `more` its `more`: a page may be short or empty with
+	`more` true. Its refusal ends the query in its words.
+	"""
+	transfers(before: Int, limit: Int, token: Int): TransferPage!
+	"""
+	What the person did that no row of `ex` keeps: their trades as
+	the taker and the payouts of their orders, newest first, at most
+	100; `before`: a line's `n`, for the page of older ones (empty
+	once it is older than the oldest line kept). Rows of `ex+2`
+	read by their keys, THE ACCOUNT THAT ASKS: this root is answered
+	to `user` alone and the account is no argument here, so nobody
+	is told another's. The account's head, then the lines of the
+	page by a range of their keys (two where the page crosses the
+	wrap): no row is read that is not answered. Each line's tokens
+	are its market's: one row of `ex` read by its key for each
+	market the lines name. A query reads the index as of the block
+	it is answered at: a line is here as of its action's own block.
+	"""
+	history(last: Int, before: Int): [HistoryLine!]!
+	"""
+	STAGE 2: always empty.
+	"""
+	margin(market: Int!): [Int!]!
+}
+
+enum Mode {
+	SPOT
+	MARGIN
+}
+
+type Order {
+	id: Int!
+	market: Int!
+	side: Side!
+	kind: OrderKind!
+	price: Price!
+	generation: Int!
+	shares: String!
+	"""
+	The level's figure when the order joined or was last paid.
+	"""
+	acc0: String!
+	remaining: Int!
+	claimable: Int!
+	open: Boolean!
+}
+
+type OrderConnection {
+	"""
+	Information to aid in pagination.
+	"""
+	pageInfo: PageInfo!
+	"""
+	A list of edges.
+	"""
+	edges: [OrderEdge!]!
+	"""
+	A list of nodes.
+	"""
+	nodes: [Order!]!
+}
+
+"""
+An edge in a connection.
+"""
+type OrderEdge {
+	"""
+	The item at the end of the edge
+	"""
+	node: Order!
+	"""
+	A cursor for use in pagination
+	"""
+	cursor: String!
+}
+
+input OrderInput {
+	market: Int!
+	mode: Mode! = SPOT
+	side: Side!
+	amount: Int!
+	limit: RatioInput!
+	kind: OrderKind! = STANDARD
+}
+
+enum OrderKind {
+	STANDARD
+	POST_ONLY
+	LEND
+}
+
+"""
+Information about pagination in a connection
+"""
+type PageInfo {
+	"""
+	When paginating backwards, are there more items?
+	"""
+	hasPreviousPage: Boolean!
+	"""
+	When paginating forwards, are there more items?
+	"""
+	hasNextPage: Boolean!
+	"""
+	When paginating backwards, the cursor to continue.
+	"""
+	startCursor: String
+	"""
+	When paginating forwards, the cursor to continue.
+	"""
+	endCursor: String
+}
+
+type Pair {
+	base: Int!
+	quote: Int!
+}
+
+type Pool {
+	base: Int!
+	quote: Int!
+	feeBase: Int!
+	feeQuote: Int!
+	shares: Int!
+	"""
+	The kept product every pool leg is priced from (`PoolRow.k`): a
+	number of up to 128 bits, as text.
+	"""
+	product: String!
+	perShareBase: Ratio!
+	perShareQuote: Ratio!
+}
+
+"""
+A pool over one interval, kept by `ex+2`.
+"""
+type PoolPoint {
+	start: Int!
+	base: Int!
+	quote: Int!
+	shares: Int!
+	feeBase: Int!
+	feeQuote: Int!
+}
+
+type Price {
+	m: Int!
+	x: Int!
+}
+
+type Public {
+	config: Config!
+	market(id: Int!): Market
+	"""
+	The markets, by id.
+	"""
+	markets(first: Int, after: String): MarketConnection!
+	"""
+	Markets with these two tokens, either order: one per fee, by
+	fee, from the pair index. A cursor is the fee.
+	"""
+	marketsOf(a: Int!, b: Int!, first: Int, after: String): MarketConnection!
+	"""
+	Markets one of whose tokens is `market`'s share token, by id,
+	from the two indexes (base, market) and (quote, market). A
+	cursor is the market's id.
+	"""
+	sidePoolsOf(market: Int!, first: Int, after: String): MarketConnection!
+	"""
+	A side's levels, best first: the open generations with
+	something left. A cursor is the level's rank.
+	"""
+	book(market: Int!, side: Side!, first: Int, after: String): LevelConnection!
+	"""
+	Whether the index service has every record of a market: both
+	counts are one row read each.
+	"""
+	indexed(market: Int!): Indexed!
+	"""
+	A pool's points of one interval, newest first, at most 500.
+	"""
+	poolPoints(market: Int!, interval: Interval!, last: Int, before: Int): [PoolPoint!]!
+	"""
+	STAGE 2: always empty.
+	"""
+	ratePoints(market: Int!, token: Int!, interval: Interval!, last: Int, before: Int): [RatePoint!]!
+	"""
+	The tape, newest first, at most 100 of the ring; `before`: a
+	seq, for the page of older ones (empty once it is older than
+	the ring's oldest). ONE row read: the market's ring.
+	"""
+	trades(market: Int!, last: Int, before: Int): [Trade!]!
+	"""
+	A market's candles of one interval, newest first, at most 500.
+	"""
+	candles(market: Int!, interval: Interval!, last: Int, before: Int): [Candle!]!
+	"""
+	What an order would do now: the action's own rules, funds
+	apart (nobody's funds are read here). With `atLeast`: a market
+	order (`take`); without: `placeLimit`.
+	"""
+	quote(order: OrderInput!, atLeast: Int): Quote!
+	"""
+	What `enterPool` would do now, funds apart.
+	"""
+	entry(market: Int!, base: Int!, quote: Int!): Entry!
+	"""
+	I3 (and I2 for the levels walked), a page of levels at a time:
+	`first` is the most generations walked before the page ends at
+	the end of a level. `summed` is this page's; a reader adds the
+	pages up and compares once `complete`. A cursor is
+	`side.rank` of the last level walked.
+	"""
+	audit(market: Int!, first: Int, after: String): Audit!
+}
+
+"""
+A price reached (list 14): `m * 2^x` quote atoms per base atom,
+`2^31 <= m < 2^32`.
+"""
+type Px {
+	m: Int!
+	x: Int!
+}
+
+type Query {
+	public: Public!
+	me(user: AccountNumber!): Me!
+}
+
+type Quote {
+	base: Int!
+	quote: Int!
+	fee: Int!
+	atMost: Int!
+	levels: Int!
+	restsAt: Price
+	rests: Int!
+	returned: Int!
+	minimum: Int!
+	reach: Price
+	refused: String
+	"""
+	The least a market order on this side must hand over, its fee
+	with it, in atoms of the token it pays with (actions.md rule 9:
+	the configuration's figure, held to one whole token).
+	"""
+	leastTake: Int!
+}
+
+"""
+STAGE 2 (always empty in stage 1).
+"""
+type RatePoint {
+	start: Int!
+	token: Int!
+	ratePpm: Int!
+	borrowed: Int!
+	lendable: Int!
+}
+
+type Ratio {
+	quote: Int!
+	base: Int!
+}
+
+input RatioInput {
+	quote: Int!
+	base: Int!
+}
+
+enum Side {
+	BUY
+	SELL
+}
+
+"""
+service.schema `TokenTransfer`: a record of the token service's
+`transfersIn`, as it is. `time` is the seq's high half; `data` is the
+record's pjson as JSON text (empty: the transfer carried none).
+"""
+type TokenTransfer {
+	seq: Int!
+	time: Int!
+	tokenId: Int!
+	from: Address!
+	to: Address!
+	amount: Int!
+	flags: Int!
+	by: AccountNumber!
+	memo: String!
+	data: String!
+}
+
+"""
+A record of a market's ring (list (16)): event 3 without
+`poolBase` and `levels`, which are in the event only.
+"""
+type Trade {
+	seq: Int!
+	market: Int!
+	side: Side!
+	base: Int!
+	quote: Int!
+	px: Px!
+	time: Int!
+}
+
+type TransferPage {
+	rows: [TokenTransfer!]!
+	upTo: Int!
+	more: Boolean!
+}
+
+"""
+Directs the executor to include this field or fragment only when the `if` argument is true.
+"""
+directive @include(if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+"""
+Directs the executor to skip this field or fragment when the `if` argument is true.
+"""
+directive @skip(if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+schema {
+	query: Query
+}

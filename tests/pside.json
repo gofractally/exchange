@@ -1,0 +1,18 @@
+{
+  "entry": "tests/web.ts",
+  "imports": {
+    "./live": "tests/market.ts",
+    "./entry-home": "tests/entry.ts",
+    "./entry-root": "tests/entry.ts"
+  },
+  "mount": {
+    "ui/src/main.tsx": "mount",
+    "ui/src/main-mock.tsx": "mount"
+  },
+  "preamble": {
+    "ui/src/app.tsx": "import { location } from \"../../tests/market\"; import {setTimeout,clearTimeout} from \"../../tests/clock\";",
+    "ui/src/hooks-dummy.ts": "import {setTimeout,clearTimeout,Date} from \"../../tests/clock\";",
+    "ui/src/lib/num.ts": "import {Intl, Date} from \"../../../tests/device\";",
+    "ui/src/lib/use.ts": "const matchMedia = undefined;"
+  }
+}
