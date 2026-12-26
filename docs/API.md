@@ -12,7 +12,13 @@ The authoritative interface is the schema embedded in the compiled service. The 
 
 * [r-ex](../rust/r-ex/query.graphql)
 
-The client prepares operations against the PQL schema at `/pql-schema` and sends the encoded query to `/pql`. The GraphQL text documents the fields. Use PsiDE’s Dependencies view to compare imported interfaces before an upgrade.
+On this app’s host, `GET /graphql` returns the schema. Send a query to `POST /graphql` as `application/graphql` text or as an `application/json` object with a `query` field. Check the JSON response for `errors` even on HTTP 200.
+
+@ex+1 serves the [exchange schema](../rust/r-ex/query.graphql). Read market data under `public`. Select `me(user: …)` for account data. The requested account must match the signed-in user on the exchange’s own host. A request forwarded through another app cannot read those fields.
+
+## Development network
+
+The [package](../network.json) includes @ex for transactions, @ex+1 for queries and @ex+2 for indexing. Check the index against the current block on a disposable chain before testing orders with test balances.
 
 ## Changing the interface
 
