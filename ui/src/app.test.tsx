@@ -25,9 +25,10 @@ import { useZone } from "../../tests/device";
 
 
 let root: Root | null = null;
-async function page(query: string) {
+async function page(query: string, prepare?: (hooks: Dummy) => void) {
     useZone("Pacific/Kiritimati");
     resetMarket("?tick=off&" + query);
+    prepare?.(testMarket.hooks);
     const { App } = exchangePage;
     document.body.innerHTML = '<div id="root"></div>';
     root = createRoot(document.getElementById("root")!);
@@ -808,4 +809,22 @@ describe("the page", () => {
         expect(doc.querySelectorAll("#acct tr").length).toBe(0);
         expect(doc.querySelector("#avail")?.textContent).toBe("—");
     });
+});
+
+it("offers sign-in when a guest cannot follow markets and retries without remounting", async () => {
+    let signedIn = 0;
+    let attempts = 0;
+    const doc = await page("show=signedout", (hooks) => {
+        hooks.sign_in = () => { signedIn++; };
+        hooks.markets = (_first, _after, unavailable) => (receive) => {
+            if (attempts++ === 0) unavailable?.();
+            else receive([]);
+            return () => undefined;
+        };
+    });
+    expect(texts(doc, "#market-access button")).toEqual(["Sign in", "Try again"]);
+    await act(async () => click(doc.querySelector<HTMLButtonElement>("#market-access .first")!));
+    expect(signedIn).toBe(1);
+    await act(async () => click(doc.querySelector<HTMLButtonElement>("#market-access button:last-child")!));
+    expect(doc.querySelector("#app")?.getAttribute("data-markets")).toBe("none");
 });

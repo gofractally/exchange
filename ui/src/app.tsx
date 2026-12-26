@@ -12,7 +12,7 @@ import { zoomFor } from "./components/charts";
 import { NewMarket, Sheets } from "./components/dialogs";
 import { OrderForm } from "./components/form";
 import { Book, ChartPanel, type ChartMode, Details, Strip, Trades } from "./components/market";
-import type { Level, MarketId, Mode, OrderId, Price, Receipt, Settings } from "./hooks";
+import type { Level, Market, MarketId, Mode, OrderId, Price, Receipt, Settings } from "./hooks";
 import { accountKey } from "./lib/account";
 import { HistoryPages, first, isUnread, rowsOf } from "./lib/history";
 import { useLive, useNarrow } from "./lib/use";
@@ -29,7 +29,11 @@ export function App() {
     const session = useLive("session", () => hooks.session);
     const settings = useLive("settings", () => hooks.settings) ?? DEFAULTS;
     const features = useLive("features", () => hooks.features) ?? NO_FEATURES;
-    const markets = useLive("markets", () => hooks.markets(100, null));
+    // An empty market list is a valid reply. A declined subscription is not.
+    const [attempt, retry] = useState(0);
+    const markets = useLive<Market[] | null>(`markets:${attempt}`, () =>
+        (receive) => hooks.markets(100, null, () => receive(null))(receive),
+    );
     const stamp = useLive("stamp", () => hooks.stamp);
     const user = session?.user ?? null;
     // (What is held open for the person is keyed by the account's number: lib/account.ts.)
@@ -141,8 +145,19 @@ export function App() {
     );
 
     const toasted = toast && <div id="toast" role="status" key={toast.n}>{toast.text}</div>;
-    // (No answer yet: nothing is said of the markets.)
-    if (!markets) return <main id="app" data-ntab={ntab} />;
+    if (!markets) {
+        const guest = markets === null && !user;
+        return (
+            <main id="app" data-markets="waiting">
+                <section className="panel empty" id="market-access">
+                    <h1>Exchange</h1>
+                    <span role="status">{markets === undefined ? "Connecting to markets…" : guest ? "Sign in to follow live markets." : "Live markets are unavailable."}</span>
+                    {guest && <button className="first" onClick={() => hooks.sign_in()}>Sign in</button>}
+                    {markets === null && <button onClick={() => retry((v) => v + 1)}>Try again</button>}
+                </section>
+            </main>
+        );
+    }
     // A NETWORK WITH NO MARKET YET: said, with the one thing to do about it.
     if (!market)
         return (

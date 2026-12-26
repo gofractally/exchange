@@ -274,7 +274,7 @@ export type Live<T> = (handler: (value: T) => void) => Stop_;
 export interface PluginQueries {
     // ---- live, public picture ----
     /** By id, at most 100 a page (`after`: the cursor of the page before; null: the first); the view may sort what it holds. */
-    markets(first: number, after: string | null): Live<Market[]>;
+    markets(first: number, after: string | null, unavailable?: () => void): Live<Market[]>;
     market(id: MarketId): Live<Market | null>;
     side_pools_of(market: MarketId, first: number, after: string | null): Live<Market[]>;
     /** At most 100 a side, best first. */

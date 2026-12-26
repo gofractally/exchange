@@ -391,3 +391,18 @@ describe("an intent", () => {
         expect(features).toEqual({ stage2: false });
     });
 });
+
+it("reports a guest subscription refusal and recovers on the next session", () => {
+    const host = play("");
+    const answers: string[] = [];
+    const stop = hooks.markets(100, null, () => answers.push("unavailable"))((rows) => answers.push(rows.length ? "listed" : "empty"));
+    // The node returns a PQL error when guests can follow blocks only.
+    const message = new TextEncoder().encode("sign in to follow this live: the network tells a guest of blocks only");
+    const answer = new Uint8Array([0,4,0,0,0,0,0,0,0,4,0,0,0,8,0,0,0,8,0,0,0,77,0,0,0,...message,0,0,0,0]);
+    host.opened[0].onItem({block:0, pending:false, followed:true, answer});
+    expect(answers).toEqual(["unavailable"]);
+    host.session({ user: "alice" });
+    host.answer("markets");
+    expect(answers).toEqual(["unavailable", "listed"]);
+    stop();
+});

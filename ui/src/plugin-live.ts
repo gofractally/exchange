@@ -105,6 +105,7 @@ export const watch = <Variables extends object, Data, T>(
     onValue: (value: T) => void,
     nobody?: T,
     failed?: (why: string) => T,
+    unavailable?: () => void,
 ): (() => void) => {
     const prepared = loadPrepared<Variables, Data>(artifact);
     let stop: (() => void) | undefined;
@@ -126,9 +127,10 @@ export const watch = <Variables extends object, Data, T>(
                 if (picked !== undefined) onValue(picked);
                 else if (failed) onValue(failed(why));
                 else if (nobody !== undefined) onValue(nobody);
+                else unavailable?.();
             },
-            // (It is over: nothing arrives by itself any more. What was shown stays; the stamp says "not live".)
-            () => undefined,
+            // A disconnected market feed must not leave active controls showing stale prices.
+            () => unavailable?.(),
         );
     };
     const follow = (state: ClientPluginState) => {

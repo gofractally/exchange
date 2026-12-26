@@ -74,7 +74,13 @@ const scheme = (): H.Scheme => {
 
 export const hooks: H.ExHooks = {
     // ---- the public picture
-    markets: (first, after) => live<H.Market[]>(marketsQuery, { first, after }, "markets"),
+    markets: (first, after, unavailable) => (handler) =>
+        watch<object, { markets?: unknown }, H.Market[]>(
+            marketsQuery,
+            { first, after },
+            (data) => Array.isArray(data.markets) ? shape(data.markets) as H.Market[] : undefined,
+            handler, undefined, undefined, unavailable,
+        ),
     market: (id) => live<H.Market | null>(marketQuery, { id }, "market"),
     side_pools_of: (market, first, after) => live<H.Market[]>(sidePoolsOfQuery, { market, first, after }, "sidePoolsOf"),
     book: (market) => live<H.Level[]>(bookQuery, { market }, "book"),
