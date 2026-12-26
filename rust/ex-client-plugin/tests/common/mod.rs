@@ -12,6 +12,7 @@ use ex_client_plugin::picture::Picture;
 pub use ex_mock_backends::MockEx;
 pub use ex_model::ledger::{flags, terms, Token};
 pub use ex_model::{Action, Address, Ledger, OrderInput, Pair, Ratio};
+use local_tokens_client_api as wallet;
 use psibase_client_plugin::envelope::{Envelope, CANCEL, ERROR, HOST, NEXT, OK};
 use psibase_client_plugin::host::api::args;
 use psibase_client_plugin::host::{Applied, Update};
@@ -21,7 +22,6 @@ use psibase_client_plugin::stamp::{Stamp, Stamped};
 use psibase_client_plugin::store::Store;
 use psio::{PsszPack, PsszUnpack};
 use std::collections::BTreeMap;
-use local_tokens_client_api as wallet;
 
 pub const VIEW: &str = "ex/view";
 pub const BASE: u32 = 1;
