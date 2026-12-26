@@ -35,6 +35,7 @@ use ex_client_plugin::api::Receipt;
 use ex_mock_backends::MockEx;
 use ex_model as model;
 use ex_model::ledger::{flags, terms, Token};
+use local_tokens_client_api::{HeldByRow, OneBalance};
 use psibase::services::tokens::{self, Address, Kind, Tag, Terms, TransferFlags};
 use psibase::*;
 use psibase_client_plugin::envelope::{Envelope, CANCEL, ERROR, HOST, NEXT, OK};
@@ -46,7 +47,6 @@ use psibase_client_plugin::stamp::{Stamp, Stamped};
 use psibase_client_plugin::store::Store;
 use serde_json::Value;
 use std::collections::BTreeMap;
-use local_tokens_client_api::{HeldByRow, OneBalance};
 
 pub const VIEW: &str = "ex/view";
 pub const ISSUER: &str = "mint1";
