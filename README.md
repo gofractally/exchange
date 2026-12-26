@@ -29,3 +29,13 @@ node "$PSIDE_SDK/pside.mjs" verify ../exchange-build
 * [App Store listing](appstore/listing.md)
 
 Make changes and run the tests in this repository. A platform release selects a reviewed commit and package digest independently of the latest development branch.
+
+## Psibase workspace
+
+This repository also supplies `packages/user/Ex` in Psibase. That package pins this checkout at `app/` and links the original workspace paths to their sources here. Commit app changes here first, then advance the Psibase pin.
+
+[Workspace documentation](platform/README.md) uses paths relative to the Psibase package. Run workspace builds there with its Cargo, Yarn and PSIO dependencies. For the UI, prepare the page queries as part of the workspace build and run `yarn build` and `yarn test` in `packages/user/Ex/ui`. Files under `platform/` cover workspace adapters, tests and assets. TypeScript files specific to that environment use `.ts.in` or `.tsx.in` so PsiDE checks the standalone project separately. The workspace links expose their original TypeScript extensions.
+
+The service, market model, plugin and browser page are shared. PsiDE ships prepared query modules and the workspace prepares queries through PSIO macros and the Vite plugin. Keep `platform/client-plugin/src/seam_*.rs`, `platform/cli-view/src/queries.rs` and `platform/ui/src/hooks-live.ts.in` consistent with their prepared equivalents. Both UI hosts must disable actions when the live market feed is unavailable.
+
+The workspace includes the native stress harness, contract notes and browser walks. Run the additional offline build with `yarn mock` in the workspace UI directory.
