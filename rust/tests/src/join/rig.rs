@@ -46,7 +46,7 @@ use psibase_client_plugin::stamp::{Stamp, Stamped};
 use psibase_client_plugin::store::Store;
 use serde_json::Value;
 use std::collections::BTreeMap;
-use tokens_client_api::{HeldByRow, OneBalance};
+use local_tokens_client_api::{HeldByRow, OneBalance};
 
 pub const VIEW: &str = "ex/view";
 pub const ISSUER: &str = "mint1";
