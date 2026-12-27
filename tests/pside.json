@@ -3,7 +3,8 @@
   "imports": {
     "./live": "tests/market.ts",
     "./entry-home": "tests/entry.ts",
-    "./entry-root": "tests/entry.ts"
+    "./entry-root": "tests/entry.ts",
+    "./dock": "tests/dock.ts"
   },
   "mount": {
     "ui/src/main.tsx": "mount",
@@ -11,8 +12,10 @@
   },
   "preamble": {
     "ui/src/app.tsx": "import { location } from \"../../tests/market\"; import {setTimeout,clearTimeout} from \"../../tests/clock\";",
-    "ui/src/hooks-dummy.ts": "import {setTimeout,clearTimeout,Date} from \"../../tests/clock\";",
+    "ui/src/hooks-dummy.ts": "import {setInterval,clearInterval,replyTimeout as setTimeout,clearTimeout,Date} from \"../../tests/clock\";",
     "ui/src/lib/num.ts": "import {Intl, Date} from \"../../../tests/device\";",
-    "ui/src/lib/use.ts": "const matchMedia = undefined;"
+    "ui/src/lib/use.ts": "import {matchMedia} from \"../../../tests/market\";",
+    "ui/src/lib/address.ts": "import {location, history} from \"../../../tests/market\";",
+    "ui/src/components/margin.tsx": "import { location } from \"../../../tests/market\";"
   }
 }

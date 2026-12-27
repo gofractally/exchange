@@ -20,6 +20,13 @@ type Audit {
 	next: String
 }
 
+"""
+`coverLineAfter`'s action, the cancel of an order.
+"""
+input CancelAction {
+	order: Int!
+}
+
 type Candle {
 	start: Int!
 	open: Px!
@@ -29,6 +36,40 @@ type Candle {
 	base: Int!
 	quote: Int!
 	trades: Int!
+}
+
+"""
+A no-chase row of a market (part 3). `top`, `low`: decimal digits
+of signed 64 bits.
+"""
+type Chase {
+	token: Int!
+	top: String!
+	low: String!
+	since: Int!
+}
+
+"""
+A market's clock as its last clock step left it (the row), and what
+follows from it: one deviation, and the two limits of the pool as it
+stands (0 and 0 while the protections are closed). The numbers that
+have a sign or more than 64 bits are decimal digits.
+"""
+type Clock {
+	time: Int!
+	slow: String!
+	variance: String!
+	sample: String!
+	sum: String!
+	deviation: Int!
+	"""
+	The pool's base reserve at which a sell's pool leg stops.
+	"""
+	sellLimit: Int!
+	"""
+	The pool's quote reserve at which a buy's pool leg stops.
+	"""
+	buyLimit: Int!
 }
 
 type Config {
@@ -43,6 +84,67 @@ type Config {
 	STAGE 2: false.
 	"""
 	marginOpen: Boolean!
+	"""
+	The parts open (rule 20), and the parts this build has.
+	"""
+	open: Int!
+	built: Int!
+	"""
+	The figures a new market starts with (rule 21, market 0).
+	"""
+	defaults: Params!
+}
+
+"""
+The forced-cover price and time of a position (the model's read
+`coverLine`). The prices are of the SLOW AVERAGE (event 8), never
+of the pool's own price: a cover is due when the average passes
+`at`, falling for one who owes quote, rising for one who owes base.
+"""
+type CoverLine {
+	"""
+	The token owed.
+	"""
+	token: Int!
+	"""
+	The price at which some collateral is sold, as the two reserves
+	of a pool of the market's kept product standing at it:
+	`quote / base`.
+	"""
+	at: Pair!
+	"""
+	The same a day on, the rate standing and nothing else moving.
+	"""
+	inADay: Pair!
+	"""
+	When interest alone makes the cover due, the average, the pool
+	and the rate standing: chain time. 0: not within a year.
+	"""
+	dueAt: Int!
+}
+
+"""
+A token's debt row of a market (`ex`'s `DebtRow`, whole, as event
+11 says it). The five 128-bit figures are decimal digits.
+"""
+type Debt {
+	token: Int!
+	sd: String!
+	shares: String!
+	rate: String!
+	rateTime: Int!
+	time: Int!
+	earned: String!
+	residual: String!
+	steps: Int!
+}
+
+"""
+Where a move went.
+"""
+enum Destination {
+	MARGIN
+	SPOT
 }
 
 type Entry {
@@ -69,6 +171,15 @@ line of the account ever written (the cursor of `me.history`). TOOK: `seq`, `sid
 order paid, none: the orders of a `cancelAll`, summed. ENTERED,
 EXITED: `base` and `quote` are what was paid into the pool for the
 shares, or out of it for them. The tokens are the market's.
+BORROWED: `side` and `order` are the resting order's, `borrowed`
+what it borrowed; `base`, `quote`, `fee` 0. MOVED: `base` or `quote`
+is the atoms moved, under the token moved; `to` says where to.
+`mode`: MARGIN where the action paid from or into the person's
+margin account, or moved funds. `borrowed`, `repaid`: the action's
+transfers that were a loan, and those that paid one back, summed;
+`interest`: the part of `repaid` that was interest; `loanToken`:
+the token those three are atoms of, null: neither borrowed nor paid
+back. (`ex::index::Loan`.)
 """
 type HistoryLine {
 	n: Int!
@@ -84,6 +195,12 @@ type HistoryLine {
 	px: Px!
 	order: Int
 	seq: Int!
+	mode: Mode!
+	borrowed: Int!
+	repaid: Int!
+	interest: Int!
+	loanToken: Int
+	to: Destination
 }
 
 """
@@ -150,6 +267,22 @@ type LevelEdge {
 }
 
 """
+What `coverLineAfter` answers, ONE of three: the action's refusal,
+in the action's own words, and then no line; or that the action
+WOULD COLLECT ONLY (`collects`: at the most one action may collect
+it would be accepted as a collection only, handing over for this
+many covered positions now, at least one, and doing nothing else of
+what was asked), and then no line either: none is the line after
+what was asked; or the line the person would have after it (none,
+with the two others none: nothing would be owed).
+"""
+type LineAfter {
+	refused: String
+	collects: Int
+	line: CoverLine
+}
+
+"""
 What a line of the person's own history is.
 """
 enum LineKind {
@@ -169,6 +302,14 @@ enum LineKind {
 	The person left the market's pool.
 	"""
 	EXITED
+	"""
+	A margin placing of the person's traded nothing and borrowed.
+	"""
+	BORROWED
+	"""
+	The person moved funds into or out of a margin account.
+	"""
+	MOVED
 }
 
 type Market {
@@ -183,6 +324,11 @@ type Market {
 	quotePrecision: Int!
 	feePpm: Int!
 	shareToken: Int!
+	"""
+	The two names the market's maker gave; empty: none.
+	"""
+	baseName: String!
+	quoteName: String!
 	sidePoolOf: Int
 	pool: Pool!
 	"""
@@ -201,6 +347,25 @@ type Market {
 	bestAsk: Price
 	minimumAtBid: Int
 	minimumAtAsk: Int
+	"""
+	Each of the three by the market's own key.
+	"""
+	clock: Clock
+	surchargePot: Pot!
+	params: Params!
+	"""
+	The market's no-chase rows, the base token's first: two rows
+	of `ex` read by their keys (market, token), and only where this
+	field is asked. A row whose window has ended is answered like
+	any other (the reader tests `since + chaseWindow`).
+	"""
+	chase: [Chase!]!
+	"""
+	The market's debt rows, the base token's first: one for each
+	of its two tokens that has one. Two rows of `ex` read by their
+	keys (market, token), and only where this field is asked.
+	"""
+	debts: [Debt!]!
 }
 
 type MarketConnection {
@@ -261,12 +426,60 @@ type Me {
 	are its market's: one row of `ex` read by its key for each
 	market the lines name. A query reads the index as of the block
 	it is answered at: a line is here as of its action's own block.
+
+	THE MARGIN PART of a line (`mode`, `borrowed`, `repaid`,
+	`interest`, `loanToken`, `to`) is a row of its own in `ex+2`
+	under the line's key: read only where one of the six is asked,
+	by the same ranges of keys as the lines, and a row counts for
+	the line in its slot only where it carries that line's number.
 	"""
 	history(last: Int, before: Int): [HistoryLine!]!
 	"""
-	STAGE 2: always empty.
+	What the person owes: one row for each market in which they
+	owe, by market; no row for a margin account that only holds
+	funds. Rows of `ex`'s positions by a range of their OWN key
+	(account, market), the account that asks: no index is added
+	and no row is read that is not answered. A cursor is the
+	market's id.
+
+	EACH ROW IS BROUGHT TO DATE (`ex::cover::now_of`, the
+	hand-over's own arithmetic; nothing is written): with it one
+	row more is read by its key, the record of the group the loan
+	is filed with (its step's row; after a whole cover, the record
+	that cover left: two reads then).
 	"""
-	margin(market: Int!): [Int!]!
+	margin(first: Int, after: String): PositionConnection!
+	"""
+	The forced-cover price and time of the person's position in
+	`market` (`ex::cover::cover_line`), at the time of the block the
+	query answers at. None: nothing is owed there (no position, or
+	its group was covered whole). Seven rows, each read by its key:
+	the position, its group's record, the token's debt row, the
+	market, its pool, its clock and its parameters.
+	"""
+	coverLine(market: Int!): CoverLine
+	"""
+	THE FORCED-COVER LINE THE PERSON WOULD HAVE AFTER AN ACTION OF
+	THEIR OWN in `market`, sent now; or that the action would
+	collect only, and for how many (`collects`, no line: it is to
+	be sent, and sent again); or that action's refusal
+	(`ex::cover::cover_line_after`). The action is run by the very
+	function the service's action runs, as this account, at the
+	time of the block the query answers at, on a copy that is never
+	written out: its funds are read, its covers are made, nothing
+	is sent. It costs what the action costs.
+
+	WHAT A PAGE MUST KNOW: the line is of the action done at the
+	second the query answers at. The action a person then sends
+	lands in a later block, and `coverLine` read after it is later
+	still (a read is answered one second after the newest block):
+	interest runs in the seconds between, so the line shown after
+	the action can differ from this one by that interest (at 5% a
+	year, about one part in a thousand million of its figures a
+	second). With no interest between, the two are the same
+	figures.
+	"""
+	coverLineAfter(market: Int!, action: OwnAction!): LineAfter!
 }
 
 enum Mode {
@@ -274,11 +487,41 @@ enum Mode {
 	MARGIN
 }
 
+"""
+`coverLineAfter`'s action, a move of `amount` of `token` into or
+out of the person's margin row of the market.
+"""
+input MoveAction {
+	kind: MoveKind!
+	token: Int!
+	amount: Int!
+}
+
+"""
+Which way a move goes. `TO_MARGIN`: from the person's spot row into
+their margin row of the market. `FROM_MARGIN`: out of the margin
+row to the spot row (`toSpot`). A withdrawal is that move and then
+the person's own transfer out of the spot row, which no line
+depends on: a page names `FROM_MARGIN` for a move back to spot and
+for a withdrawal alike.
+"""
+enum MoveKind {
+	TO_MARGIN
+	FROM_MARGIN
+}
+
 type Order {
 	id: Int!
 	market: Int!
 	side: Side!
+	"""
+	The kind as placed.
+	"""
 	kind: OrderKind!
+	"""
+	MARGIN: the order pays from and into the owner's margin account.
+	"""
+	mode: Mode!
 	price: Price!
 	generation: Int!
 	shares: String!
@@ -288,6 +531,11 @@ type Order {
 	acc0: String!
 	remaining: Int!
 	claimable: Int!
+	"""
+	What a claim left unpaid on the order (covered borrowers being
+	behind): the next claim pays it first.
+	"""
+	unpaid: Int!
 	open: Boolean!
 }
 
@@ -336,6 +584,16 @@ enum OrderKind {
 }
 
 """
+The action `coverLineAfter` tries: EXACTLY ONE of the four.
+"""
+input OwnAction @oneOf {
+	take: TakeAction
+	place: PlaceAction
+	move: MoveAction
+	cancel: CancelAction
+}
+
+"""
 Information about pagination in a connection
 """
 type PageInfo {
@@ -360,6 +618,76 @@ type PageInfo {
 type Pair {
 	base: Int!
 	quote: Int!
+}
+
+"""
+A market's figures (`MarginParams`), every one by its name.
+"""
+type Params {
+	speedPpm: Int!
+	slowWindow: Int!
+	exitRatePpm: Int!
+	exitDay: Int!
+	exitGapCap: Int!
+	exitGenerationsMax: Int!
+	surchargeCapPpm: Int!
+	deviationFloorPpm: Int!
+	openMarginPpm: Int!
+	maintMarginPpm: Int!
+	penaltyPpm: Int!
+	debtLimitPpm: Int!
+	stepCapPpm: Int!
+	stepsMax: Int!
+	minBorrow: Int!
+	ratePeriod: Int!
+	rateGainPpm: Int!
+	rateMaxStepPpm: Int!
+	rateTargetPpm: Int!
+	rateFloorPpm: Int!
+	rateCeilingPpm: Int!
+	rateInitialPpm: Int!
+	rateCatchupMax: Int!
+	coverMin: Int!
+	chaseWindow: Int!
+	sweep: Int!
+	roundingAtoms: Int!
+	roundingDebt: Int!
+	collectMost: Int!
+}
+
+"""
+What the pool's row of one token can pay out (the model's read
+`payable`), atoms.
+"""
+type Payable {
+	"""
+	What the row holds.
+	"""
+	holds: Int!
+	"""
+	The most one action can have it pay right now: what it holds
+	after the hand-overs one action may make. An action that needs
+	more of the row is refused.
+	"""
+	now: Int!
+	"""
+	What it holds once every covered borrower has handed over and
+	the orders are paid. A payment over this the pool cannot make
+	whoever hands over: the rest is lent.
+	"""
+	onceAll: Int!
+}
+
+"""
+`coverLineAfter`'s action, a limit order: `placeLimit`'s own order
+(the market is the read's).
+"""
+input PlaceAction {
+	mode: Mode! = SPOT
+	side: Side!
+	amount: Int!
+	limit: RatioInput!
+	kind: OrderKind! = STANDARD
 }
 
 type Pool {
@@ -387,6 +715,97 @@ type PoolPoint {
 	shares: Int!
 	feeBase: Int!
 	feeQuote: Int!
+}
+
+"""
+What the person owes in one market: `ex`'s `PositionRow` BROUGHT TO
+DATE against its group's record (the model's read `position`), so
+that it is true whatever forced covers its group has had since the
+row was written. `units`, `answers`: decimal digits. `units` "0":
+its group was covered whole and nothing is owed; the row stays
+until its margin row has handed over what `owes` says.
+"""
+type Position {
+	market: Int!
+	token: Int!
+	units: String!
+	step: Int!
+	principal: Int!
+	cost: Int!
+	"""
+	The collateral a unit that a forced cover in part wrote on the
+	group the loan is filed with, decimal digits of 256 bits; "0":
+	none wrote one (the figure is the ladder's own of `step`), or
+	the group was covered whole.
+	"""
+	ratio: String!
+	"""
+	What of the person's margin row of the market stays the
+	position's: its counted collateral; after a whole cover, its
+	part of what the cover left, which is then free.
+	"""
+	keeps: Int!
+	"""
+	What that margin row has yet to hand the pool's row for the
+	covers of its group: handed over at the person's next act in
+	the market, or by anybody's action that collects.
+	"""
+	owes: Int!
+	"""
+	The units of its group it answers for: `units`; after a whole
+	cover, what it stood at when the cover was made.
+	"""
+	answers: String!
+	"""
+	The forced covers of its group since its row was last written
+	(0: none, and the four figures after it are 0); the tape's
+	number and the time of the last of them; and the person's part
+	of what they bought back (`repaid`) and of their charge, atoms
+	of the token owed and of the collateral.
+	"""
+	covers: Int!
+	seq: Int!
+	time: Int!
+	repaid: Int!
+	charge: Int!
+}
+
+type PositionConnection {
+	"""
+	Information to aid in pagination.
+	"""
+	pageInfo: PageInfo!
+	"""
+	A list of edges.
+	"""
+	edges: [PositionEdge!]!
+	"""
+	A list of nodes.
+	"""
+	nodes: [Position!]!
+}
+
+"""
+An edge in a connection.
+"""
+type PositionEdge {
+	"""
+	The item at the end of the edge
+	"""
+	node: Position!
+	"""
+	A cursor for use in pagination
+	"""
+	cursor: String!
+}
+
+"""
+A market's surcharge pots: what pool legs away from the average
+paid above the market's fee. Counted in a share's worth.
+"""
+type Pot {
+	base: Int!
+	quote: Int!
 }
 
 type Price {
@@ -441,9 +860,28 @@ type Public {
 	"""
 	candles(market: Int!, interval: Interval!, last: Int, before: Int): [Candle!]!
 	"""
-	What an order would do now: the action's own rules, funds
-	apart (nobody's funds are read here). With `atLeast`: a market
-	order (`take`); without: `placeLimit`.
+	How much of `token` the pool's row of `market` can pay out
+	(`ex::cover::payable`): `holds`, what one action can have it
+	pay right now, and what it holds once every covered borrower
+	has handed over. None: no such market. Every row is read by
+	its key: at most `collectMost` positions, each with its group's
+	record and its margin row, on a copy that is dropped.
+	"""
+	payable(market: Int!, token: Int!): Payable
+	"""
+	What an order would do now: the action's own rules, the
+	sender's funds apart (nobody's are read here). With `atLeast`:
+	a market order (`take`); without: `placeLimit`. A margin-mode
+	order is quoted as the trade itself, for somebody who has the
+	funds: no loan is said (nobody's is known here), and it is
+	refused `margin not open` only where margin is not open.
+
+	THE FORCED COVERS THE ACTION MAKES FIRST ARE IN IT: the run is
+	the action's own (`ex::cover::covered`: the market's clock step
+	with the covers time has made due, then the covers the trade
+	itself would make due, then the trade), on a copy that is never
+	written out. So it costs what the action costs, less its
+	transfers: the token service is not asked for anything.
 	"""
 	quote(order: OrderInput!, atLeast: Int): Quote!
 	"""
@@ -487,6 +925,12 @@ type Quote {
 	reach: Price
 	refused: String
 	"""
+	The part of `fee` that is the pool's protection (the
+	surcharge: what the trade pays above the market's fee, kept in
+	the market's pot), in the token the fee is paid in.
+	"""
+	surcharge: Int!
+	"""
 	The least a market order on this side must hand over, its fee
 	with it, in atoms of the token it pays with (actions.md rule 9:
 	the configuration's figure, held to one whole token).
@@ -521,6 +965,18 @@ enum Side {
 }
 
 """
+`coverLineAfter`'s action, a market order: `take`'s own arguments
+(the market is the read's).
+"""
+input TakeAction {
+	mode: Mode! = SPOT
+	side: Side!
+	amount: Int!
+	worstPrice: RatioInput!
+	atLeast: Int!
+}
+
+"""
 service.schema `TokenTransfer`: a record of the token service's
 `transfersIn`, as it is. `time` is the seq's high half; `data` is the
 record's pjson as JSON text (empty: the transfer carried none).
@@ -550,6 +1006,13 @@ type Trade {
 	quote: Int!
 	px: Px!
 	time: Int!
+	"""
+	The row is a forced cover's (event 13): `side` BUY, one who
+	owed the base was made to buy it; SELL, one who owed the quote
+	had base sold; `px` is the cover's own average price, its fee
+	in it. False: a trade (event 3).
+	"""
+	cover: Boolean!
 }
 
 type TransferPage {
@@ -562,6 +1025,10 @@ type TransferPage {
 Directs the executor to include this field or fragment only when the `if` argument is true.
 """
 directive @include(if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+"""
+Indicates that an Input Object is a OneOf Input Object (and thus requires exactly one of its field be provided)
+"""
+directive @oneOf on INPUT_OBJECT
 """
 Directs the executor to skip this field or fragment when the `if` argument is true.
 """

@@ -81,6 +81,7 @@ function check(value: any, negative = false, context = "") {
 const expect = Object.assign((value: any, label?: string) => check(value, false, label), {
     any: (kind: StringConstructor | NumberConstructor) =>
         new Matcher(value => typeof value === (kind === String ? "string" : "number") || value instanceof kind, kind.name),
+    objectContaining: (part: object) => new Matcher(value => matches(value, part), show(part)),
     stringMatching: (pattern: RegExp) => new Matcher(value => typeof value === "string" && pattern.test(value), String(pattern)),
 });
 

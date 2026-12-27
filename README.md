@@ -2,7 +2,7 @@
 
 Buy and sell tokens, at the market's price or your own.
 
-The project includes the matching service, order index and query service. Use a development chain and test assets for order placement and cancellation.
+The project includes the matching service, order index and query service. Use a fresh development chain and test assets for order placement and cancellation. The market clock, collateral and forced-cover logic require the updated client runtime. Read [the upgrade notes](docs/API.md#development-network) before considering an existing deployment.
 
 ## Work in PsiDE
 
