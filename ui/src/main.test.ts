@@ -11,7 +11,7 @@ import live from "./hooks-live.ts?raw";
 import dialogs from "./components/dialogs.tsx?raw";
 import mock from "./main-mock.tsx?raw";
 import html from "../../site/index.html?raw";
-import project from "../../pside.json?raw";
+import project from "../../app.toml?raw";
 import { seen, setTab } from "../../tests/entry";
 /** What runs when the file is loaded: every line that begins a statement at the left margin, imports and comments apart. */
 const atLoad = main.split("\n").filter((line) => /^\S/.test(line) && !/^(import |\/\/|\}|\);)/.test(line));
@@ -61,7 +61,8 @@ describe("the mock is on no network", () => {
         expect(mock.replace(/^\s*\/\/.*$/gm, "")).not.toMatch(/common-lib|onlyInHome|location/);
     });
     it("the release and its HTML select the Home entry only", () => {
-        expect(JSON.parse(project).entry).toBe("ui/src/main.tsx");
+        expect(project).toMatch(/^\[pages\]\s+source = "site"\s+entry = "ui\/src\/main.tsx"$/m);
+        expect(project).not.toContain("main-mock");
         expect(html).toContain('<script type="module" src="/ui/src/main.tsx"></script>');
         expect(html).not.toContain("main-mock");
     });

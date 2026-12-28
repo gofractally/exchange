@@ -1,0 +1,26 @@
+account = "ex"
+
+[service]
+source = "rust/ex"
+
+[index.1]
+source = "rust/ex-index"
+
+[query]
+source = "rust/r-ex"
+
+[plugin]
+source = "rust/ex-client-plugin"
+
+[cli]
+source = "rust/ex-cli-view"
+
+[pages]
+source = "site"
+entry = "ui/src/main.tsx"
+
+[pages.policy]
+frame-src = "supervisor.{{root}}"
+
+[dependencies]
+"tokens" = "Check available assets, custody and pool shares for the selected account."

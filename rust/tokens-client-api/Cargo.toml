@@ -1,5 +1,5 @@
 [package]
-name = "tokens-client-api"
+name = "local-tokens-client-api"
 description = "The interface of the token wallet's client plugin: its methods, its events and their records. What a view links."
 version.workspace = true
 rust-version.workspace = true
