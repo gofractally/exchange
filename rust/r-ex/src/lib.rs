@@ -124,10 +124,14 @@ mod service {
     /// The head block's time, in seconds.
     fn now() -> u32 {
         let native = KvHandle::new(DbId::Native, &[], KvMode::Read);
-        kv_get::<StatusRow, _>(&native, &status_key())
-            .ok()
-            .flatten()
-            .map_or(0, |status| status.current.time.ticks())
+        // Only the clock is needed. The network and the preview SDK have
+        // different claim layouts in optional consensus records.
+        let Some(bytes) = kv_get_bytes(&native, &psio::to_key(&status_key())) else {
+            return 0;
+        };
+        let row = psio::PsszView::<StatusRow>::trusted(&bytes);
+        let time = row.current().time();
+        u32::from_le_bytes(time.bytes()[..4].try_into().unwrap())
     }
 
     fn seconds(interval: Interval) -> u32 {

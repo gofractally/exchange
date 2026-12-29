@@ -29,3 +29,14 @@ psidk verify ../exchange-build
 * [App Store listing](appstore/listing.md)
 
 Make changes and run the tests in this repository. A platform release selects a reviewed commit and package digest independently of the latest development branch.
+
+## Check the target network
+
+Use the service schemas from the target [psinet](https://github.com/gofractally/psinet) build. Run both checks from the Exchange checkout before deployment.
+
+```sh
+psidk deps check . --source "$NETWORK_SCHEMAS"
+psidk deps check providers --source "$NETWORK_SCHEMAS"
+```
+
+The main dependency lock covers Accounts, HTTP and Tokens. The [provider lock](providers/dependencies.lock) pins the network's Transact.currentBlock result because consensus claims changed since the SDK preview. Exchange reads only the block number and time for order sequencing and market data. The query service reads the same clock directly from the native status row. Install only the main Exchange build.
