@@ -9,11 +9,11 @@ path = "src/lib.rs"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+tokens-service = { path = "../../libraries/tokens-service", version = "=0.29.0" }
 psio = "*"
 psibase = "*"
 psibase_service = "*"
 serde = "*"
-serde_json = "*"
 ex = { path = "../ex" }
 ex-index = { path = "../ex-index" }
 r-tokens = { path = "../r-tokens" }

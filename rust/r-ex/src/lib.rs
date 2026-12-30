@@ -102,7 +102,7 @@ mod service {
     use ex::rules::{self, paid_row, Act, OrderIn, World};
     use ex::tables::*;
     use psibase::services::http_server;
-    use psibase::services::tokens::{Address, Seq, Wrapper as Tokens};
+    use tokens_service::{Address, Seq, Wrapper as Tokens};
     use psibase::*;
 
     const EX: AccountNumber = ex::Wrapper::SERVICE;

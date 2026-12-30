@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 
 psio_pql_macros::pql_query! {
     pub mod held_by,
-    schema = "../../Tokens/client-plugin/api/schema.bin",
+    schema = "../../deps/tokens/query.bin",
     query = "query($tokens: [Int!]!) { heldBy(tokens: $tokens) { rows { tokenId kind tag amount } more } }",
 }
 

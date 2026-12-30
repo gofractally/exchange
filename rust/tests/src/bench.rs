@@ -8,8 +8,8 @@ use crate::rules::{level_row, paid_row, pool_row, spot};
 use crate::tables::*;
 use crate::{EnterResult, OrderInput, Pair, PlaceResult, Ratio, TakeResult};
 use psibase::services::token_types::{Precision, Quantity};
-use psibase::services::tokens::{
-    self, Address, Kind, Proxies, Tag, Terms, TokenSettings, TransferFlags,
+use tokens_service::{
+    self as tokens, Address, Kind, Proxies, Tag, Terms, TokenSettings, TransferFlags,
 };
 use psibase::*;
 use serde_json::{json, Value};

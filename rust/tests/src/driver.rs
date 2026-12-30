@@ -10,7 +10,7 @@
 
 use super::bench::*;
 use crate::{OrderInput, Pair, Ratio};
-use psibase::services::tokens::{self, Address, TokenSettings};
+use tokens_service::{self as tokens, Address, TokenSettings};
 use psibase::*;
 use serde_json::{json, Value};
 

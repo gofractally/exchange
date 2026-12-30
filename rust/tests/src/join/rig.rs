@@ -35,7 +35,7 @@ use ex_client_plugin::api::Receipt;
 use ex_mock_backends::MockEx;
 use ex_model as model;
 use ex_model::ledger::{flags, terms, Token};
-use psibase::services::tokens::{self, Address, Kind, Tag, Terms, TransferFlags};
+use tokens_service::{self as tokens, Address, Kind, Tag, Terms, TransferFlags};
 use psibase::*;
 use psibase_client_plugin::envelope::{Envelope, CANCEL, ERROR, HOST, NEXT, OK};
 use psibase_client_plugin::host::api::args;
