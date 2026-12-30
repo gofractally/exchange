@@ -12,7 +12,7 @@ use crate::tables::*;
 use crate::ui;
 use event_wire::{Audience, Kind};
 use psibase::services::token_types::{Precision, Quantity};
-use psibase::services::tokens::{
+use tokens_service::{
     Address, Orders, Proxies, Terms, TokenSettings, TransferFlags, Wrapper as Tokens,
 };
 use psibase::services::transact::Wrapper as Transact;

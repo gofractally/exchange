@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 
 psio_pql_macros::pql_query! {
     pub mod user_balances,
-    schema = "../../Tokens/client-plugin/api/schema.bin",
+    schema = "../../deps/tokens/query.bin",
     query = "query($tokens: [Int!]!) { userBalances(tokens: $tokens) { units } }",
 }
 

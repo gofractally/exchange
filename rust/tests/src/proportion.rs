@@ -20,7 +20,7 @@ use crate::tables::ConfigRow;
 use crate::tables::*;
 use crate::{EnterResult, Pair};
 use ex_model::wide::w;
-use psibase::services::tokens::{self, Address, Terms, TransferFlags};
+use tokens_service::{self as tokens, Address, Terms, TransferFlags};
 use psibase::*;
 use serde_json::Value;
 use std::cell::RefCell;
