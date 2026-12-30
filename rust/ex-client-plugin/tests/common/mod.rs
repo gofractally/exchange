@@ -784,7 +784,10 @@ pub fn wallet_answer(
             }
             // (The payment is added by the wallet, to the transaction the app opened.)
             let mut pay = |wallet_state: &mut Wallet, a: w::request_payment| {
-                txs.get_mut(&a.tx).expect("the transaction the app opened").push(Step::Pay { token: a.token, from: from.clone(), to: to.clone(), amount, memo: a.memo.clone() });
+                // The broker finds the caller's transaction. This test rig
+                // serves a single top-level request at a time.
+                assert_eq!(txs.len(), 1);
+                txs.values_mut().next().unwrap().push(Step::Pay { token: a.token, from: from.clone(), to: to.clone(), amount, memo: a.memo.clone() });
                 wallet_state.payments.push(a);
                 (OK, psio::to_pssz(&true))
             };
@@ -1044,6 +1047,7 @@ impl Host {
             id,
             NEXT,
             psio::to_pssz(&Update {
+                time: None,
                 block,
                 answer: Some(answer),
                 events: Vec::new(),
@@ -1091,6 +1095,7 @@ impl Host {
             Ok(()) => {
                 self.applied.push(steps);
                 let done = Applied {
+                    answers: None,
                     id: format!("{:04x}", self.applied.len()),
                     block: Some(self.stamp()),
                 };
@@ -1558,6 +1563,7 @@ impl Host {
                 id,
                 NEXT,
                 psio::to_pssz(&Update {
+                    time: None,
                     block,
                     answer: None,
                     events,

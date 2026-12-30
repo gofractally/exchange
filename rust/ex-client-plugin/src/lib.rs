@@ -2569,7 +2569,6 @@ async fn through_wallet(steps: Vec<Step>) -> Result<Receipt> {
                 });
                 match tokens_plugin()
                     .request_payment(
-                        tx.handle(),
                         token,
                         amount,
                         from,

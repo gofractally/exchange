@@ -516,6 +516,7 @@ impl Rig {
                 *id,
                 NEXT,
                 psio::to_pssz(&Update {
+                    time: None,
                     block,
                     answer: None,
                     events: bodies.clone(),
@@ -981,6 +982,7 @@ impl Rig {
             Ok(()) => {
                 self.applied.push(steps);
                 let done = Applied {
+                    answers: None,
                     id: format!("{:04x}", self.applied.len()),
                     block: Some(Stamp {
                         number: block,
@@ -1086,6 +1088,7 @@ impl Rig {
                             id,
                             NEXT,
                             psio::to_pssz(&Update {
+                                time: None,
                                 block: self.head(),
                                 answer: Some(answer),
                                 events: Vec::new(),

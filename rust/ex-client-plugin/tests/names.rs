@@ -207,7 +207,6 @@ fn the_played_wallet_refuses_an_address_written_with_the_text_of_a_number() {
     let tx = 7;
     let mut txs = std::collections::BTreeMap::from([(tx, Vec::new())]);
     let ask = |to: (&str, &str)| local_tokens_client_api::api::args::request_payment {
-        tx,
         token: BASE,
         amount: "1.0000".into(),
         from: local_tokens_client_api::Address::default(),
