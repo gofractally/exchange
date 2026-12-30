@@ -51,7 +51,7 @@ use std::future::{poll_fn, Future};
 use std::pin::Pin;
 use std::rc::Rc;
 use std::task::Poll;
-use local_tokens_client_api as wallet;
+use tokens_client_api as wallet;
 
 // ------------------------------------------------- what the device keeps
 // (plugin.schema: the expirations, the stops, the history's final records

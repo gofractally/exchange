@@ -16,6 +16,6 @@ psibase_service = "*"
 serde = "*"
 ex = { path = "../ex" }
 ex-index = { path = "../ex-index" }
-r-tokens = { path = "../r-tokens" }
+r-tokens = { path = "../../libraries/r-tokens" }
 async_graphql = "*"
 psibase_user_workspace_hack = "*"

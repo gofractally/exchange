@@ -206,16 +206,16 @@ fn the_played_wallet_refuses_an_address_written_with_the_text_of_a_number() {
     let mut host = host();
     let tx = 7;
     let mut txs = std::collections::BTreeMap::from([(tx, Vec::new())]);
-    let ask = |to: (&str, &str)| local_tokens_client_api::api::args::request_payment {
+    let ask = |to: (&str, &str)| tokens_client_api::api::args::request_payment {
         token: BASE,
         amount: "1.0000".into(),
-        from: local_tokens_client_api::Address::default(),
-        to: local_tokens_client_api::Address {
+        from: tokens_client_api::Address::default(),
+        to: tokens_client_api::Address {
             trustee: to.0.into(),
             beneficiary: to.1.into(),
             kind: api::SPOT_KIND,
             tag: 0,
-            ..local_tokens_client_api::Address::default()
+            ..tokens_client_api::Address::default()
         },
         memo: "deposit".into(),
         standing: None,

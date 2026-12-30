@@ -364,7 +364,7 @@ fn the_wallets_answer_is_read_by_the_query_prepared_against_the_wallets_own_sche
     // was prepared against): the exchange balance is the row of kind 16 with no tag, digit for digit.
     let request = seam_held::request(&[BASE, QUOTE]).unwrap();
     assert_eq!(wallet_live_tokens(&request), vec![BASE, QUOTE]);
-    let held = |kind: u8, tag: u64, amount: &str| local_tokens_client_api::HeldByRow {
+    let held = |kind: u8, tag: u64, amount: &str| tokens_client_api::HeldByRow {
         token_id: BASE,
         kind,
         tag,

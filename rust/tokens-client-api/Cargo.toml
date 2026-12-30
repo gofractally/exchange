@@ -1,5 +1,5 @@
 [package]
-name = "local-tokens-client-api"
+name = "tokens-client-api"
 description = "The interface of the token wallet's client plugin: its methods, its events and their records. What a view links."
 version.workspace = true
 rust-version.workspace = true
@@ -9,3 +9,7 @@ publish.workspace = true
 [dependencies]
 psio.workspace = true
 psibase_client_plugin = { workspace = true }
+
+[lib]
+# Native Cargo uses the same verified source as PsiDE.
+path = "../../libraries/tokens-client-api/src/lib.rs"

@@ -97,7 +97,7 @@ pub mod held_by {
 }
 
 /// The most tokens one query names (the wallet's own limit).
-pub const MAX_TOKENS: usize = local_tokens_client_api::live_schema::MAX_TOKENS;
+pub const MAX_TOKENS: usize = tokens_client_api::live_schema::MAX_TOKENS;
 
 /// The words for a wallet whose `heldBy` is not the one this was built against.
 pub const OTHER_WALLET: &str =

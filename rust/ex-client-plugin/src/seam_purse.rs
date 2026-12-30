@@ -86,7 +86,7 @@ pub mod user_balances {
 }
 
 /// The most tokens one query names (the wallet's own limit).
-pub const MAX_TOKENS: usize = local_tokens_client_api::live_schema::MAX_TOKENS;
+pub const MAX_TOKENS: usize = tokens_client_api::live_schema::MAX_TOKENS;
 
 /// The request for the person's own balances of `tokens` (at most [`MAX_TOKENS`]).
 pub fn request(tokens: &[u32]) -> Result<Vec<u8>, String> {
@@ -121,7 +121,7 @@ pub fn read(asked: &[u32], answer: &[u8]) -> Result<Said, String> {
     {
         user_balances::Answer::Data { errors, .. } if !errors.is_empty() => {
             let why = &errors[0].message;
-            return if why.starts_with(local_tokens_client_api::read::NOT_GRANTED) {
+            return if why.starts_with(tokens_client_api::read::NOT_GRANTED) {
                 Ok(Said::NotGranted)
             } else {
                 Err(why.clone())

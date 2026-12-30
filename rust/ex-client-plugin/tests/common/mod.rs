@@ -21,7 +21,7 @@ use psibase_client_plugin::stamp::{Stamp, Stamped};
 use psibase_client_plugin::store::Store;
 use psio::{PsszPack, PsszUnpack};
 use std::collections::BTreeMap;
-use local_tokens_client_api as wallet;
+use tokens_client_api as wallet;
 
 pub const VIEW: &str = "ex/view";
 pub const BASE: u32 = 1;
@@ -70,7 +70,7 @@ pub enum Step {
 pub struct AskedPayment {
     /// 32 hex digits, as the real plugin's ids are.
     pub id: String,
-    /// `local_tokens_client_api::decision`: waiting, allowed or declined.
+    /// `tokens_client_api::decision`: waiting, allowed or declined.
     pub status: String,
     pub token: u32,
     /// What was asked: the SAME request, asked again, finds this record
@@ -200,7 +200,7 @@ impl Wallet {
 mod wallet_schema {
     use std::collections::BTreeMap;
     // (The wallet's records under the name its plugin has for them.)
-    use local_tokens_client_api as api;
+    use tokens_client_api as api;
 
     /// THE WALLET'S LIVE SCHEMA AS FAR AS THE EXCHANGE ASKS IT: `heldBy` and
     /// `userBalances`, at the places they have among the root's fields in

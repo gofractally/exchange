@@ -778,7 +778,7 @@ fn the_wallets_answer_of_what_is_in_the_wallet_is_read_by_the_query_prepared_aga
     // prepared against): a figure a token asked, in the order asked; a number that is no token's has none.
     let request = seam_purse::request(&[QUOTE, 99, BASE]).unwrap();
     assert_eq!(wallet_own_tokens(&request), Some(vec![QUOTE, 99, BASE]));
-    let one = |units: u64, text: &str| local_tokens_client_api::OneBalance {
+    let one = |units: u64, text: &str| tokens_client_api::OneBalance {
         units,
         text: text.into(),
         // Not asked by the exchange's request: null, the wallet's "cannot say".

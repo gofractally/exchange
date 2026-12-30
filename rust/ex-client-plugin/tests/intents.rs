@@ -299,7 +299,7 @@ fn a_deposit_is_one_transaction_its_open_and_the_persons_own_transfer_added_by_t
     assert_eq!(receipt.state, state::APPLIED, "{receipt:?}");
     assert_eq!(
         host.wallet.payments.last().unwrap().standing,
-        Some(local_tokens_client_api::Limits {
+        Some(tokens_client_api::Limits {
             each: "0.0500".into(),
             total: "0.0500".into(),
             days: 1
