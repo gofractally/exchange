@@ -40,8 +40,8 @@ use auto::{Expiry, StopRec, Unbound};
 use picture::{Ev, Picture};
 use psibase::AccountNumber;
 use psibase_client_plugin::{
-    self as pcp, envelope, host, kind, live::Live, table, Error, Page, Remote, Result, Signal,
-    Table,
+    self as pcp, envelope, host, kind, live::Live, method, table, Error, MethodNumber, Page, Remote,
+    Result, Signal, Table,
 };
 use psio::{JsonText, PsszPack, PsszUnpack, ToPsszSchema};
 use query::{Held, Root, TokenMeta, Want, World};
@@ -2182,7 +2182,7 @@ async fn due(asked: bool) -> Result<bool> {
                 Table::<Expiry>::new().put(&sent).await?;
                 let words = format!("cancel order {} at the time you set", record.order);
                 let again = match send_permitted(
-                    vec![("cancel", psio::to_pssz(&(record.order,)))],
+                    vec![(method!("cancel"), psio::to_pssz(&(record.order,)))],
                     words,
                     Some(record.market),
                 )
@@ -2315,7 +2315,7 @@ async fn send_stop(id: String) -> Result<()> {
 
 // ------------------------------------------------------ intents
 
-type Act = (&'static str, Vec<u8>);
+type Act = (MethodNumber, Vec<u8>);
 
 /// What became of a transaction sent under the person's permission in advance.
 enum Permitted {
@@ -2349,7 +2349,7 @@ async fn send_permitted(actions: Vec<Act>, words: String, market: Option<u32>) -
     match result {
         Ok(done) => {
             applied(done.block.as_ref().map(|b| b.number), market).await;
-            Permitted::Applied(done.id)
+            Permitted::Applied(done.id.map(psio::to_hex_lower).unwrap_or_default())
         }
         Err(error) => match error.kind() {
             kind::CHAIN | kind::OUT_OF_FUEL | kind::UNKNOWN_OUTCOME | kind::KEY_REPLACED => {
@@ -2363,7 +2363,7 @@ async fn send_permitted(actions: Vec<Act>, words: String, market: Option<u32>) -
 
 fn take_action(market: u32, side: u8, amount: u64, worst: (u64, u64), at_least: u64) -> Act {
     (
-        "take",
+        method!("take"),
         psio::to_pssz(&(
             market,
             0u8,
@@ -2450,7 +2450,7 @@ async fn submit(actions: Vec<Act>, market: Option<u32>) -> Receipt {
     match result {
         Ok(done) => {
             applied(done.block.as_ref().map(|b| b.number), market).await;
-            Receipt::applied(done.id)
+            Receipt::applied(done.id.map(psio::to_hex_lower).unwrap_or_default())
         }
         Err(error) => refusal(&error),
     }
@@ -2523,7 +2523,7 @@ enum Step {
 /// has the person choose).
 fn pays_in(token: u32, amount: u64, user: &str, standing: bool) -> [Step; 2] {
     [
-        Step::Act(("open", psio::to_pssz(&(token,)))),
+        Step::Act((method!("open"), psio::to_pssz(&(token,)))),
         Step::Pay {
             token,
             amount,
@@ -2600,7 +2600,7 @@ async fn through_wallet(steps: Vec<Step>) -> Result<Receipt> {
     Ok(match result {
         Ok(done) => {
             applied(done.block.as_ref().map(|b| b.number), None).await;
-            Receipt::applied(done.id)
+            Receipt::applied(done.id.map(psio::to_hex_lower).unwrap_or_default())
         }
         Err(error) => refusal(&error),
     })
@@ -2733,7 +2733,7 @@ impl ApiHandler for Ex {
         own_view_only()?;
         let user = signed_in()?;
         let make: Act = (
-            "createMarket",
+            method!("createMarket"),
             psio::to_pssz(&(base, quote, base_amount, quote_amount, fee_ppm)),
         );
         // THE FIRST LIQUIDITY IS PAID FROM THE EXCHANGE BALANCE, AND WHAT THAT LACKS FROM THE WALLET, in the ONE
@@ -2827,7 +2827,7 @@ impl ApiHandler for Ex {
             kind: preview::kind_number(&order.kind),
         };
         let market = Some(input.market);
-        let receipt = submit(vec![("placeLimit", psio::to_pssz(&(input,)))], market).await;
+        let receipt = submit(vec![(method!("placeLimit"), psio::to_pssz(&(input,)))], market).await;
         if let Some(key) = unbound {
             if receipt.state != api::state::APPLIED {
                 // Nothing was placed: no record is left.
@@ -2869,14 +2869,14 @@ impl ApiHandler for Ex {
         own_view_only()?;
         signed_in()?;
         let market = order_market(order);
-        Ok(submit(vec![("cancel", psio::to_pssz(&(order,)))], market).await)
+        Ok(submit(vec![(method!("cancel"), psio::to_pssz(&(order,)))], market).await)
     }
 
     async fn cancel_all(&self, market: u32) -> Result<Receipt> {
         own_view_only()?;
         signed_in()?;
         let mut receipt =
-            submit(vec![("cancelAll", psio::to_pssz(&(market,)))], Some(market)).await;
+            submit(vec![(method!("cancelAll"), psio::to_pssz(&(market,)))], Some(market)).await;
         if receipt.state == api::state::APPLIED {
             receipt.more = orders_left(market).await;
         }
@@ -2887,7 +2887,7 @@ impl ApiHandler for Ex {
         own_view_only()?;
         signed_in()?;
         let market = order_market(order);
-        Ok(submit(vec![("claim", psio::to_pssz(&(order,)))], market).await)
+        Ok(submit(vec![(method!("claim"), psio::to_pssz(&(order,)))], market).await)
     }
 
     async fn set_expiry(&self, order: u64, expires: Option<u32>, auto: bool) -> Result<Receipt> {
@@ -3036,7 +3036,7 @@ impl ApiHandler for Ex {
         own_view_only()?;
         signed_in()?;
         Ok(submit(
-            vec![("enterPool", psio::to_pssz(&(market, base, quote, at_least)))],
+            vec![(method!("enterPool"), psio::to_pssz(&(market, base, quote, at_least)))],
             Some(market),
         )
         .await)
@@ -3053,7 +3053,7 @@ impl ApiHandler for Ex {
         signed_in()?;
         Ok(submit(
             vec![(
-                "exitPool",
+                method!("exitPool"),
                 psio::to_pssz(&(
                     market,
                     shares,
@@ -3119,7 +3119,7 @@ impl ApiHandler for Ex {
 }
 
 psibase_client_plugin::export! {
-    contract: 2,
+    contract: 4,
     interfaces: [api::api::Tag],
     tables: [Expiry, Unbound, StopRec, Device, HistoryRow, HistoryState, ClosedPage],
     dispatch: |m: psibase_client_plugin::Incoming| async move {
