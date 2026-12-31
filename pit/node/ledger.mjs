@@ -11,6 +11,7 @@ import {
   uuid,
   market,
   bridgeMarket,
+  equality,
 } from '../src/protocol.js'
 import { verifySigner, verifyLeg } from '../src/ct.js'
 import { atoms } from '../src/ledger.js'
@@ -26,7 +27,8 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
     people = new Map(),
     used = new Map(),
     spent = new Map()
-  const swaps = new Map(),
+  const drafts = new Map(),
+    swaps = new Map(),
     publicTape = [],
     privateResults = new Map()
   let height = 0
@@ -172,7 +174,11 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
     u.enabled = true
     u.revision++
   }
-  async function fill(taker, { order: o, signature, approval }) {
+  async function trade(
+    taker,
+    { order: o, signature, approval, recovery },
+    preparing,
+  ) {
     const t = publicOrder(o, now()),
       maker = who(o.maker),
       key = idOf(o)
@@ -180,8 +186,6 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
     spendable(maker)
     ok(taker !== maker && !used.has(key), 'Order already used or self trade')
     await signed(maker, 'offer', [o], signature)
-    await signed(taker, 'take', [o, taker.id], approval)
-    publicOrder(o, now())
     const a = { ...maker.funds },
       b = { ...taker.funds }
     if (t.give === BTC) {
@@ -191,15 +195,52 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
         'Seller already has a pending Bitcoin trade',
       )
       shift(b, PSI, -t.in)
-      const plan = await btc.prepare({
-        seller: maker.id,
-        buyer: taker.id,
-        amount: t.out,
-      })
-      publicOrder(o, now())
+      if (preparing) {
+        await signed(taker, 'prepare', [o, taker.id], approval)
+        publicOrder(o, now())
+        for (const [k, d] of drafts)
+          if (d.order.until <= now()) drafts.delete(k)
+        const draftId = key + ':' + taker.id
+        const old = drafts.get(draftId)
+        if (old && equality(old.order, o)) return old.recovery
+        ok(
+          !old && drafts.size < 32,
+          'Another Bitcoin preparation is in progress',
+        )
+        const plan = await btc.prepare({
+          seller: maker.id,
+          buyer: taker.id,
+          amount: t.out,
+        })
+        height = await btc.height()
+        publicOrder(o, now())
+        const { from, unsigned, checkRefund, ...visible } = plan
+        const receipt = { ...visible, id: key, locked: t.in }
+        drafts.set(draftId, { order: o, plan, recovery: receipt })
+        return receipt
+      }
+      const draft = drafts.get(key + ':' + taker.id)
+      ok(
+        draft && equality(draft.order, o) && equality(draft.recovery, recovery),
+        'Recovery or terms changed. No PSI locked.',
+      )
+      await signed(taker, 'lock', [o, taker.id, recovery], approval)
+      await btc.ready(draft.plan)
       height = await btc.height()
-      swaps.set(key, { ...plan, id: key, locked: t.in, created: now() })
+      publicOrder(o, now())
+      swaps.set(key, {
+        ...draft.plan,
+        id: key,
+        locked: t.in,
+        created: now(),
+        order: o,
+        signature,
+      })
+      for (const [k, d] of drafts) if (d.recovery.id === key) drafts.delete(k)
     } else {
+      ok(!preparing)
+      await signed(taker, 'take', [o, taker.id], approval)
+      publicOrder(o, now())
       shift(a, t.give, -t.out)
       shift(b, t.take, -t.in)
       shift(a, t.take, t.in)
@@ -306,35 +347,46 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
     if (privateResults.size > 512)
       privateResults.delete(privateResults.keys().next().value)
   }
+  // The seller's browser authorizes the exact payment after observing the lock.
+  // Mining, broadcasting an already signed return and proving a spend require no wallet signature.
   async function native(u, { id, action, sig }) {
     const s = swaps.get(id)
     ok(
-      s && btc && !s.outcome && [s.seller, s.buyer].includes(u.id),
-      'Unknown or resolved Bitcoin trade',
+      s && btc && !s.outcome && u.id === s.seller && action === 'pay',
+      'Unknown or resolved Bitcoin payment',
     )
     await signed(u, 'bitcoin', [id, action, s.anchor, s.payment, s.locked], sig)
-    if (action === 'mine') {
-      await btc.mine(1)
-    } else if (action === 'pay' || action === 'cancel') {
-      ok(
-        !s.txid && u.id === (action === 'pay' ? s.seller : s.buyer),
-        'Cannot authorize this Bitcoin spend',
-      )
-      s.txid = await btc.broadcast(s, action === 'cancel')
-      s.sentHeight = await btc.height()
-    } else if (action === 'resolve') {
-      ok(s.txid, 'No Bitcoin transaction yet')
-      const { result, proof } = await btc.evidence(s, s.txid)
-      ok(['paid', 'refunded'].includes(result))
-      const recipient = who(result === 'paid' ? s.seller : s.buyer)
-      shift(recipient.funds, PSI, s.locked)
-      recipient.revision++
-      s.outcome = result
-      s.block = proof.block
-      for (const v of [who(s.seller), who(s.buyer)])
-        remember(v, { kind: result, time: now(), id: s.id, locked: s.locked })
-    } else throw Error('Unknown Bitcoin action')
+    if (s.txid) return
+    ok((await btc.height()) < s.locktime, 'Payment window closed')
+    s.txid = await btc.broadcast(s, false)
+    s.sentHeight = height
+  }
+  async function progress() {
+    if (!btc || ![...swaps.values()].some((s) => !s.outcome)) return
+    await btc.mine(1)
     height = await btc.height()
+    for (const s of swaps.values()) {
+      if (s.outcome) continue
+      try {
+        if (!s.txid && height >= s.locktime) {
+          s.txid = await btc.broadcast(s, true)
+          s.sentHeight = height
+        }
+        if (!s.txid || height - s.sentHeight < 2) continue
+        const { result, proof } = await btc.evidence(s, s.txid)
+        ok(['paid', 'refunded'].includes(result))
+        const recipient = who(result === 'paid' ? s.seller : s.buyer)
+        shift(recipient.funds, PSI, s.locked)
+        recipient.revision++
+        s.outcome = result
+        s.block = proof.block
+        delete s.problem
+        for (const v of [who(s.seller), who(s.buyer)])
+          remember(v, { kind: result, time: now(), id: s.id, locked: s.locked })
+      } catch (e) {
+        s.problem = 'Evidence pending. Retrying automatically.'
+      }
+    }
   }
   // Model one serial executor. No balance mutation crosses an await.
   let pending = Promise.resolve()
@@ -343,7 +395,8 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
       const u = who(id)
       if (op === 'deposit') return deposit(u, arg)
       if (op === 'grant') return grant(u, arg)
-      if (op === 'fill') return fill(u, arg)
+      if (op === 'prepare' || op === 'fill')
+        return trade(u, arg, op === 'prepare')
       if (op === 'settle') return settle(u, arg)
       if (op === 'native') return native(u, arg)
       throw Error('Unknown operation')
@@ -359,6 +412,11 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
     signal,
     poll,
     execute,
+    tick() {
+      const result = pending.then(progress)
+      pending = result.catch(() => {})
+      return result
+    },
     projections,
     hasSettled: (id, key) => privateResults.get(key)?.includes(id) ?? false,
   }

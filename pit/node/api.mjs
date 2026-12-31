@@ -17,8 +17,25 @@ export async function api() {
     if (!id) throw Error('Session ended')
     return id
   }
+  let mining = false
+  const timer =
+    btc &&
+    setInterval(async () => {
+      if (mining) return
+      mining = true
+      try {
+        await ledger.tick()
+      } catch (e) {
+        console.error('Regtest clock', e.message)
+      } finally {
+        mining = false
+      }
+    }, 1700)
   return {
-    close: async () => btc?.close(),
+    close: async () => {
+      if (timer) clearInterval(timer)
+      await btc?.close()
+    },
     async serve(req, res) {
       function send(data, status = 200) {
         res

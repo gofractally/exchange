@@ -223,6 +223,17 @@ export async function bitcoin(executable) {
         buyer,
       }
     }
+    async function ready(plan) {
+      const utxo = await call('gettxout', ...split(plan.anchor))
+      check(
+        utxo &&
+          sats(utxo.value) === plan.amount + fee &&
+          utxo.scriptPubKey.hex === plan.checkRefund.script &&
+          utxo.confirmations > 0 &&
+          (await height()) + 4 <= plan.locktime,
+        'Recovery window or funding changed. No PSI locked.',
+      )
+    }
     async function broadcast(plan, cancel) {
       if (cancel)
         check(
@@ -279,7 +290,7 @@ export async function bitcoin(executable) {
       )
       return { result, proof }
     }
-    return { prepare, broadcast, evidence, height, mine, close }
+    return { prepare, ready, broadcast, evidence, height, mine, close }
   } catch (e) {
     await close()
     throw e

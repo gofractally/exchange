@@ -5,12 +5,12 @@ import { bookkeeper } from '../node/ledger.mjs'
 import { route, terms } from '../src/protocol.js'
 import { confidential, walletKeys, receiveLeg, makeLeg } from '../src/ct.js'
 
-async function setup() {
+async function setup(btc = null) {
   let time = Date.now()
   const ct = await confidential(
     await readFile(new URL('../engines/ct.wasm', import.meta.url)),
   )
-  const node = bookkeeper({ ct, now: () => time })
+  const node = bookkeeper({ ct, btc, now: () => time })
   const keys = {},
     openings = {}
   for (let n = 0; n < 3; n++) {
@@ -165,4 +165,76 @@ test('confidential legs are checked independently, then applied once together wi
   await assert.rejects(node.execute('1', 'settle', q))
   assert.deepEqual(node.poll('3').tape, [])
   assert.equal(node.hasSettled('3', order.id), false)
+})
+
+test('PSI lock binds the signed return, refuses stale funding and needs evidence for release', async () => {
+  let height = 100,
+    ready = false,
+    evidence = false
+  const btc = {
+    height: async () => height,
+    mine: async (n) => {
+      height += n
+    },
+    prepare: async (params) => ({
+      ...params,
+      anchor: 'test:0',
+      payment: 'pay-id',
+      refund: 'signed-return',
+      locktime: 106,
+    }),
+    ready: async () => assert.ok(ready, 'Funding changed'),
+    broadcast: async (_, cancel) => {
+      assert.ok(cancel)
+      return 'cancel-id'
+    },
+    evidence: async () => {
+      assert.ok(evidence, 'Still waiting for proof')
+      return { result: 'refunded', proof: { block: 'proof-id' } }
+    },
+  }
+  const { node, sign, deposit, order } = await setup(btc)
+  order.market = 'bitcoin-regtest-psi'
+  order.price = '50000'
+  await deposit('1', 1, '10')
+  await deposit('2', 1, '1000')
+  const original = node.poll('2').funds[1]
+  const draft = {
+    order,
+    signature: await sign('1', 'offer', order),
+    approval: await sign('2', 'prepare', order, '2'),
+  }
+  const recovery = await node.execute('2', 'prepare', draft)
+  assert.equal(node.poll('2').funds[1], original)
+  assert.deepEqual(node.poll('3').swaps, [])
+  const fill = {
+    ...draft,
+    recovery,
+    approval: await sign('2', 'lock', order, '2', recovery),
+  }
+  await assert.rejects(
+    node.execute('2', 'fill', {
+      ...fill,
+      recovery: { ...recovery, refund: 'different' },
+    }),
+    /Recovery/,
+  )
+  await assert.rejects(
+    node.execute('2', 'fill', { ...fill, approval: draft.approval }),
+    /refused/,
+  )
+  await assert.rejects(node.execute('2', 'fill', fill), /Funding/)
+  assert.equal(node.poll('2').funds[1], original)
+  ready = true
+  await node.execute('2', 'fill', fill)
+  const locked = node.poll('2').funds[1]
+  assert.equal(locked, original - 5000000)
+  await assert.rejects(node.execute('2', 'fill', fill))
+  for (let i = 0; i < 9; i++) await node.tick()
+  assert.equal(node.poll('2').funds[1], locked)
+  evidence = true
+  await node.tick()
+  await node.tick()
+  assert.equal(node.poll('2').funds[1], original)
+  assert.equal(node.poll('2').swaps[0].outcome, 'refunded')
 })
