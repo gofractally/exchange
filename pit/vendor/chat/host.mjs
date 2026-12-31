@@ -14,7 +14,10 @@ function budget(map, key, now, ms, burst) {
 function policyFor(p) {
   if (
     !p ||
-    p.work ||
+    (p.work !== undefined &&
+      p.work !== false &&
+      p.work !== 0 &&
+      (!valid(p.work, 8) || typeof p.start !== 'function')) ||
     !valid(p.revision, 0xffffffff) ||
     !valid(p.maxBytes, 960) ||
     !valid(p.ttl, 86400) ||
@@ -63,7 +66,7 @@ export async function createHost({
       handles.has(h) &&
       row?.key === core.key &&
       p &&
-      !p.work &&
+      (p.work || 0) === (h.s.p.work || 0) &&
       (p.incarnation || '') === (h.s.p.incarnation || '') &&
       p.revision === h.s.p.revision &&
       grant(h.app, h.s.ref, h.access)
@@ -231,7 +234,8 @@ export async function createHost({
         const p = policyFor(policy(ref))
         const scope = await hash(
           JSON.stringify([
-            'chat/channel/v1',
+            'chat/channel/v2',
+            p.work || 0,
             chain,
             p.incarnation || '',
             room,
@@ -248,6 +252,7 @@ export async function createHost({
           !grant(app, ref, access) ||
           standing(actor, ref)?.key !== core.key ||
           policy(ref)?.revision !== p.revision ||
+          (policy(ref)?.work || 0) !== (p.work || 0) ||
           (policy(ref)?.incarnation || '') !== (p.incarnation || '')
         )
           throw Error('Channel access refused')
@@ -318,10 +323,11 @@ export async function createHost({
             return {
               generation: s.generation,
               mayPublish: access === 'publish',
-              work: 'disabled',
+              work: p.work ? 'required' : 'disabled',
               policy: {
                 revision: BigInt(p.revision),
                 maxBytes: p.maxBytes,
+                effort: p.work || 0,
                 retentionMs: p.ttl * 1000,
                 maxRetainedEvents: p.keep,
                 channelEventsPerSecond: p.perSecond,
@@ -340,7 +346,8 @@ export async function createHost({
           },
           async prepareWork(on) {
             check()
-            if (on) throw Error('Work is disabled')
+            if (on && !p.work) throw Error('Work is disabled')
+            if (on && !p.start()) throw Error('No work anchor')
           },
           async publish(body, ttlMs = p.ttl * 1000) {
             check()
@@ -367,7 +374,7 @@ export async function createHost({
               .slice(-2)
               .map((e) => e.id)
               .sort()
-            const line = core.sign(
+            const line = await core.sign(
               scope,
               actor,
               standing(actor, ref).version,
@@ -376,8 +383,11 @@ export async function createHost({
               ttlMs / 1000,
               parents,
               body,
+              p,
+              check,
             )
-            const id = line && insert(s, time, actor, line, false, null)
+            check()
+            const id = line && insert(s, now(), actor, line, false, null)
             if (!id) throw Error('Channel rejected publication')
             return id
           },

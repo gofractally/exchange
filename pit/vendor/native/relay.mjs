@@ -1,3 +1,4 @@
+import { verifyRegtestWork } from './work.mjs'
 import { createHash } from 'node:crypto'
 import { genesis } from './nodes.mjs'
 const sha = (b) => createHash('sha256').update(b).digest()
@@ -31,12 +32,13 @@ export function relay(coin, rpc) {
   const blockAt = (n) => call('getblockhash', n)
   async function headerAt(n) {
     const id = await blockAt(n)
-    const raw = (await call('getblockheader', id, false)).slice(0, 160)
+    const raw = await call('getblockheader', id, false)
+    const work = verifyRegtestWork(coin, raw, id)
     const bytes = Buffer.from(raw, 'hex')
-    check(bytes.length === 80 && hash(digest(bytes)) === id, 'Wrong header ID')
     return {
       id,
       raw,
+      work,
       prev: hash(bytes.subarray(4, 36)),
       root: hash(bytes.subarray(36, 68)),
       height: n,
@@ -89,6 +91,7 @@ export function relay(coin, rpc) {
         (await height()) >= proof.height + 1,
       'Wrong chain or insufficient depth',
     )
+    verifyRegtestWork(coin, proof.header, proof.block)
   }
   return Object.freeze({ coin, call, height, recent, prove, current })
 }

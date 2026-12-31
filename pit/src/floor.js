@@ -884,6 +884,7 @@ function act(action, v) {
       return dialog(
         'Test trading floor',
         `<p>Each new tab is a test account. Trade public orders, negotiate confidential fills or exchange disposable native coins for test PSI. Only connected browsers receive the room feed.</p>
+ <p>WebRTC uses binary PSSZ messages. Chat checks proof of work on public orders, conversation and availability using a rotating test challenge. Private quotes go directly to the selected peers.</p>
  <p>This loopback test node handles membership, signaling and settlement. Private balances live in this tab. All balances disappear when the node resets. No real funds or production accounts are connected.</p>
  <p>Regtest · ${app.state.networks.join(' · ').toUpperCase() || 'Offline'}</p>
  ${shortcut()}<p><a class="accent" href="/sample">Explore the sample book →</a></p>`,

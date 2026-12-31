@@ -147,6 +147,29 @@ export function bookkeeper({ ct, btc = null, coins = {}, now = Date.now }) {
     )
     dest.signals.push({ peer: id, version: src.version, msg })
   }
+  // Local simulation only. Every room sees the same unpredictable test anchor.
+  // A real host resolves the height through its own final-block view.
+  const anchors = []
+  function workStarts(time) {
+    const interval = 120000
+    if (!anchors.length || time - anchors[0].madeMs >= interval) {
+      const block = (anchors[0]?.block || 0) + 1
+      const id = Buffer.from(
+        crypto.getRandomValues(new Uint8Array(32)),
+      ).toString('hex')
+      anchors.unshift({ block, id, madeMs: time })
+      anchors.length = Math.min(anchors.length, 32)
+    }
+    // Publish against the previous start for a few seconds so every polling
+    // client can learn the latest one before any messages require it.
+    if (
+      anchors[1] &&
+      time - anchors[0].madeMs < 3000 &&
+      time - anchors[1].madeMs < 500000
+    )
+      return [anchors[1], anchors[0], ...anchors.slice(2)]
+    return anchors.slice()
+  }
   function poll(id) {
     const u = who(id)
     u.seen = now()
@@ -154,6 +177,7 @@ export function bookkeeper({ ct, btc = null, coins = {}, now = Date.now }) {
     for (const [k, end] of spent) if (end <= now()) spent.delete(k)
     return {
       chain,
+      workStarts: workStarts(now()),
       me: publicRow(u),
       roster: u.banned ? [] : memberIds().map(publicRow),
       signals: u.signals.splice(0),

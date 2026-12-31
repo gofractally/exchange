@@ -1,3 +1,4 @@
+import { verifyRegtestWork } from '../vendor/native/work.mjs'
 // No external RPC endpoint, existing wallet, mainnet mode or real funds.
 import { mkdtemp, rm, readFile, access } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -283,6 +284,15 @@ export async function bitcoin(executable) {
         path: pathFor(block.tx, index),
         index,
       }
+      verifyRegtestWork('btc', proof.header, proof.block)
+      const childId = await call('getblockhash', block.height + 1)
+      const child = await call('getblockheader', childId, false)
+      verifyRegtestWork('btc', child, childId)
+      check(
+        Buffer.from(child, 'hex').subarray(4, 36).reverse().toString('hex') ===
+          block.hash,
+        'Wrong Bitcoin successor',
+      )
       const result = await verify(proof)
       check(
         block.hash === (await call('getblockhash', block.height)),

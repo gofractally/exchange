@@ -31,6 +31,25 @@ export const hash = async (s) =>
   new Uint8Array(
     await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)),
   )
+// Only the host resolves a block number to the final block ID and time.
+// No ID, clock, or effort supplied by the peer is a source of authority.
+function anchor(policy, block) {
+  if (!policy.work) return Uint8Array.of(0)
+  const a = policy.start?.(block)
+  if (
+    !a ||
+    (block !== undefined && block !== a.block) ||
+    !Number.isInteger(a.block) ||
+    a.block < 1 ||
+    a.block > 0xffffffff ||
+    !Number.isSafeInteger(a.madeMs) ||
+    a.madeMs < 0 ||
+    !(a.id instanceof Uint8Array) ||
+    a.id.length !== 32
+  )
+    return null
+  return join([policy.work], u32(a.block), a.id, u64(a.madeMs))
+}
 export async function judge(module) {
   const { exports: vm } = await WebAssembly.instantiate(module, {})
   function call(...parts) {
@@ -46,23 +65,57 @@ export async function judge(module) {
   seed.fill(0)
   return {
     key,
-    sign(scope, actor, version, stamp, tick, life, parents, body) {
-      return call(
+    sign(
+      scope,
+      actor,
+      version,
+      stamp,
+      tick,
+      life,
+      parents,
+      body,
+      policy = {},
+      check = () => {},
+    ) {
+      const start = anchor(policy)
+      if (!start) throw Error('No work anchor')
+      const header = join(
         [1],
         scope,
         u64(actor),
         u32(version),
         u64(stamp),
         u32(life),
+        start,
+      )
+      const tail = join(
         int(tick, 2),
         rand(16),
         [parents.length],
         ...parents.map(bytes),
         body,
       )
+      const batch = (first) => call(header, u64(first), tail)
+      if (!policy.work) return batch(0)
+      return (async () => {
+        for (let first = 0; first < 32 * 2 ** policy.work; first += 8) {
+          check()
+          const frame = batch(first)
+          if (!frame || frame.length !== 1) return frame
+          await new Promise((resolve) => setTimeout(resolve, 0))
+        }
+        throw Error('Work budget exhausted')
+      })()
     },
     check(scope, actor, member, time, policy, rate, repair, line) {
       if (!member || !member.key || member.banned) return null
+      if (line.length < 6) return null
+      const block = new DataView(line.buffer, line.byteOffset).getUint32(
+        0,
+        true,
+      )
+      const start = anchor(policy, block)
+      if (!start) return null
       const flags =
         1 |
         (member.admin ? 4 : 0) |
@@ -75,6 +128,7 @@ export async function judge(module) {
         u32(member.version),
         u64(time),
         u32(policy.ttl),
+        start,
         bytes(member.key),
         u64(rate),
         u64(policy.every),

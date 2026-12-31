@@ -19,6 +19,19 @@ Open [Pit](http://127.0.0.1:4180/) and choose **Open another trader**. Each new 
 
 The browser host permits same-origin embedding. For a separate Home host set `PIT_HOME_ORIGIN` to one exact HTTP(S) origin. No production Supervisor integration is required to exercise the test fixture.
 
+## Binary WebRTC and work
+
+The live build uses the [Pit PSSZ schemas](src/wire.js) for its three shared channels and its direct connection. The wallet signs typed offers and direct messages. The browser and test node use the same [PSIO JavaScript](https://github.com/gofractally/psio/tree/c9504032f069cdb49c6d6b7f6cf6a7add4a0413d/js) implementation. To reproduce the checked-in bundle set `PSIO` to that checkout and run `sh engines/build-psio.sh`. The loopback HTTP API, SDP/ICE signaling, other sandbox signing contexts, daemon RPC and browser storage still use JSON. The old paper fixture has its own separate protocol.
+
+| WebRTC data | Binary body | Work asked in this sandbox |
+| --- | --- | --- |
+| Conversation | Market ID and text | 2 leading zero bits |
+| Listings | Offer with wallet signature or advisory withdrawal | 3 bits |
+| Presence | Optional market ID | 1 bit |
+| Private | RFQs, proofs, approvals and native recovery | Direct peer limits only |
+
+The Chat host signs each shared body digest with a disposable session identity. Its Wasm runs the core work finder on publication and the core judge on receipt and repair. The loopback ledger supplies shared random test anchors every two minutes. An installed host needs authenticated final blocks. Work is deliberately inexpensive and fixed per stream. Independent local pacing includes one listing per author per second and a channel target of 100 per second. There is no adaptive per-sender escalator or global rate agreement.
+
 ## Enable native markets
 
 The extra tools are only needed for the regtests. The proof executable uses the Bitcoin app's Rust core at a pinned revision. Set `BITCOIN` to a checkout containing `d0e06b51e58b655cdf8302b5571b17a63e826e88`. A current Rust toolchain is required. Choose a locally built Bitcoin Core bitcoind for BTC. The alpha driver starts its own datadir and checks regtest. Never supply a live node URL or a wallet.
@@ -42,7 +55,7 @@ The optional flags work independently. The three extra daemons run with networki
 
 The ticket is the instruction. First access and funding have their own permissions. The private requester contacts up to eight eligible peers, compares offers for 1.5 seconds and selects a single best effective rate within a ten-second window. It prefers a larger fill when rates tie. The price limit stays local. For market orders the maximum spend or minimum proceeds scales with the fill. Each wallet verifies the incoming payment and the other side’s proof before signing the exact exchange. The UI exposes cancellation while its signature is still withheld.
 
-Native trades check the return before the PSI lock. The seller acts after observing a matching lock. The host advances the disposable chain, submits a delayed return if the payment is absent, then verifies the winning spend and two confirmations. A deadline alone never transfers PSI. [Review notes and limitations](REVIEW.md) cover the separate custody and verification assumptions.
+Native trades check the return before the PSI lock. The seller acts after observing a matching lock. The host advances the disposable chain, submits a delayed return if the payment is absent, then verifies the winning spend and two confirmations. A deadline alone never transfers PSI. The adapter checks the selected header and successor against fixed regtest work using SHA256d for BTC and BCH and scrypt for LTC and standalone DOGE. It rejects auxiliary headers. Core still selects the chain and enforces network consensus. [Review notes and limitations](REVIEW.md) cover the separate custody and verification assumptions.
 
 ## Reproduce the checks
 

@@ -1,3 +1,4 @@
+import { peerIntent } from './wire.js'
 import { tokens, markets, atoms, quote, pair, units, label } from './ledger.js'
 export const BTC = 'btc-regtest',
   PSI = 1
@@ -39,7 +40,15 @@ export const decimal = (id, num) =>
   nativeAsset(id) ? num / 1e8 : units(id, num)
 export const startFunds = () =>
   Object.fromEntries(tokens.map((t) => [t.id, atoms(t.id, t.funds)]))
-export const encode = (o) => new TextEncoder().encode(JSON.stringify(o))
+export function encode(o) {
+  if (
+    Array.isArray(o) &&
+    o[0] === 'pit-test/1' &&
+    (o[2] === 'offer' || o[2] === 'direct')
+  )
+    return peerIntent(o[1], o[2], ...o.slice(3))
+  return new TextEncoder().encode(JSON.stringify(o))
+}
 export const equality = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 export function requireThat(ok, msg = 'Invalid terms') {
   if (!ok) throw Error(msg)

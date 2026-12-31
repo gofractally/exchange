@@ -20,7 +20,7 @@ const server = createServer(async (req, res) => {
   if (path === '/favicon.ico') return res.writeHead(204).end()
   const file = path === '/' || path === '/sample' ? 'index.html' : path.slice(1)
   if (
-    !/^(?:index\.html|room-miner\.(?:js|wasm)|engines\/ct\.wasm|vendor\/native\/(?:wallet|screen)\.mjs|vendor\/chat\/(?:[a-z]+\.mjs|judge\.wasm)|src\/[a-z-]+\.(?:js|css))$/.test(
+    !/^(?:index\.html|room-miner\.(?:js|wasm)|engines\/ct\.wasm|vendor\/psio\.mjs|vendor\/native\/(?:wallet|screen)\.mjs|vendor\/chat\/(?:[a-z]+\.mjs|judge\.wasm)|src\/[a-z-]+\.(?:js|css))$/.test(
       file,
     )
   ) {

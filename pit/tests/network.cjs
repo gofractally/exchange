@@ -17,6 +17,18 @@ const base = process.env.PIT_URL || 'http://127.0.0.1:4180'
       )
       await p.goto(base + '/test')
       await p.evaluate(async () => {
+        // Observe only the wire type and the stream label on our own test pages.
+        const send = RTCDataChannel.prototype.send
+        window.transports = new Set()
+        RTCDataChannel.prototype.send = function (data) {
+          if (
+            !(data instanceof Uint8Array) ||
+            this.binaryType !== 'arraybuffer'
+          )
+            throw Error('Expected binary WebRTC transport')
+          transports.add(this.label)
+          return send.call(this, data)
+        }
         const { trader } = await import('/src/trader.js')
         window.m = (await import('/src/protocol.js')).market('18-42')
         window.alerts = []
@@ -132,6 +144,15 @@ const base = process.env.PIT_URL || 'http://127.0.0.1:4180'
       )
       console.log(
         'Best of two eligible makers won a partial fill automatically. The observer saw no RFQ, amount or settlement.',
+      )
+      const labels = await a.evaluate(() => [...transports])
+      assert(labels.includes('pit-private-2'))
+      assert.equal(
+        labels.filter((n) => n.startsWith('room-stream-v1-')).length,
+        3,
+      )
+      console.log(
+        'All three Chat streams and the direct stream used binary data.',
       )
       assert.deepEqual(failures, [])
     } catch (e) {

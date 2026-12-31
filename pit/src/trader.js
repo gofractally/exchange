@@ -1,5 +1,5 @@
 import { matchOrder, requested, fits, bestQuote } from './intent.js'
-import { peerNetwork, parse } from './peer.js'
+import { peerNetwork } from './peer.js'
 import {
   market,
   route,
@@ -11,7 +11,6 @@ import {
   requireThat as ok,
   uuid,
   idOf,
-  encode,
   PSI,
   nativeAsset,
   equality,

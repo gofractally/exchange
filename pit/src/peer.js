@@ -1,26 +1,40 @@
 import { createHost } from '../vendor/chat/host.mjs'
 import { carrier } from '../vendor/chat/webrtc.mjs'
-import { encode, requireThat as check } from './protocol.js'
+import { pack, unpack } from './wire.js'
+import { bytes } from '../vendor/chat/codec.mjs'
+import { requireThat as check } from './protocol.js'
 
 const protocol = (protocolName) => ({
   room: 'pit-test',
   protocolOwner: protocolName === 'conversation' ? 'chat' : 'pit',
   protocolName,
-  major: 1,
+  major: 2,
 })
 const policies = {
   conversation: {
+    work: 2,
     ttl: 3600,
     keep: 300,
     every: 350,
     perSecond: 40,
     maxBytes: 950,
   },
-  listings: { ttl: 20, keep: 1600, every: 1000, perSecond: 100, maxBytes: 950 },
-  presence: { ttl: 30, keep: 800, every: 1500, perSecond: 50, maxBytes: 180 },
-}
-export function parse(a) {
-  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(a))
+  listings: {
+    work: 3,
+    ttl: 20,
+    keep: 1600,
+    every: 1000,
+    perSecond: 100,
+    maxBytes: 950,
+  },
+  presence: {
+    work: 1,
+    ttl: 30,
+    keep: 800,
+    every: 1500,
+    perSecond: 50,
+    maxBytes: 180,
+  },
 }
 export async function peerNetwork({
   chain,
@@ -37,6 +51,9 @@ export async function peerNetwork({
     routes = carrier(),
     roster = new Map()
   let done = false
+  let anchors = []
+  const start = (block) =>
+    block === undefined ? anchors[0] : anchors.find((a) => a.block === block)
   const host = await createHost({
     module,
     chain,
@@ -48,7 +65,7 @@ export async function peerNetwork({
       ref.protocolOwner === protocol(ref.protocolName).protocolOwner,
     policy: (ref) =>
       Object.hasOwn(policies, ref.protocolName)
-        ? { revision: 1, ...policies[ref.protocolName] }
+        ? { revision: 2, start, ...policies[ref.protocolName] }
         : null,
     send: routes.send,
   })
@@ -78,7 +95,7 @@ export async function peerNetwork({
               author,
               expires: expiresAtMs,
               time: Number(logicalClock >> 16n),
-              data: parse(bytes),
+              data: unpack(k, bytes),
             })
           } catch {}
         }
@@ -114,7 +131,7 @@ export async function peerNetwork({
     peers.set(id, link)
     link.signal = (msg) => api('signal', { to: id, version: link.version, msg })
     function direct(ch) {
-      if (ch.label !== 'pit-private-1') return
+      if (ch.label !== 'pit-private-2') return
       if (link.direct) {
         ch.close()
         return
@@ -141,7 +158,7 @@ export async function peerNetwork({
         at = Math.max(at, time) + 250
         busy++
         try {
-          await onData(id, parse(data))
+          await onData(id, unpack('direct', data))
         } catch (e) {
           onError(e.message)
         } finally {
@@ -163,7 +180,7 @@ export async function peerNetwork({
     }
     routes.attach(host, id, pc, initiate)
     if (initiate)
-      direct(pc.createDataChannel('pit-private-1', { ordered: true }))
+      direct(pc.createDataChannel('pit-private-2', { ordered: true }))
     return link
   }
   async function dial(id) {
@@ -199,6 +216,7 @@ export async function peerNetwork({
     }
   }
   async function update(state) {
+    anchors = state.workStarts.map((a) => ({ ...a, id: bytes(a.id) }))
     roster.clear()
     if (state.me.version !== identity.version || state.me.banned) {
       close()
@@ -243,9 +261,9 @@ export async function peerNetwork({
     close,
     live: () => [...peers.keys()].filter(connected),
     publish: (key, value, lifetime) =>
-      streams[key].publish(encode(value), lifetime),
+      streams[key].publish(pack(key, value), lifetime),
     direct: (id, packet) => {
-      const data = encode(packet)
+      const data = pack('direct', packet)
       const ch = peers.get(id)?.direct
       check(
         connected(id) && data.length <= 15000 && ch.bufferedAmount < 65536,
