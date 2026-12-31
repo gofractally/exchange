@@ -18,7 +18,7 @@ const server = createServer(async (req, res) => {
   if (req.url === '/api') return demo.serve(req, res)
   const path = req.url.split('?')[0]
   if (path === '/favicon.ico') return res.writeHead(204).end()
-  const file = path === '/' ? 'index.html' : path.slice(1)
+  const file = path === '/' || path === '/sample' ? 'index.html' : path.slice(1)
   if (
     !/^(?:index\.html|room-miner\.(?:js|wasm)|engines\/ct\.wasm|vendor\/chat\/(?:[a-z]+\.mjs|judge\.wasm)|src\/[a-z-]+\.(?:js|css))$/.test(
       file,

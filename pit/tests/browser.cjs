@@ -22,7 +22,7 @@ const assert = require('node:assert/strict')
     const click = (selector) => page.locator(selector).first().click()
     const capture = async (name) =>
       page.screenshot({ path: 'screens/' + name + '.png' })
-    await page.goto('http://127.0.0.1:4180')
+    await page.goto('http://127.0.0.1:4180/sample')
     await page.waitForSelector('.pair')
     await capture('Lobby')
     assert.equal(await page.locator('header').count(), 0)
@@ -133,7 +133,7 @@ const assert = require('node:assert/strict')
     await page.waitForSelector('#limit')
     await capture('Mobile')
     for (const route of ['/#18-42', '/#26-86', '/']) {
-      await page.goto('http://127.0.0.1:4180' + route)
+      await page.goto('http://127.0.0.1:4180/sample' + route.slice(1))
       for (const width of [320, 375, 390, 768, 835, 970, 1150, 1300]) {
         await page.setViewportSize({ width, height: 843 })
         const ext = await page.evaluate(
@@ -147,7 +147,7 @@ const assert = require('node:assert/strict')
     await host.route('**/home-test', (r) =>
       r.fulfill({
         contentType: 'text/html',
-        body: '<style>body{margin:0} iframe{display:block;border:0;width:100%;height:calc(100dvh - 44px)}</style><nav style="height:44px"></nav><iframe src="/"></iframe>',
+        body: '<style>body{margin:0} iframe{display:block;border:0;width:100%;height:calc(100dvh - 44px)}</style><nav style="height:44px"></nav><iframe src="/sample"></iframe>',
       }),
     )
     await host.goto('http://127.0.0.1:4180/home-test')
@@ -223,7 +223,7 @@ const assert = require('node:assert/strict')
       [0, 1, 2].map(async (part) => {
         const tab = await ctx.newPage()
         listen(tab)
-        await tab.goto('http://127.0.0.1:4180/')
+        await tab.goto('http://127.0.0.1:4180/sample')
         await tab.evaluate(
           async ({ available, head, market }) => {
             const { Archive, week, WEEK } = await import('/src/history.js')
