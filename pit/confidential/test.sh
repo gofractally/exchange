@@ -16,6 +16,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir "$work/src"
 cp "$here/swap.rs" "$work/src/lib.rs"
 cp "$here/amount.rs" "$work/src/amount.rs"
+cp "$here/funds.rs" "$work/src/funds.rs"
 git -C "$TOKENS" archive HEAD rust/confidential/ledger tools/confidential/verify-range/proof | tar -x -C "$work"
 git -C "$PSIO" archive HEAD rust | tar -x -C "$work"
 cat >"$work/Cargo.toml" <<'MANIFEST'

@@ -3,6 +3,7 @@
 //! proof confidentiality, encryption or chain execution is simulated here.
 #![cfg(test)]
 mod amount;
+mod funds;
 use amount::{verify_amount, wallet_prove, Side, BYTES};
 use commitment_proof::{blind, commit, sub, verify_evidence, Point};
 use sha2::{Digest, Sha256};

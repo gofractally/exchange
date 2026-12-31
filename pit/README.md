@@ -21,7 +21,7 @@ In this single-chain sandbox, balances and deposit approvals use numeric token I
 
 ## Confidential settlement review
 
-[Seven Rust compatibility tests and a proposed settlement flow](confidential/README.md) use the actual confidential Tokens ledger and VerifyRange proof crates. This is independent of the browser demo. The public volume history below belongs to the transparent profile only.
+[Ten Rust compatibility tests, including private RFQ funds checks, and a proposed settlement flow](confidential/README.md) use the actual confidential Tokens ledger and VerifyRange proof crates. This is independent of the browser demo. The public volume history below belongs to the transparent profile only.
 
 ## Seven days of history
 
