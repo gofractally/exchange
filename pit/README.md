@@ -13,7 +13,7 @@ Open [the sandbox](http://127.0.0.1:4180) in two tabs of one browser profile. Cl
 
 ## Confidential settlement review
 
-[Five Rust compatibility tests and a proposed settlement flow](confidential/README.md) use the actual confidential Tokens ledger and VerifyRange proof crates. This is independent of the browser demo. The public volume history below belongs to the transparent profile only.
+[Seven Rust compatibility tests and a proposed settlement flow](confidential/README.md) use the actual confidential Tokens ledger and VerifyRange proof crates. This is independent of the browser demo. The public volume history below belongs to the transparent profile only.
 
 ## Seven days of history
 

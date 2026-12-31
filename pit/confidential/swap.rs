@@ -2,9 +2,12 @@
 //! exact pair and both parties checked their incoming notes. No account authority,
 //! proof confidentiality, encryption or chain execution is simulated here.
 #![cfg(test)]
-use commitment_proof::{blind, commit, sub, verify_evidence, Blind, Point};
+mod amount;
+use amount::{verify_amount, wallet_prove, Side, BYTES};
+use commitment_proof::{blind, commit, sub, verify_evidence, Point};
 use sha2::{Digest, Sha256};
 use tokens_ct_ledger::{Balance, Debit, Payment, ACCEPT, CANCEL};
+use zeroize::Zeroizing;
 
 #[derive(Clone, Copy)]
 struct Terms {
@@ -14,12 +17,6 @@ struct Terms {
     numerator: u64,
     denominator: u64,
     maker_sells: bool,
-}
-
-#[derive(Clone, Copy)]
-struct Opening {
-    amount: u64,
-    blind: Blind,
 }
 
 fn check_price(terms: Terms, x: u64, y: u64) -> bool {
@@ -55,7 +52,6 @@ struct Leg {
     old: Balance,
     change: Debit,
     evidence: Vec<u8>,
-    opening: Opening,
 }
 
 impl Leg {
@@ -78,7 +74,7 @@ fn matches(
     context: [u8; 32],
     expected: [u8; 32],
     price: Terms,
-    openings: [Opening; 2],
+    disclosure: &[u8],
 ) -> bool {
     if a.old.token == b.old.token
         || a.change.to != b.old.owner
@@ -94,25 +90,48 @@ fn matches(
     let Ok(y) = b.old.claim(&b.change) else {
         return false;
     };
+    if disclosure.len() != 2 * BYTES {
+        return false;
+    }
+    let (left, right) = disclosure.split_at(BYTES);
+    let Some(base) = verify_amount(&expected, Side::Base, x.payment, left) else {
+        return false;
+    };
+    let Some(quote) = verify_amount(&expected, Side::Quote, y.payment, right) else {
+        return false;
+    };
     pair_digest(context, x.digest(), y.digest()) == expected
         && verify_evidence(&x.digest(), &a.evidence)
         && verify_evidence(&y.digest(), &b.evidence)
-        && commit(openings[0].amount, openings[0].blind) == Some(x.payment)
-        && commit(openings[1].amount, openings[1].blind) == Some(y.payment)
-        && check_price(price, openings[0].amount, openings[1].amount)
+        && check_price(price, base, quote)
 }
 
-fn leg(owner: u64, to: u64, token: u32, amount: u64, seed: u8) -> Leg {
+// Test-wallet state is separate from the public Leg and never sent to matches().
+struct WalletLeg {
+    leg: Leg,
+    amount: u64,
+    mask: Zeroizing<[u8; 32]>,
+}
+
+impl WalletLeg {
+    fn disclose(&self, pair: &[u8; 32], side: Side) -> [u8; BYTES] {
+        wallet_prove(pair, side, self.leg.change.payment, self.amount, &self.mask).unwrap()
+    }
+}
+fn disclosure(a: &WalletLeg, b: &WalletLeg, d: &[u8; 32]) -> Vec<u8> {
+    // Independent wallet calls. Each receives only its own opening and a
+    // binding to both legs, and the assembler receives only the two proofs.
+    [a.disclose(d, Side::Base), b.disclose(d, Side::Quote)].concat()
+}
+
+fn leg(owner: u64, to: u64, token: u32, amount: u64, seed: u8) -> WalletLeg {
     // Fixed inputs and inert envelopes for repeatable ledger tests only.
     let old_blind = blind([seed; 64]);
-    let opening = Opening {
-        amount,
-        blind: blind([seed + 1; 64]),
-    };
+    let mask = Zeroizing::new(blind([seed + 1; 64]));
     let mut old = Balance::register(owner, token, vec![2; 33]).unwrap();
     old.revision = 8;
     old.point = commit(100_000, old_blind).unwrap();
-    let payment = commit(amount, opening.blind).unwrap();
+    let payment = commit(amount, *mask).unwrap();
     let change = Debit {
         token,
         revision: 8,
@@ -127,13 +146,16 @@ fn leg(owner: u64, to: u64, token: u32, amount: u64, seed: u8) -> Leg {
     };
     let claim = old.claim(&change).unwrap();
     let proof = claim
-        .prove(100_000, old_blind, amount, opening.blind, [seed + 2; 32])
+        .prove(100_000, old_blind, amount, *mask, [seed + 2; 32])
         .unwrap();
-    Leg {
-        old,
-        change,
-        evidence: claim.evidence(&proof),
-        opening,
+    WalletLeg {
+        leg: Leg {
+            old,
+            change,
+            evidence: claim.evidence(&proof),
+        },
+        amount,
+        mask,
     }
 }
 
@@ -149,27 +171,68 @@ fn digest(a: &Leg, b: &Leg) -> [u8; 32] {
     pair_digest(CTX, a.statement().digest(), b.statement().digest())
 }
 #[test]
-fn valid_pair_and_altered_opening() {
+fn independently_proved_amounts_bind_both_legs() {
     let a = leg(1, 2, 10, 37, 11);
     let b = leg(2, 1, 20, 56, 21);
-    let d = digest(&a, &b);
-    assert!(matches(&a, &b, CTX, d, TERMS, [a.opening, b.opening]));
-    let mut wrong = a.opening;
-    wrong.blind = b.opening.blind;
-    assert!(!matches(&a, &b, CTX, d, TERMS, [wrong, b.opening]));
-    assert!(!matches(&a, &b, [9; 32], d, TERMS, [a.opening, b.opening]));
-    assert!(a.submit(17).is_ok() && b.submit(19).is_ok());
+    let d = digest(&a.leg, &b.leg);
+    let data = disclosure(&a, &b, &d);
+    assert_eq!(data.len(), 144);
+    assert_eq!(
+        verify_amount(&d, Side::Base, a.leg.change.payment, &data[..BYTES]),
+        Some(37)
+    );
+    assert_eq!(
+        verify_amount(&d, Side::Quote, b.leg.change.payment, &data[BYTES..]),
+        Some(56)
+    );
+    assert!(matches(&a.leg, &b.leg, CTX, d, TERMS, &data));
+    assert!(a.leg.submit(17).is_ok() && b.leg.submit(19).is_ok());
 }
 #[test]
 fn two_valid_debit_proofs_are_insufficient_for_a_swap() {
     let a = leg(1, 2, 10, 37, 31);
     let b = leg(2, 1, 20, 55, 41);
-    assert!(a.submit(1).is_ok() && b.submit(1).is_ok());
-    let d = digest(&a, &b);
-    assert!(!matches(&a, &b, CTX, d, TERMS, [a.opening, b.opening]));
-    let mut lie = b.opening;
-    lie.amount = 56;
-    assert!(!matches(&a, &b, CTX, d, TERMS, [a.opening, lie]));
+    assert!(a.leg.submit(1).is_ok() && b.leg.submit(1).is_ok());
+    let d = digest(&a.leg, &b.leg);
+    let mut data = disclosure(&a, &b, &d);
+    assert!(!matches(&a.leg, &b.leg, CTX, d, TERMS, &data));
+    data[BYTES..BYTES + 8].copy_from_slice(&56u64.to_le_bytes());
+    assert!(!matches(&a.leg, &b.leg, CTX, d, TERMS, &data));
+}
+#[test]
+fn refuses_changed_amount_payment_side_or_pair() {
+    let a = leg(1, 2, 10, 37, 17);
+    let b = leg(2, 1, 20, 56, 27);
+    let d = digest(&a.leg, &b.leg);
+    let p = a.leg.change.payment;
+    let bytes = a.disclose(&d, Side::Base);
+    assert!(verify_amount(&d, Side::Quote, p, &bytes).is_none());
+    assert!(verify_amount(&d, Side::Base, b.leg.change.payment, &bytes).is_none());
+    let other = digest(&a.leg, &leg(2, 1, 20, 56, 39).leg);
+    assert!(verify_amount(&other, Side::Base, p, &bytes).is_none());
+    assert!(wallet_prove(&d, Side::Base, p, 38, &a.mask).is_none());
+    assert!(wallet_prove(&d, Side::Base, p, 37, &b.mask).is_none());
+    for pos in [0, 7, 8, 39, 40, 71] {
+        let mut altered = bytes;
+        altered[pos] ^= 1;
+        assert!(verify_amount(&d, Side::Base, p, &altered).is_none());
+    }
+}
+#[test]
+fn fail_closed_on_degenerate_input_and_wrong_encodings() {
+    let a = leg(1, 2, 10, 37, 65);
+    let b = leg(2, 1, 20, 56, 72);
+    let d = digest(&a.leg, &b.leg);
+    let bytes = a.disclose(&d, Side::Base);
+    let p = a.leg.change.payment;
+    assert!(verify_amount(&d, Side::Base, p, &bytes[..BYTES - 1]).is_none());
+    assert!(verify_amount(&d, Side::Base, p, &[0; BYTES + 1]).is_none());
+    assert!(verify_amount(&d, Side::Base, p, &[255; BYTES]).is_none());
+    assert!(verify_amount(&d, Side::Base, [255; 32], &bytes).is_none());
+    assert!(wallet_prove(&d, Side::Base, commit(0, *a.mask).unwrap(), 0, &a.mask).is_none());
+    assert!(wallet_prove(&d, Side::Base, commit(37, [0; 32]).unwrap(), 37, &[0; 32]).is_none());
+    let legacy = [0; 80];
+    assert!(!matches(&a.leg, &b.leg, CTX, d, TERMS, &legacy));
 }
 #[test]
 fn price_boundaries_and_rounding() {
@@ -201,7 +264,7 @@ fn price_boundaries_and_rounding() {
 }
 #[test]
 fn new_wallet_revision_or_altered_note_invalidates_prepared_debit() {
-    let mut a = leg(1, 2, 10, 37, 51);
+    let mut a = leg(1, 2, 10, 37, 51).leg;
     a.old.revision += 1;
     assert!(a.submit(1).is_err());
     a.old.revision -= 1;
@@ -210,7 +273,7 @@ fn new_wallet_revision_or_altered_note_invalidates_prepared_debit() {
 }
 #[test]
 fn debit_creates_a_cancelable_payment_until_accepted() {
-    let a = leg(1, 2, 10, 37, 61);
+    let a = leg(1, 2, 10, 37, 61).leg;
     let (sender, pending) = a.submit(21).unwrap();
     let pending = pending.unwrap();
     assert!(pending.can_settle(1, CANCEL));

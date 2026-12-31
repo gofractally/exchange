@@ -15,6 +15,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/src"
 cp "$here/swap.rs" "$work/src/lib.rs"
+cp "$here/amount.rs" "$work/src/amount.rs"
 git -C "$TOKENS" archive HEAD rust/confidential/ledger tools/confidential/verify-range/proof | tar -x -C "$work"
 git -C "$PSIO" archive HEAD rust | tar -x -C "$work"
 cat >"$work/Cargo.toml" <<'MANIFEST'
@@ -38,11 +39,15 @@ name="pit-ct-check"
 version="0.1.0"
 edition="2021"
 
-[dependencies]
+[dev-dependencies]
 commitment-proof.workspace=true
 tokens-ct-ledger={path="rust/confidential/ledger"}
+bulletproofs = {version="=5.0.0", default-features=false}
+curve25519-dalek = {version="=4.1.3", default-features=false, features=["alloc","zeroize"]}
+lox-zkp="=0.8.4"
+zeroize="1"
 sha2.workspace=true
 MANIFEST
 cp "$here/Cargo.lock" "$work/"
 cd "$work"
-cargo test --release -p pit-ct-check "$@"
+cargo test --release -p pit-ct-check --locked "$@"

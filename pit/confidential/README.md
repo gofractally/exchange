@@ -17,7 +17,7 @@ These profiles can use the same market discovery and private quote transport. Th
 | Component | Responsibility |
 |---|---|
 | Two [VerifyRange claims](https://github.com/gofractally/tokens/blob/1e9867c1daddbf1550935366ef0d0c46b23324a1/tools/confidential/verify-range/proof/src/lib.rs#L72-L147) | For each asset separately, establish the old balance less payment equals the new balance, the payment is positive and the remainder is in range. |
-| Static Pit verifier | Verify the signed quote and policy domain. Confirm the two witnessed payment amounts open the payment commitments named by that exact pair. Check amount bounds, direction, rate, rounding and expiry constraints that are static. |
+| Static Pit verifier | Verify the signed quote and policy domain. Verify two independent proofs that the stated amounts match the payment commitments in the exact pair. Check amount bounds, direction, rate, rounding and expiry constraints that are static. |
 | Dynamic maker policy | Require the approved checker code identities and derive the expected claim from the actual transaction. Require current authority, matching token IDs, participants, payment points, exact routes, acceptance bindings, revisions, live expiry and a one-use quote family. Consume once in the committing path. |
 | [Tokens and tokens-ct](https://github.com/gofractally/tokens/blob/1e9867c1daddbf1550935366ef0d0c46b23324a1/rust/confidential/service/src/lib.rs#L602-L673) | Authenticate the sender, reconstruct the debit statement using the actual wallet, check receive key, revision and matching range claim, update balance and create the payment. The recipient must accept it. |
 | Public market index | Emit once per successful pair, on commit only. Publish canonical pair, side, approved public price tick and count. Include identities only under an explicit public profile. Omit quantities, volume, exact private bounds and unsalted hashes of small numerical values. |
@@ -28,8 +28,26 @@ A price **limit** is not necessarily an execution price. If a public tick is des
 
 - Use an application-specific checker. The [verifier entry point](https://github.com/gofractally/tokens/blob/1e9867c1daddbf1550935366ef0d0c46b23324a1/tools/confidential/verify-range/verify/src/lib.rs#L8-L15) takes a transaction hash, a claim and proof bytes. It cannot decode actions from their hash. Pass any necessary static material in the proof and recompute its binding against the transaction in live authorization.
 - The claim contains the policy inputs needed at execution, including a binding to both actual transfers and an authenticated price tick if one is published. Use a versioned domain and bind chain, accounts, auth sequence, family, deadline, both token IDs, side, both payment points and exact authorized actions. Retain the existing signed quote as evidence with private size bounds in the proof. Never store a predictable amount digest that can be enumerated. The fixture uses a placeholder context and ordered debit digests. Production must explicitly bind those digests to the actual debit actions. Two arbitrary valid claims in the same transaction are insufficient.
-- The simplest **disclosure experiment** puts two payment openings (each u64 amount plus 32-byte payment blinding) in the optional proof section, 80 bytes in addition to the signature, statement and other evidence. Use the existing commitment library to check them. Never send wallet secrets, Vault material, full balance openings or signing keys. This reveals both payment openings to every proof holder, who can retain them and correlate other actions. Before live use, review the consequences of disclosing payment blindings with the confidential wallet authors. The bilateral profile avoids this disclosure.
+- Each wallet produces a disclosed amount and a compact Schnorr proof. The verifier sees the amount, the commitment and a proof that they match. It never receives a payment blinding, balance blinding, signing key or wallet seed. Reject the old 80-byte pair format.
 - For one selected amount per quote, check the signed minimum and maximum. For a maker selling base use ceil(baseAtoms × numerator / denominator) and for a maker buying base use floor. Compare actual quote atoms to this exact rounded amount. Reject zero, invalid denominators and out-of-range results. The fixture uses u128 products with quotient and remainder. A better-price policy would separately need its own inequality and reporting rule.
+
+### Disclosed amount without a disclosed blinding
+
+A normal confidential payment uses the [Tokens wallet's fresh random payment blinding](https://github.com/gofractally/tokens/blob/1e9867c1daddbf1550935366ef0d0c46b23324a1/rust/confidential/vault/src/lib.rs#L82-L111). Learning the amount does not reveal that scalar. For a commitment `C = amount·G + r·H`, the verifier computes the group point `C − amount·G`. The wallet proves knowledge of its representation `r·H` using [a Schnorr proof of knowledge](https://www.rfc-editor.org/rfc/rfc8235.html) with the [same blinding generator as Tokens](https://docs.rs/bulletproofs/5.0.0/bulletproofs/struct.PedersenGens.html). The scalar stays out of the proof. A successful proof certifies the numerical value of this commitment under the usual commitment assumptions. Authorization and the validity of the wallet transition remain separate checks.
+
+[The Rust adapter](amount.rs) uses [lox-zkp 0.8.4](https://crates.io/crates/lox-zkp/0.8.4). It binds each proof to a domain, the ordered pair digest, the leg, the payment point and the disclosed atom amount. Both wallets must have agreed on the pair digest before creating their proofs. Each proves its own leg independently. The verifier rejects zero amounts, zero masks, wrong lengths, invalid points and noncanonical proof scalars. The two plaintext amounts are in optional evidence only.
+
+| Per leg | Bytes |
+|---|---:|
+| Amount in atoms, little-endian u64 | 8 |
+| Compact proof challenge | 32 |
+| Compact proof response | 32 |
+| Total per leg | 72 |
+| Total for the two legs | 144 |
+
+This is incremental to the quote, signatures and existing debit evidence. Proof holders can still retain or publish the amounts. The existing encrypted payment notes continue to let the intended recipient recover the payment opening for credit. The new verification path does not expose that opening to block verifiers. There is no change to Tokens' encrypted notes or its public conversion path.
+
+The experiment is native Rust. The wallet entropy source, WASM compatibility, proof cost and independent review of protocol composition are open integration items. Never reuse the fixture's deterministic secrets or test envelopes for real payments.
 
 ## Atomic settlement remains an integration requirement
 
@@ -43,7 +61,7 @@ A pre-signed min/max quote can remain useful for discovery and selection. An act
 
 Tokens stores commitments, sealed balances, encrypted notes, parties and status. The [existing deposit and withdrawal path](https://github.com/gofractally/tokens/blob/1e9867c1daddbf1550935366ef0d0c46b23324a1/tools/confidential/SERVICES.md#L74-L99) exposes public conversion amounts. A fresh deposit immediately followed by one exact-size trade can compromise practical privacy. The original public-volume tape and history experiment are separate profiles. Neither is suitable for this privacy target. Test actual retained rows and state deltas, query responses, failed events, traces, logs, broker persistence and proof-stripped blocks before claiming deployment privacy.
 
-## Reproduce the five checks
+## Reproduce the seven checks
 
 Use the pinned Tokens checkout above and [PSIO c950403](https://github.com/gofractally/psio/tree/c9504032f069cdb49c6d6b7f6cf6a7add4a0413d). The script stages their tracked sources in a temporary Cargo workspace. Tested with Rust 1.100.
 
@@ -51,4 +69,4 @@ Use the pinned Tokens checkout above and [PSIO c950403](https://github.com/gofra
 TOKENS=/path/to/tokens PSIO=/path/to/psio sh test.sh --locked
 ```
 
-The tests exercise the real commitment-proof and tokens-ct-ledger crates with synthetic balances, deterministic test randomness and inert envelopes. They cover the wrong rate despite two valid proofs, tampering, rounding, invalidation and cancelability. They do not test signature authorization, encrypted-note recovery, WASM metering, four-action atomic delivery, pruning, or a deployed node.
+The tests exercise the real commitment-proof and tokens-ct-ledger crates with synthetic balances, deterministic debit fixtures, randomly generated Schnorr proofs and inert envelopes. They cover the wrong rate despite two valid proofs, tampering, rounding, invalidation and cancelability. They do not test signature authorization, encrypted-note recovery, WASM metering, four-action atomic delivery, pruning, or a deployed node.
