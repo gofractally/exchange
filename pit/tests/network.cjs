@@ -42,6 +42,7 @@ const base = process.env.PIT_URL || 'http://127.0.0.1:4180'
           app.messages(m).some((x) => x.data.text === 'Testing real WebRTC'),
         )
       console.log('Three isolated accounts exchanged signed Chat messages.')
+      const prints = await c.evaluate(() => app.state.tape.length)
       await a.evaluate(() => app.deposit(42, '0.1'))
       await b.evaluate(() => app.deposit(18, '2000'))
       await a.evaluate(() =>
@@ -63,37 +64,74 @@ const base = process.env.PIT_URL || 'http://127.0.0.1:4180'
       console.log(
         'A late joiner recovered the ad and a fill settled against two wallets.',
       )
-      for (const p of [a, b]) await p.evaluate(() => app.privateAccount(m))
-      await a.evaluate(() => app.offerAvailability(m))
+      for (const p of [a, b, c]) await p.evaluate(() => app.privateAccount(m))
+      const stand = (p, limit) =>
+        p.evaluate(
+          (limit) =>
+            app.startPrivate({
+              kind: 'stand',
+              market: m.id,
+              flip: false,
+              side: 'sell',
+              size: '0.006',
+              minimum: '0.001',
+              limit,
+            }),
+          limit,
+        )
+      const buy = (limit) =>
+        b.evaluate(
+          (limit) =>
+            app.startPrivate({
+              kind: 'limit',
+              market: m.id,
+              flip: false,
+              side: 'buy',
+              size: '0.01',
+              minimum: '0.005',
+              limit,
+            }),
+          limit,
+        )
+      await stand(a, '97000')
       await b.waitForFunction(() => app.makers(m).length === 1)
-      await b.evaluate(
-        (peer) => app.request(peer, m, false, 'buy', '0.01'),
-        aid,
-      )
-      await a.waitForFunction(() => thread()?.status === 'Request received')
-      await a.evaluate(() => app.quote(thread(), '97000', '0.001', '0.01'))
-      await b.waitForFunction(() => thread()?.status === 'Quote received')
       const prior = await b.evaluate(() => app.wallet.private[42].n)
-      await assert.rejects(b.evaluate(() => app.select(thread(), '0.02')))
-      await b.evaluate(() => app.select(thread(), '0.006'))
-      await a.waitForFunction(() => thread()?.status === 'Review trade')
-      await a.evaluate(() => app.approve(thread()))
+      await buy('96500')
+      await b.waitForFunction(() => app.job.status === 'No quote within limits')
+      assert.equal(await b.evaluate(() => app.wallet.private[42].n), prior)
+      await a.waitForFunction(() => thread()?.status === 'Passed')
+      console.log('Wallet declined an out-of-limit price without signing.')
+      await b.waitForTimeout(5100)
+      await buy('97100')
+      await b.waitForFunction(() => thread()?.status === 'Quote received')
+      await b.evaluate(() => app.stopPrivate())
+      await a.waitForFunction(() => thread()?.status === 'Passed')
+      await b.waitForTimeout(5150)
+      assert.equal(await b.evaluate(() => app.wallet.private[42].n), prior)
+      console.log('Cancel during negotiation prevented any exchange.')
+      const observer = await open()
+      await stand(c, '97010')
+      await b.waitForFunction(() => app.makers(m).length === 2)
+      await observer.waitForFunction(() => app.mesh.live().length === 3)
+      await buy('97100')
       for (const p of [a, b])
-        await p.waitForFunction(() => thread()?.status === 'Settled')
+        await p.waitForFunction(() => app.job?.status === 'Settled')
+      assert.equal(await b.evaluate(() => app.job.winner.peer), aid)
       assert.equal(
         await b.evaluate(() => app.wallet.private[42].n),
         prior + 600000,
       )
-      assert.equal(await c.evaluate(() => app.threads.size), 0)
-      assert.equal(await c.evaluate(() => app.state.tape.length), 1)
+      assert.equal(await c.evaluate(() => thread().status), 'Passed')
+      assert.equal(await observer.evaluate(() => app.threads.size), 0)
+      assert.equal(await c.evaluate(() => app.state.tape.length), prints + 1)
       assert.equal(
-        await c.evaluate(() =>
+        await observer.evaluate(() =>
           JSON.stringify(app.mesh.snapshots).includes('0.006'),
         ),
         false,
       )
       console.log(
-        'Two peers negotiated a partial RFQ and exchanged confidential payments. The third saw no RFQ, amount or settlement.',
+        'Best of two eligible makers won a partial fill automatically. The observer saw no RFQ, amount or settlement.',
       )
       assert.deepEqual(failures, [])
     } catch (e) {

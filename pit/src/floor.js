@@ -18,7 +18,6 @@ import {
   decimal,
   amount,
   terms,
-  quoteTerms,
   publicOrder,
   requireThat as check,
   idOf,
@@ -155,7 +154,7 @@ function render() {
  ${
    m
      ? `<div class="workarea" id="work">
- <div id="tradeArea"><section id="book" class="panel"></section><section id="ticketBox" class="panel"></section></div>
+ <div id="progress" aria-live="polite"></div><div id="tradeArea"><section id="book" class="panel"></section><section id="ticketBox" class="panel"></section></div>
  <div id="lower"></div></div>`
      : `<div class="grid legend" id="legend"></div><div id="pairs"></div>`
  }
@@ -259,7 +258,7 @@ function drawChat() {
    .map((x) => avatar(x.name))
    .join('')}</div>
  <h3>${n ? 'The room is connected' : 'You’re first on the floor'}</h3><p>${n ? 'Say hello or post a public order. Private quotes stay in your trading panel.' : 'Open a second test wallet to trade with another account over WebRTC.'}</p>
- ${n ? '' : shortcut()}</div>`,
+ ${n ? '' : '<a class="new-tab" href="/sample">Explore the sample book →</a>'}</div>`,
   )
   if (bottom || entries.at(-1)?.author === app.id)
     lines.scrollTop = lines.scrollHeight
@@ -269,7 +268,7 @@ function draw() {
   drawChat()
   const count =
     Object.keys(app.wallet.own).length +
-    [...app.threads.values()].filter(app.live).length +
+    (app.job?.running ? 1 : 0) +
     app.state.swaps.filter((x) => !x.outcome).length
   update('count', String(count || ''))
   if (!m) return floorRows()
@@ -286,6 +285,17 @@ function draw() {
   update(
     'last',
     `<strong>${lastPrice}</strong>${small(btc ? 'Block ' + (app.state.height || '—') : last ? 'Last trade' : 'Sample reference')}`,
+  )
+  const progress = app.progress
+  const show =
+    progress &&
+    mode !== 'private' &&
+    (progress.canStop || Date.now() - progress.at < 6500)
+  update(
+    'progress',
+    show
+      ? `<div class="tracking row"><span><b>${safe(progress.stage)}</b>${small(safe(progress.detail))}</span>${progress.canStop ? control('stop', 'Cancel', 'pill') : ''}</div>`
+      : '',
   )
   if (mode === 'private') {
     privateRows()
@@ -350,8 +360,8 @@ function orderBook() {
       .map(({ o, price: p, size }) => {
         const mine = o.maker === app.id,
           sign = side === 'sell' ? 'red' : 'green'
-        return `<div class="level"><div class="${sign}">${quantity(p, 12)}${small(app.display(o.maker) + ' · ' + left(o.until) + 's')}</div><b>${quantity(size)}</b>
-   ${mine ? control('cancel', app.wallet.own[o.id]?.stop ? 'Withdraw' : 'Stopping', 'quiet', o.id) : control('take', side === 'sell' ? 'Buy' : 'Sell', 'pill ' + (side === 'sell' ? 'green' : 'red'), idOf(o))}</div>`
+        return `<div class="level"><div class="${sign}">${quantity(p, 12)}${small(app.display(o.maker) + ' · ' + left(o.until) + 's')}</div><b>${quantity(size, 12)}${small('Total · ' + quantity(decimal(b, terms(o).give === b ? terms(o).out : terms(o).in), 12))}</b>
+   ${mine ? control('cancel', app.wallet.own[o.id]?.stop ? 'Withdraw' : 'Stopping', 'quiet', o.id) : control('take', side === 'sell' ? 'Buy' : 'Sell', 'pill ' + (side === 'sell' ? 'green' : 'red'), idOf(o) + ':' + o.rev)}</div>`
       })
       .join('')
   const waiting = !rows.length
@@ -403,8 +413,7 @@ function swaps() {
  ${
    app.state.swaps
      .map((s) => {
-       const mine = s.seller === app.id,
-         pending = Math.max(0, s.locktime - app.state.height)
+       const pending = Math.max(0, s.locktime - app.state.height)
        const confirmations = s.txid ? app.state.height - s.sentHeight : 0
        const status =
          s.outcome === 'paid'
@@ -412,15 +421,11 @@ function swaps() {
            : s.outcome === 'refunded'
              ? 'PSI refunded'
              : s.txid
-               ? confirmations + ' confirmations'
+               ? confirmations + ' / 2 confirmations'
                : 'PSI locked'
        return `<div class="settlement"><div class="row"><strong>${unit(BTC, s.amount)} · ${unit(PSI, s.locked)}</strong><b class="accent">${status}</b></div>
-    <p>${s.outcome ? 'Proof accepted in block ' + s.block.slice(0, 16) + '…' : s.txid ? 'Waiting for proof of the winning Bitcoin spend.' : pending ? 'Buyer can broadcast the signed refund in ' + pending + ' blocks.' : 'The refund is now eligible. Either spend can win.'}</p>
+    <p>${s.outcome ? 'Proof accepted in block ' + s.block.slice(0, 16) + '…' : s.problem || (s.txid ? (s.txid === s.payment ? 'Payment sent' : 'Return sent') + ' · Watching for the inclusion proof.' : pending ? 'Waiting for automatic payment. Recovery in ' + pending + ' blocks.' : 'Submitting the signed return.')}</p>
     <div class="trade-buttons">
-    ${!s.outcome && !s.txid && mine ? control('pay', 'Send BTC', 'pill green', s.id) : ''}
-    ${!s.outcome && !s.txid && !mine && !pending ? control('cancelbtc', 'Broadcast refund', 'pill red', s.id) : ''}
-    ${!s.outcome && confirmations < 2 ? control('mine', 'Mine 1 block', 'pill', s.id) : ''}
-    ${!s.outcome && confirmations >= 2 ? control('resolve', 'Submit proof', 'pill green', s.id) : ''}
     ${control('proof', 'Details', 'quiet', s.id)}</div></div>`
      })
      .join('') ||
@@ -460,13 +465,50 @@ function ticket() {
     return
   }
   if (priv) {
-    update(
-      'ticketBox',
-      `<div class="row"><h3>Private balances</h3>${icon('lock', 17)}</div>
-   <div id="privateFunds"></div>
-   <p>Share availability with members. Only the peers you negotiate with receive your terms.</p>
-   <div id="optIn"></div>${small('Funds are checked when the exact fill is selected. A quote does not reserve a balance.')}`,
-    )
+    const j = app.job
+    if (j?.running) {
+      $('ticketBox').innerHTML =
+        `<h3>Active instruction</h3><div id="instruction"></div>`
+      return
+    }
+    $('ticketBox').innerHTML = `<h3>Private trade</h3>
+    <div class="sides">${control('buy', 'Buy', side === 'buy' ? 'buy' : '')}${control('sell', 'Sell', side === 'sell' ? 'sell' : '')}</div>
+    <form id="privateOrder">
+    <label class="field">Order<select id="kind"><option value="limit">Limit</option><option value="market">Market</option><option value="stand">Stand ready to quote</option></select></label>
+    ${input('askSize', 'Amount', '', name(a))}
+    <label class="field">Min fill<input id="minSize" aria-label="Minimum fill" placeholder="Full size" inputmode="decimal" maxlength="24"><span>${name(a)}</span></label>
+    <div id="guard"></div><div id="privateAction"></div></form>`
+    $('kind').onchange = () => {
+      const k = $('kind').value,
+        buy = side === 'buy',
+        stand = k === 'stand'
+      update(
+        'guard',
+        input(
+          'guardValue',
+          k === 'market'
+            ? buy
+              ? 'Max spend'
+              : 'Min return'
+            : stand
+              ? 'Quote price'
+              : buy
+                ? 'Max price'
+                : 'Min price',
+          '',
+          name(b),
+        ),
+      )
+      update(
+        'privateAction',
+        button(
+          stand ? 'Start automatic quotes' : (buy ? 'Buy ' : 'Sell ') + name(a),
+          'primary ' + (buy ? '' : 'ask'),
+        ) +
+          `<small class="note">${stand ? 'Automatically answer one request at a time at your price for up to five minutes. Stops after one fill.' : 'Compare up to eight direct replies for 1.5 seconds. The best eligible price wins a single fill within 10 seconds.'}${k === 'market' ? ' The total protection scales with the filled size.' : ''}</small>`,
+      )
+    }
+    $('kind').onchange()
     return
   }
   const active = Object.values(app.wallet.own).find(
@@ -480,12 +522,12 @@ function ticket() {
         : price(m, flip).replaceAll(',', '')
   $('ticketBox').innerHTML =
     `<div class="row"><h3>${heading}</h3>${control('fund', icon('cross', 14) + 'Deposit', 'accent')}</div>
- ${btc ? '<p>List BTC for PSI or accept another seller’s signed order. All Bitcoin activity stays on regtest.</p>' : `<div class="sides">${control('buy', 'Buy', side === 'buy' ? 'buy' : '')}${control('sell', 'Sell', side === 'sell' ? 'sell' : '')}</div>`}
+ ${btc ? '<p>On a fill, this tab sends test BTC after PSI locks. Recovery and proof submission run automatically.</p>' : `<div class="sides">${control('buy', 'Buy', side === 'buy' ? 'buy' : '')}${control('sell', 'Sell', side === 'sell' ? 'sell' : '')}</div>`}
  <div class="row funds">Available <strong id="funds"></strong></div>
  <form id="postOrder">${input('orderPrice', 'Price', p, name(b))}${input('orderSize', 'Amount', active?.order.size || '', name(a))}
  <div class="row funds">Total<span id="orderTotal">—</span></div>
  ${button((side === 'sell' ? 'Offer to sell ' : 'Bid for ') + name(a), 'primary ' + (side === 'sell' ? 'ask' : ''))}
- <small class="note">Firm for 15 seconds. Refreshes for five minutes while open. One full fill per order ID.</small></form>`
+ <small class="note">${btc ? '' : 'Takes a full match at your limit or better first. '}Firm for 15 seconds. Refreshes for five minutes. One fill across revisions.</small></form>`
   $('postOrder').oninput = preview
 }
 const draftOrder = () => ({
@@ -504,77 +546,97 @@ function preview() {
   }
 }
 function privateRows() {
+  const makers = app.makers(m),
+    j = app.job
+  if (app.availablePrivate(m) && !!$('instruction') !== !!j?.running) ticket()
+  const names = makers
+    .map(
+      ({ peer }) =>
+        `<div class="row activity"><div class="asset">${avatar(app.display(peer))}<b>${app.display(peer)}</b></div><small>Online</small></div>`,
+    )
+    .join('')
+  const balance = app.availablePrivate(m)
+    ? `<div class="row"><h3>Private balances</h3>${icon('lock', 16)}</div><div id="privateFunds">${pair(
+        m,
+        flip,
+      )
+        .map(
+          (t) =>
+            `<div class="row activity"><span>${identified(t)}</span><b>${quantity(units(t, app.wallet.private[t].n), precision(t))}</b></div>`,
+        )
+        .join('')}</div>`
+    : ''
+  update(
+    'book',
+    `${balance}<div class="row"><h3>Available to quote</h3>${small('Direct · ' + makers.length)}</div>
+    ${names || empty('No other makers yet', 'Open another trader and select “Stand ready to quote” on the other side.')}
+    <p class="privacy-hint">${icon('lock', 14)} Only peers you ask receive size and direction. Your price protection stays in this wallet.</p>`,
+  )
+  if (j?.running) {
+    const [a, b] = pair(market(j.market), j.flip),
+      status = app.live(j.winner || {}) ? j.winner.status : j.status
+    update(
+      'instruction',
+      `<div class="row activity"><b class="accent">${status}</b>${small(left(j.until) + 's')}</div>
+      ${details(['Order', (j.side === 'buy' ? 'Buy ' : 'Sell ') + safe(j.size) + ' ' + name(a)], ['Minimum', safe(j.minimum) + ' ' + name(a)], [j.limit ? 'Price' : j.side === 'buy' ? 'Max spend' : 'Min return', safe(j.limit || j.budget) + ' ' + name(b)])}
+      <p>${j.kind === 'stand' ? 'This tab automatically quotes your terms. One successful fill stops quoting.' : 'Collecting prices and verifying both payments automatically.'}</p>
+      ${app.cancellable() ? control('stopPrivate', 'Cancel', 'secondary wide') : small('Signed · Waiting for settlement')}`,
+    )
+  }
   const rows = [...app.threads.values()]
     .filter((r) => r.market === m.id)
     .reverse()
-  const makers = app.makers(m)
-  update(
-    'book',
-    `<div class="row"><h3>Available to quote</h3>${small('Direct · ' + makers.length)}</div>
- ${makers.map(({ peer }) => `<div class="row activity"><div class="asset">${avatar(app.display(peer))}<b>${app.display(peer)}</b></div>${control('ask', 'Request quote', 'pill green', peer)}</div>`).join('') || empty('No other makers yet', 'Let peers know you are available, or open another trader to negotiate a quote.')}
- <p class="privacy-hint">${icon('lock', 14)} Sizes and prices stay out of the public chat and order book.</p>`,
-  )
-  update(
-    'privateFunds',
-    pair(m, flip)
-      .map(
-        (t) =>
-          `<div class="row activity"><span>${identified(t)}</span><b>${quantity(units(t, app.wallet.private[t]?.n || 0))}</b></div>`,
-      )
-      .join(''),
-  )
-  const active = app.presence?.market === m.id
-  update(
-    'optIn',
-    control(
-      'available',
-      active ? 'Stop offering quotes' : 'Offer private quotes',
-      active ? 'secondary wide' : 'primary',
-    ),
-  )
   update(
     'lower',
-    `<section class="panel records"><div class="row"><h3>Private requests</h3>${small('Only in this wallet')}</div>
- ${
-   rows
-     .map((r) => {
-       const live = app.live(r),
-         status =
-           !live &&
-           [
-             'Request received',
-             'Quote requested',
-             'Quote received',
-             'Quote sent',
-             'Review trade',
-             'Awaiting approval',
-             'Settling',
-           ].includes(r.status)
-             ? 'Expired'
-             : r.status
-       const ops = {
-         'Request received': ['respond', 'Quote'],
-         'Quote received': ['select', 'Choose size'],
-         'Review trade': ['approve', 'Review fill'],
-       }[status]
-       const q = r.q,
-         [a, b] = pair(m, r.flip)
-       const req = `${r.side === 'buy' ? 'Buy' : 'Sell'} ${safe(r.size)} ${name(a)}`
-       return `<div class="settlement"><div class="row"><b>${app.display(r.peer)} · ${status}</b>${small(live ? left(r.until) + 's' : '')}</div>
-    <p>${q ? `${safe(q.min)}–${safe(q.max)} ${name(a)} at ${safe(q.price)} ${name(b)}${r.p ? ' · Selected ' + safe(r.size) : ''}` : req}</p>
-    <div class="trade-buttons">${ops && live ? control(ops[0], ops[1], 'pill green', r.id) : ''}
-    ${live && !['Settling', 'Signing'].includes(status) ? control('decline', 'Decline', 'quiet', r.id) : ''}</div></div>`
-     })
-     .join('') ||
-   empty(
-     'No requests yet',
-     'The requester picks a size within the maker’s range. Both wallets must authorize the exact exchange.',
-   )
- }</section>`,
+    `<section class="panel records"><div class="row"><h3>Private activity</h3><b class="accent" role="status">${j?.market === m.id ? j.status : 'Only in this wallet'}</b></div>
+    ${
+      rows
+        .map((r) => {
+          const [a, b] = pair(m, r.flip),
+            q = r.q
+          const status =
+            !app.live(r) &&
+            r.until <= Date.now() &&
+            [
+              'Quote sent',
+              'Request received',
+              'Quote requested',
+              'Quote received',
+              'Verifying fill',
+              'Checking payments',
+              'Settling',
+              'Signing',
+            ].includes(r.status)
+              ? 'Expired'
+              : r.status
+          return `<div class="settlement"><div class="row"><b>${app.display(r.peer)} · ${status}</b>${small(app.live(r) ? left(r.until) + 's' : '')}</div>
+      <p>${q ? `${safe(q.min)}–${safe(q.max)} ${name(a)} at ${safe(q.price)} ${name(b)}${r.p ? ' · Selected ' + safe(r.size) : ''}` : `Requested ${safe(r.size)} ${name(a)}`}</p></div>`
+        })
+        .join('') ||
+      empty(
+        'No requests yet',
+        'Set your limits once. The wallets negotiate, verify both incoming payments and sign the exchange.',
+      )
+    }</section>`,
   )
 }
-function setup() {
-  if (app.wallet.authorized) return fund()
+function privateOrder() {
+  const size = $('askSize').value.trim(),
+    kind = $('kind').value,
+    value = $('guardValue').value.trim()
+  return app.startPrivate({
+    kind,
+    side,
+    market: m.id,
+    flip,
+    size,
+    minimum: $('minSize').value.trim() || size,
+    limit: kind !== 'market' ? value : '',
+    budget: kind === 'market' ? value : '',
+  })
+}
+function setup(token) {
+  if (app.wallet.authorized) return fund(token)
   dialog(
     'Enable trading',
     `<p>Create a disposable trading account. This test grants access to your local wallet only.</p>
@@ -582,12 +644,13 @@ function setup() {
  <label class="choice"><input required type="checkbox" id="read">Read token labels and test balances</label>
  <label class="choice"><input required type="checkbox" id="write">Submit signed test trades as ${app.state.me.name}/pit</label>
  ${button('Continue')}`,
-    fund,
+    () => fund(token),
   )
 }
-function fund() {
+function fund(token) {
   const preferred =
-    m && m !== bridgeMarket ? pair(m, flip)[side === 'sell' ? 0 : 1] : PSI
+    token ??
+    (m && m !== bridgeMarket ? pair(m, flip)[side === 'sell' ? 0 : 1] : PSI)
   dialog(
     'Deposit test funds',
     `<p>Only your test trading balance can be used for public orders.</p>
@@ -665,6 +728,9 @@ function wallet() {
   )
 }
 function activity() {
+  const instruction = app.job?.running
+    ? `<a class="row activity" href="${linkTo(market(app.job.market), 'private')}">Private · ${app.job.status} ${icon('next')}</a>`
+    : ''
   const ongoing = Object.values(app.wallet.own)
     .map(
       ({ order: o }) =>
@@ -696,134 +762,22 @@ function activity() {
     .join('')
   dialog(
     'My activity',
-    `<h3>Active</h3>${ongoing + rfqs || small('No open orders or requests.')}
+    `<h3>Active</h3>${ongoing + instruction + rfqs || small('No open orders or requests.')}
  ${app.state.swaps.length ? '<p><a class="accent" href="#btc">Review Bitcoin settlement →</a></p>' : ''}<h3>Completed</h3>${history || small('Activity will appear here.')}`,
   )
 }
-function reviewOrder() {
-  const o = draftOrder(),
-    t = terms(o),
-    btc = m === bridgeMarket
-  const prior = Object.values(app.wallet.own).find(
-    (x) => x.order.market === m.id,
-  )
-  dialog(
-    prior ? 'Replace advertisement?' : 'Publish firm order?',
-    `${details(['You give', unit(t.give, t.out)], ['You receive', unit(t.take, t.in)], ['Unit price', o.price + ' ' + name(t.denom)])}
- <p>Anyone can take this entire order. Each signature lasts 15 seconds. This tab refreshes it for up to five minutes. Withdrawing stops refreshes.</p>
- ${prior ? '<p>Older signatures can still fill until expiry. Only one revision can settle.</p>' : ''}
- ${btc ? '<p>Use test BTC only. On a fill the test node signs a delayed return of your BTC. You approve sending BTC after PSI locks.</p>' : ''}
- ${button('Sign and publish')}`,
-    async () => {
-      await app.place(o)
-      clear()
-      notice('Signed order published')
-    },
-  )
+async function placeOrder() {
+  const result = await app.place(draftOrder())
+  if (result === 'posted') notice('Signed order published')
 }
 function take(key) {
-  const rec = app.active().find((e) => idOf(e.order) === key)
-  check(rec, 'Order expired')
-  const t = publicOrder(rec.order),
-    btc = t.give === BTC
-  dialog(
-    btc ? 'Lock test PSI?' : 'Confirm full fill',
-    `${details(['Counterparty', app.display(rec.order.maker)], ['You give', unit(t.take, t.in)], ['You receive', unit(t.give, t.out)], ['Valid until', time(rec.order.until)])}
- <p>${btc ? 'The test node verifies a signed, delayed Bitcoin return before locking PSI. A confirmed payment or competing spend must be proven to release the lock.' : 'Both transfers settle together in the test ledger. No partial fills on a firm order.'}</p>
- ${button(btc ? 'Sign and lock PSI' : 'Sign and fill')}`,
-    async () => {
-      await app.fill(rec)
-      clear()
-      notice(
-        btc ? 'PSI locked · See settlement below' : 'Both transfers settled',
-      )
-    },
-  )
-}
-function rfq(act, r, peer) {
-  const [a, b] = pair(m, r?.flip ?? flip)
-  if (act === 'ask') {
-    if (!app.availablePrivate(m)) return privateSetup()
-    dialog(
-      'Request a quote',
-      `<p>Only ${app.display(peer)} will receive your request.</p><label class="field">I want to<select id="direction"><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
-   ${input('askSize', 'Amount', '', name(a))}${button('Send private request')}`,
-      async () => {
-        await app.request(
-          peer,
-          m,
-          flip,
-          $('direction').value,
-          $('askSize').value,
-        )
-        clear()
-      },
-      'Private · Direct WebRTC',
-    )
-    return
-  }
-  check(r && app.live(r), 'This request has expired')
-  const from = app.display(r.peer)
-  if (act === 'respond') {
-    dialog(
-      'Quote for ' + from,
-      `<p>${from} wants to ${r.side} ${safe(r.size)} ${name(a)}. You would ${r.side === 'buy' ? 'sell' : 'buy'}.</p>
-   ${input('quotePrice', 'Price', price(m, r.flip).replaceAll(',', ''), name(b))}
-   ${input('minimum', 'Minimum', r.size, name(a))}${input('maximum', 'Maximum', r.size, name(a))}
-   ${button('Send signed quote')}`,
-      async () => {
-        await app.quote(
-          r,
-          $('quotePrice').value,
-          $('minimum').value,
-          $('maximum').value,
-        )
-        clear()
-      },
-      'Private · Valid for 60 seconds',
-    )
-  } else if (act === 'select') {
-    dialog(
-      'Select your fill',
-      `<p>${from} will ${r.q.side} ${safe(r.q.min)}–${safe(r.q.max)} ${name(a)} at ${safe(r.q.price)} ${name(b)}.</p>
-   ${input('selected', 'Amount', r.q.max, name(a))}<div id="exact"></div>
-   <p>Your wallet will sign this exact exchange only if the peer approves and the incoming amount verifies.</p>
-   ${button('Authorize selected size')}`,
-      async () => {
-        await app.select(r, $('selected').value)
-        clear()
-      },
-      'Private · Conditional consent',
-    )
-    $('selected').oninput = () => {
-      try {
-        const t = quoteTerms(r.q, $('selected').value)
-        update(
-          'exact',
-          details(
-            ['You give', unit(t.take, t.in)],
-            ['You receive', unit(t.give, t.out)],
-          ),
-        )
-      } catch {
-        update('exact', small('Select a size within the quoted range.'))
-      }
-    }
-    $('selected').oninput()
-  } else {
-    const t = quoteTerms(r.q, r.size)
-    dialog(
-      'Approve exact exchange?',
-      `${details(['Peer', from], ['You give', unit(t.give, t.out)], ['You receive', unit(t.take, t.in)])}
-   <p>Your wallet verified the incoming amount and the peer’s debit proof. The node checks both current balances again at settlement.</p>
-   ${button('Sign exchange')}`,
-      async () => {
-        await app.approve(r)
-        clear()
-      },
-      'Private · Proof checked',
-    )
-  }
+  const rec = app
+    .active()
+    .find((e) => idOf(e.order) + ':' + e.order.rev === key)
+  check(rec, 'Order changed or expired. Check the current price.')
+  const t = publicOrder(rec.order)
+  if (!app.state.enabled || app.free(t.take) < t.in) return setup(t.take)
+  return app.fill(rec)
 }
 function act(action, v) {
   switch (action) {
@@ -856,20 +810,12 @@ function act(action, v) {
       return draw()
     case 'openprivate':
       return privateSetup()
-    case 'available':
-      return app.offerAvailability(app.presence?.market === m.id ? null : m)
-    case 'ask':
-    case 'respond':
-    case 'select':
-    case 'approve':
-      return rfq(action, app.threads.get(v), v)
-    case 'decline':
-      return app.decline(app.threads.get(v))
+    case 'stopPrivate':
+      return app.stopPrivate()
     case 'cancel':
       clear()
       return app.cancel(v)
     case 'take':
-      if (!app.state.enabled) return setup()
       return take(v)
     case 'about':
       return dialog(
@@ -879,33 +825,14 @@ function act(action, v) {
  <p>Bitcoin Core regtest · ${app.state.btc ? 'Running' : 'Offline'}</p>
  ${shortcut()}<p><a class="accent" href="/sample">Explore the sample book →</a></p>`,
       )
-    case 'proof':
-    case 'pay':
-    case 'cancelbtc':
-    case 'mine':
-    case 'resolve': {
+    case 'proof': {
       const s = app.state.swaps.find((s) => s.id === v)
       check(s, 'Unknown Bitcoin trade')
-      if (action === 'proof')
-        return dialog(
-          'Bitcoin evidence',
-          `<p>Transaction identifiers on the disposable regtest chain.</p>
+      return dialog(
+        'Bitcoin evidence',
+        `<p>Transaction identifiers on the disposable regtest chain.</p>
    ${details(['Output', s.anchor], ['Buyer address', s.destination], ['Expected TXID', s.payment], ['Locktime', s.locktime], ['Fee', s.fee + ' sat'], ['Winning TXID', s.txid || 'Pending'], ['Block', s.block || 'Pending'])}
    <details><summary>Signed refund transaction</summary><code>${s.refund}</code></details>`,
-        )
-      if (action === 'mine' || action === 'resolve')
-        return app.bitcoin(s, action)
-      const cancel = action === 'cancelbtc'
-      return dialog(
-        cancel ? 'Broadcast the return?' : 'Release native test BTC?',
-        `<p>${cancel ? 'This transaction returns Bitcoin to the seller. The confirmed winning transaction determines who receives PSI.' : 'The test node has locked PSI. The seller’s Bitcoin Core wallet will sign the exact payment to the buyer.'}</p>
-    ${details(['Amount', unit(BTC, s.amount)], ['Locked', unit(PSI, s.locked)], ['Payment TXID', s.payment])}
-    ${button(cancel ? 'Broadcast cancellation' : 'Sign and send BTC')}`,
-        async () => {
-          await app.bitcoin(s, cancel ? 'cancel' : 'pay')
-          clear()
-        },
-        'Bitcoin Core · Regtest only',
       )
     }
   }
@@ -927,12 +854,14 @@ export async function start() {
           await app.chat(m, text)
           $('message').value = ''
         })
-    } else if (e.target.id === 'postOrder') run(reviewOrder)
+    } else if (e.target.id === 'postOrder') run(placeOrder)
+    else if (e.target.id === 'privateOrder') run(privateOrder)
     else if (e.target.id === 'review' && task) run(task)
   })
   document.addEventListener('click', (e) => {
     if (e.target.closest('dialog a')) clear()
     const btn = e.target.closest('[data-act]')
+    if (btn?.dataset.act === 'stop') return app.stop()
     if (btn) run(() => act(btn.dataset.act, btn.dataset.v))
   })
   window.addEventListener('hashchange', route)

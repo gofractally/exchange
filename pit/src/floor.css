@@ -293,10 +293,9 @@ details code {
     padding: 7px;
   }
   .live .grid {
-    grid-template-columns: minmax(162px, 1.8fr) 0.8fr minmax(
-        98px,
-        1.1fr
-      ) 0.76fr 0.72fr;
+    grid-template-columns:
+      minmax(162px, 1.8fr) 0.8fr minmax(98px, 1.1fr)
+      0.76fr 0.72fr;
   }
   .panel {
     padding: 18px;
@@ -415,4 +414,34 @@ details code {
   .live .grid.legend {
     font-size: 10px;
   }
+}
+
+.people {
+  margin-bottom: 17px;
+}
+#progress:empty {
+  display: none;
+}
+.tracking {
+  border: 1px solid #364635;
+  border-radius: 10px;
+  padding: 12px 16px;
+  background: #19241c;
+  gap: 12px;
+}
+.tracking small {
+  margin-top: 4px;
+}
+#book #privateFunds {
+  margin: 10px 0 28px;
+}
+#privateOrder .field select {
+  max-width: 70%;
+  min-width: 0;
+}
+#instruction .summary {
+  overflow-wrap: anywhere;
+}
+.live .level b small {
+  overflow-wrap: anywhere;
 }

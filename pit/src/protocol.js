@@ -108,7 +108,7 @@ export function quoteTerms(q, size = q.max, now = Date.now()) {
       uuid(q.id) &&
       Number.isSafeInteger(q.until) &&
       q.until > now &&
-      q.until <= now + 65000,
+      q.until <= now + 12000,
     'Expired or invalid quote',
   )
   const t = terms(q, size),
