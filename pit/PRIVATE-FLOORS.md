@@ -2,6 +2,20 @@
 
 Design proposal for review. The browser sandbox still models a public book with sample data.
 
+## Use a Chat room as the floor
+
+Use the [generic Chat room side channel](room-channels/README.md) for the shared market feed. One room provides the roster, moderators, discovery and routes for conversation and binary traffic. Subscribe to a versioned market protocol in that room. No extra market-specific Chat methods are required.
+
+| Path | Contents | Handling |
+| --- | --- | --- |
+| Room conversation | Human messages | Chat's existing tangle and work policy |
+| Room side channel | Short-lived maker availability, replacements, withdrawals and optional public solicitations | Independent binary tangle, rate limits, work budget and repair |
+| Private wallet connection | Private RFQ, quote, selected size, proofs and signatures | Authenticated bilateral traffic, recipient budgets, no room replication |
+
+Use the sorted token IDs inside the market payload. A single floor-wide binary channel can carry many markets. A new pair cannot create fresh publishing quota. A wallet projects the latest valid revision per author and advertisement ID, honors withdrawals and expires stale entries. The tangle orders shared announcements. Chain execution decides settlement. Start by measuring 100 admitted updates per second per receiver and one per member per second across all markets. At 500 active members, a fair saturated queue has about one slot per member every five seconds. Coalesce pending refreshes and give withdrawals priority within the sender's turn.
+
+The public Chat roster exposes membership. “Private” here describes the negotiation. A restricted audience requires an admission policy. A confidential membership list would require a different roster design.
+
 A floor answers two questions. Who may contact members? Which members are currently willing to quote a given market? The wallets decide what they will trade and authorize settlement.
 
 ## Who can see what?
@@ -20,9 +34,9 @@ Keep one membership across markets. A per-market enrollment record can reveal tr
 
 ## A first version for 500 members
 
-1. **Admit members.** Start with invitations or moderator approval. A floor may charge dues to make replacement memberships expensive. Treat admission and payment as separate decisions. Give each member one revocable seat. Aggregate quotas across its sessions, devices and subaccounts. Decline unsolicited connections and cap work per incoming link even before identity is verified.
+1. **Admit members.** Use the existing room membership as the seat. An open floor can use current Chat membership. For restricted floors, invitations or moderator approval could gate joining. Optional dues make replacement memberships expensive. Treat admission and payment as separate decisions. Aggregate quotas across its sessions, devices and subaccounts. Decline unsolicited connections and cap work per incoming link even before identity is verified.
 2. **Find liquidity.** Makers opt into short-lived availability for a market. Coalesce updates and let stale entries expire. A newcomer samples from currently eligible makers, rotating across members. Expose neither balance nor executable order. A searchable directory can list floor rules and supported markets without a public order book.
-3. **Ask privately.** Try eight makers drawn from the eligible set. Each gets one authenticated invitation for one reply, scoped to the floor, requester, maker, unpredictable request ID and short deadline. If liquidity is thin, try a second disjoint group within the requester's budget. More recipients improve coverage at a privacy cost.
+3. **Ask privately.** The private default asks eight makers drawn from the eligible set. A requester willing to disclose interest can broadcast a short solicitation on the binary channel instead and set a separate work requirement for unsolicited replies. In private mode each gets one authenticated invitation for one reply, scoped to the floor, requester, maker, unpredictable request ID and short deadline. If liquidity is thin, try a second disjoint group within the requester's budget. More recipients improve coverage at a privacy cost.
 4. **Limit both directions.** Each wallet limits received requests per seat and in total. A requester accepts a bounded reply from each invited sender once and drops stale, duplicate or unsolicited responses before expensive proof work. Enforce byte and queue limits at the receiver and relay. A malicious requester can ignore the suggested fanout. A hard floor-wide limit needs shared admission accounting. Local counters alone cannot enforce one.
 5. **Select one quote.** Let the taker choose a size inside the quoted bounds. Exchange [funds evidence](confidential/README.md#private-proof-of-funds-for-a-quote) only with the selected peer. The two wallets authorize an exact exchange. Losing a quote competition is ordinary activity. Track silence or an abandoned acceptance locally and allow for disconnects. No public score or automatic penalty follows from a missing response.
 

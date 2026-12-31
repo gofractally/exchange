@@ -19,7 +19,9 @@ Market samples follow the [Tokens client contract](https://github.com/gofractall
 
 In this single-chain sandbox, balances and deposit approvals use numeric token IDs. Sorted IDs identify each market, watchlist entry, URL and room. Flipping keeps the room and changes the display direction. The 177-byte ad retains a short fixture code backed by the fixed sample catalog. A live network would need chain-scoped IDs on the wire. The preview uses new v2 storage and peer namespaces. Old symbol-based paper balances and approvals are left untouched and are not imported.
 
-## Private trading floors
+## Chat side channels and private trading floors
+
+[An app-neutral room channel proposal](room-channels/README.md) defines shared Chat membership and transport with independent binary tangles, retention and work budgets. The [proposed interface](room-channels/channel.d.ts) contains no market concepts. The sandbox only demonstrates a separate local WebRTC path.
 
 [Admission, private quote discovery and moderation](PRIVATE-FLOORS.md) describes a proposed alternative to the public sample book.
 
