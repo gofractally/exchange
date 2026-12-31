@@ -75,11 +75,27 @@ fs.mkdirSync(shots, { recursive: true })
     await shot(b, 'OrderBook')
     await b.locator('#book [data-act=take]').click()
     await see(a, 'Recent trades')
-    await a.locator('#lower .activity').waitFor()
+    await a.locator('#funds').filter({ hasText: '0.09 harbor.btc' }).waitFor()
     await click(b, 'Balances')
     await see(b, '0.01')
     await click(b, 'Close')
-    console.log('Two test accounts placed and filled an order through the UI.')
+    await a.waitForTimeout(1150)
+    await place(a, '96100', '0.003')
+    await b.locator('#book [data-act=take]').waitFor()
+    await b.locator('#ticketBox [data-act=buy]').click()
+    await b.fill('#orderPrice', '96200')
+    await b.fill('#orderSize', '0.003')
+    await b.locator('#postOrder button').click()
+    await a.locator('#funds').filter({ hasText: '0.087 harbor.btc' }).waitFor()
+    await a
+      .locator('#lower .activity')
+      .first()
+      .filter({ hasText: '288.3 acme.usd' })
+      .waitFor()
+    assert.equal(await b.locator('#sheet').isVisible(), false)
+    console.log(
+      'Two accounts filled directly, then crossed a better-priced maker from a single limit order.',
+    )
     for (const p of [a, b]) {
       await p.getByRole('link', { name: 'Private', exact: true }).click()
       await privateSetup(p)
@@ -111,7 +127,7 @@ fs.mkdirSync(shots, { recursive: true })
       'Partial private RFQ, both wallet signatures and reload recovery passed.',
     )
     for (const p of [a, b])
-      await p.getByRole('link', { name: 'BTC ↔ PSI' }).click()
+      await p.getByRole('link', { name: 'Native ↔ PSI' }).click()
     if (process.env.PIT_BTC_TEST) {
       await click(b, 'Deposit')
       await b.selectOption('#fundToken', '1')
@@ -125,8 +141,17 @@ fs.mkdirSync(shots, { recursive: true })
         await b.locator('#book [data-act=take]').waitFor()
         // The signed advertisement is still valid while the seller goes away.
         if (cancel) await a.goto('about:blank')
-        await b.locator('#book [data-act=take]').click()
-        await b.locator('#lower .settlement').first().waitFor()
+        if (cancel) await b.locator('#book [data-act=take]').click()
+        else {
+          await b.locator('#ticketBox [data-act=buy]').click()
+          await b.fill('#orderPrice', '50001')
+          await b.fill('#orderSize', '0.01')
+          await b.locator('#postOrder button').click()
+        }
+        await b
+          .locator('#lower .settlement')
+          .nth(cancel ? 1 : 0)
+          .waitFor()
         if (!cancel) {
           await see(a, ' / 2 confirmations')
           await shot(a, 'Regtest')

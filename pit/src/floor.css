@@ -445,3 +445,101 @@ details code {
 .live .level b small {
   overflow-wrap: anywhere;
 }
+
+.native-switch,
+.wallet-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 13px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.native-switch .accent {
+  margin-left: auto;
+}
+#native-wallet {
+  height: 100dvh;
+  display: block;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.wallet-window {
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: 28px 24px;
+}
+.wallet-head {
+  padding: 10px 0 18px;
+}
+.wallet-window .trade-buttons {
+  margin: 18px 0;
+}
+.wallet-window h1 {
+  margin: 16px 0;
+}
+.wallet-window h3 {
+  margin-bottom: 16px;
+}
+.wallet-window code {
+  display: block;
+  user-select: all;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 13px;
+  color: #d7e4e6;
+  margin: 8px 0 12px;
+}
+.wallet-window details {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.wallet-window summary {
+  cursor: pointer;
+}
+.wallet-window .qr {
+  width: 180px;
+  margin: 24px auto;
+}
+.wallet-window textarea {
+  width: 100%;
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  height: 115px;
+}
+.wallet-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 15px;
+}
+.wallet-split .panel {
+  min-width: 0;
+  background: #12171b;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+#native-wallet .field input {
+  min-width: 0;
+}
+#walletStatus {
+  color: var(--lime);
+}
+@media (max-width: 760px) {
+  .wallet-window {
+    padding: 12px;
+  }
+  .wallet-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .native-switch {
+    padding: 12px;
+    gap: 6px;
+  }
+  .native-switch .pill {
+    padding: 7px 9px;
+  }
+}

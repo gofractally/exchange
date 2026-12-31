@@ -12,6 +12,8 @@ import {
   list,
   market,
   bridgeMarket,
+  nativeMarkets,
+  nativeAsset,
   BTC,
   PSI,
   name,
@@ -43,7 +45,7 @@ const time = (t) =>
     minute: '2-digit',
   })
 const unit = (id, n) =>
-  quantity(decimal(id, n), id === BTC ? 8 : precision(id)) + ' ' + name(id)
+  quantity(decimal(id, n), nativeAsset(id) ? 8 : precision(id)) + ' ' + name(id)
 const names = (m, f) => pair(m, f).map(name).join(' / ')
 const control = (act, txt, cls = '', v = '') =>
   `<button type="button" class="${cls}" data-act="${act}" data-v="${safe(v)}">${txt}</button>`
@@ -109,8 +111,8 @@ async function run(fn) {
 function linkTo(x, scope = mode) {
   return (
     '#' +
-    (x === bridgeMarket ? 'btc' : scope === 'private' ? 'private' : 'public') +
-    (x && x !== bridgeMarket ? '/' + x.id : '')
+    (x?.coin ? x.coin : scope === 'private' ? 'private' : 'public') +
+    (x && !x.coin ? '/' + x.id : '')
   )
 }
 const shortcut = () =>
@@ -123,9 +125,9 @@ function controls() {
 }
 function tabs() {
   return `<div class="switcher live-nav">
- <a class="${mode === 'public' ? 'selected' : ''}" href="${linkTo(m === bridgeMarket ? null : m, 'public')}">Public</a>
- <a class="${mode === 'private' ? 'selected' : ''}" href="${linkTo(m === bridgeMarket ? null : m, 'private')}">${icon('lock', 14)} Private</a>
- <a class="${mode === 'btc' ? 'selected' : ''}" href="#btc">BTC ↔ PSI</a>
+ <a class="${mode === 'public' ? 'selected' : ''}" href="${linkTo(m?.coin ? null : m, 'public')}">Public</a>
+ <a class="${mode === 'private' ? 'selected' : ''}" href="${linkTo(m?.coin ? null : m, 'private')}">${icon('lock', 14)} Private</a>
+ <a class="${mode === 'btc' ? 'selected' : ''}" href="#btc">Native ↔ PSI</a>
  ${!m ? control('watch', icon('star', 15) + '<span>Watchlist</span>', watch ? 'on' : '') : ''}
  ${controls()}
  </div>`
@@ -137,20 +139,26 @@ function render() {
     ? `<div class="marketbar">
  <a aria-label="Back to markets" href="${linkTo(null, mode === 'btc' ? 'public' : mode)}">${icon('back', 20)}</a>
  <div class="identity"><h2>${names(m, flip)}</h2>${small(
-   m === bridgeMarket
-     ? 'Bitcoin Core regtest · PSI #1'
+   m?.coin
+     ? m.coin.toUpperCase() + ' regtest · PSI #1'
      : 'Token ' +
          pair(m, flip)
            .map((id) => '#' + id)
            .join(' / '),
  )}</div>
- ${m === bridgeMarket ? '' : control('flip', icon('flip', 17))}
+ ${m?.coin ? '' : control('flip', icon('flip', 17))}
  <div class="price" id="last"></div></div>`
     : `<div class="title row"><div><h1>${mode === 'private' ? 'Private markets' : 'Markets'}</h1>${small(mode === 'private' ? 'Peer availability · Bilateral quotes' : 'WebRTC orders · Sample price references')}</div>
  <div class="tools"><label class="search">${icon('search', 16)}<input id="search" aria-label="Search assets" placeholder="Token, issuer or #ID" value="${safe(query)}"></label>
  ${control('flip', icon('flip', 16) + ' Flip pairs', 'flip')}</div></div>`
   root.innerHTML = `<main class="live ${m ? 'market' : ''}"><section class="workspace">
  ${marketHeading}${tabs()}
+ ${
+   m?.coin
+     ? `<div class="native-switch">${nativeMarkets.map((n) => `<a class="pill ${m === n ? 'green' : ''}" href="#${n.coin}">${n.coin.toUpperCase()}</a>`).join('')}
+ ${m !== bridgeMarket ? `<a class="accent" href="#wallet/${m.coin}">${m.coin.toUpperCase()} wallet →</a>` : ''}</div>`
+     : ''
+ }
  ${
    m
      ? `<div class="workarea" id="work">
@@ -164,7 +172,7 @@ function render() {
  <div id="lines" role="log"></div>
  <form id="post"><div class="type"><input id="message" maxlength="240" autocomplete="off" placeholder="Public message to ${m ? 'market' : 'floor'}…" aria-label="Message">
  <button aria-label="Send message">${icon('send', 17)}</button></div>
- <div class="row signed-in"><span>${avatar(app.state.me.name)} ${app.state.me.name} · test wallet</span>${shortcut()}</div></form></aside></main>`
+ <div class="row signed-in"><span>${avatar(app.state.me.name)} ${app.state.me.name} · test wallet</span><span id="second"></span></div></form></aside></main>`
   if ($('search'))
     $('search').oninput = () => {
       query = $('search').value
@@ -182,10 +190,38 @@ function render() {
 function route() {
   if (!app) return
   clear()
+  $('toast').className = ''
   const [kind, slug] = location.hash.slice(1).split('/')
-  mode = kind === 'private' ? 'private' : kind === 'btc' ? 'btc' : 'public'
-  m = mode === 'btc' ? bridgeMarket : market(slug)
-  if (m === bridgeMarket) {
+  const n = nativeMarkets.find(
+    (v) => v.coin === (kind === 'wallet' ? slug : kind),
+  )
+  if (kind === 'wallet' && n && n !== bridgeMarket) {
+    document.title = n.title + ' · Regtest wallet'
+    root.innerHTML = '<main id="native-wallet"></main>'
+    const holder = $('native-wallet')
+    if (!app.state.networks.includes(n.coin)) {
+      holder.innerHTML =
+        '<div class="empty">Test node offline. <a href="#public">Back to Pit</a></div>'
+      return
+    }
+    import('/vendor/native/screen.mjs')
+      .then(({ showWallet }) =>
+        showWallet(holder, {
+          coin: n.coin,
+          session: app.state.chain + '-' + app.id,
+          request: (command) => app.coinCommand(n.coin, command),
+          marketURL: '#' + n.coin,
+          switchURL: (c) => '#wallet/' + c,
+        }),
+      )
+      .catch((e) => {
+        holder.innerHTML = `<div class="empty">${safe(e.message)} · <a href="#${n.coin}">Back to market</a></div>`
+      })
+    return
+  }
+  mode = kind === 'private' ? 'private' : n ? 'btc' : 'public'
+  m = n || market(slug)
+  if (m?.coin) {
     mode = 'btc'
     flip = false
   }
@@ -198,10 +234,7 @@ function floorRows() {
   const ads = app.active()
   const rows = list
     .filter(
-      (x) =>
-        x !== bridgeMarket &&
-        (!watch || favorites.has(x.id)) &&
-        matches(x, query),
+      (x) => !x.coin && (!watch || favorites.has(x.id)) && matches(x, query),
     )
     .map((x) => {
       const activity = privateMode
@@ -258,7 +291,7 @@ function drawChat() {
    .map((x) => avatar(x.name))
    .join('')}</div>
  <h3>${n ? 'The room is connected' : 'You’re first on the floor'}</h3><p>${n ? 'Say hello or post a public order. Private quotes stay in your trading panel.' : 'Open a second test wallet to trade with another account over WebRTC.'}</p>
- ${n ? '' : '<a class="new-tab" href="/sample">Explore the sample book →</a>'}</div>`,
+ ${n ? '' : shortcut()}</div>`,
   )
   if (bottom || entries.at(-1)?.author === app.id)
     lines.scrollTop = lines.scrollHeight
@@ -266,13 +299,19 @@ function drawChat() {
 function draw() {
   if (!app || !$('network')) return
   drawChat()
+  update(
+    'second',
+    app.mesh.live().length
+      ? shortcut()
+      : '<a class="new-tab" href="/sample">Explore the sample book →</a>',
+  )
   const count =
     Object.keys(app.wallet.own).length +
     (app.job?.running ? 1 : 0) +
     app.state.swaps.filter((x) => !x.outcome).length
   update('count', String(count || ''))
   if (!m) return floorRows()
-  const btc = m === bridgeMarket
+  const btc = m?.coin
   const last = app.state.tape.find((x) => x.order.market === m.id)
   const lastPrice = last
     ? quantity(
@@ -284,11 +323,12 @@ function draw() {
       : price(m, flip)
   update(
     'last',
-    `<strong>${lastPrice}</strong>${small(btc ? 'Block ' + (app.state.height || '—') : last ? 'Last trade' : 'Sample reference')}`,
+    `<strong>${lastPrice}</strong>${small(btc ? 'Block ' + (app.state.heights[m.coin] || '—') : last ? 'Last trade' : 'Sample reference')}`,
   )
   const progress = app.progress
   const show =
     progress &&
+    progress.market === m.id &&
     mode !== 'private' &&
     (progress.canStop || Date.now() - progress.at < 6500)
   update(
@@ -306,7 +346,11 @@ function draw() {
   const give = pair(m, flip)[side === 'sell' ? 0 : 1]
   update(
     'funds',
-    give === BTC ? 'Disposable BTC from regtest' : unit(give, app.free(give)),
+    give === BTC
+      ? 'Disposable BTC from regtest'
+      : nativeAsset(give)
+        ? unit(give, app.state.credit[m.coin] || 0)
+        : unit(give, app.free(give)),
   )
   if ($('postOrder')) preview()
 }
@@ -404,17 +448,20 @@ function description(o, size = o.size) {
   return `${unit(t.give, t.out)} → ${unit(t.take, t.in)}`
 }
 function swaps() {
-  if (!app.state.btc)
+  if (!app.state.networks.includes(m.coin))
     return empty(
       'Regtest is offline',
-      'Start with the isolated Bitcoin Core test runner to enable this market.',
+      'Start the isolated full node to enable this market.',
     )
-  return `<section class="panel records"><div class="row"><h3>Bitcoin settlement</h3>${small('Two confirmations · Regtest')}</div>
+  return `<section class="panel records"><div class="row"><h3>${m.title} settlement</h3>${small('Two confirmations · Regtest')}</div>
  ${
    app.state.swaps
+     .filter((s) => s.coin === m.coin)
      .map((s) => {
-       const pending = Math.max(0, s.locktime - app.state.height)
-       const confirmations = s.txid ? app.state.height - s.sentHeight : 0
+       const pending = Math.max(0, s.locktime - app.state.heights[m.coin])
+       const confirmations = s.txid
+         ? app.state.heights[m.coin] - s.sentHeight
+         : 0
        const status =
          s.outcome === 'paid'
            ? 'PSI released'
@@ -423,7 +470,7 @@ function swaps() {
              : s.txid
                ? confirmations + ' / 2 confirmations'
                : 'PSI locked'
-       return `<div class="settlement"><div class="row"><strong>${unit(BTC, s.amount)} · ${unit(PSI, s.locked)}</strong><b class="accent">${status}</b></div>
+       return `<div class="settlement"><div class="row"><strong>${unit(m.base, s.amount)} · ${unit(PSI, s.locked)}</strong><b class="accent">${status}</b></div>
     <p>${s.outcome ? 'Proof accepted in block ' + s.block.slice(0, 16) + '…' : s.problem || (s.txid ? (s.txid === s.payment ? 'Payment sent' : 'Return sent') + ' · Watching for the inclusion proof.' : pending ? 'Waiting for automatic payment. Recovery in ' + pending + ' blocks.' : 'Submitting the signed return.')}</p>
     <div class="trade-buttons">
     ${control('proof', 'Details', 'quiet', s.id)}</div></div>`
@@ -431,23 +478,35 @@ function swaps() {
      .join('') ||
    empty(
      'No pending exchanges',
-     'The seller signs a delayed refund before PSI is locked. A confirmed Bitcoin spend determines who receives PSI.',
+     'The signed return is checked before PSI locks. A proven spend determines who receives PSI.',
    )
  }</section>`
 }
 function ticket() {
-  const btc = m === bridgeMarket,
+  const btc = m?.coin,
     priv = mode === 'private'
   const [a, b] = pair(m, flip)
   const has = priv ? app.availablePrivate(m) : app.state.enabled
+  if (
+    btc &&
+    m !== bridgeMarket &&
+    app.state.networks.includes(m.coin) &&
+    app.state.credit[m.coin] == null
+  ) {
+    update(
+      'ticketBox',
+      `<div class="enable"><h2>${m.title} wallet</h2><p>Open a regtest wallet to receive ${m.coin.toUpperCase()}. Use confirmed wallet funds to sell, or deposit test PSI to buy.</p><a class="primary" href="#wallet/${m.coin}">Open wallet</a></div>`,
+    )
+    return
+  }
   const heading = priv
     ? 'Private quotes'
     : btc
-      ? 'Bitcoin regtest'
+      ? m.title + ' regtest'
       : 'Limit order'
   const allow =
-    btc && !app.state.btc
-      ? 'Start Bitcoin Core'
+    btc && !app.state.networks.includes(m.coin)
+      ? 'Start the test node'
       : priv
         ? 'Open private balances'
         : 'Enable trading'
@@ -456,11 +515,11 @@ function ticket() {
     : btc
       ? 'Deposit test PSI to buy BTC. The seller gets a separate Bitcoin Core wallet with disposable coins.'
       : 'Create a test trading account and choose what to deposit.'
-  if (!has || (btc && !app.state.btc)) {
+  if (!has || (btc && !app.state.networks.includes(m.coin))) {
     update(
       'ticketBox',
       `<div class="enable"><div class="key">${icon('lock', 23)}</div><h2>${heading}</h2><p>${info}</p>
-    ${control(btc && !app.state.btc ? 'about' : priv ? 'openprivate' : 'fund', allow, 'primary')}${small('Local sandbox · No real funds')}</div>`,
+    ${control(btc && !app.state.networks.includes(m.coin) ? 'about' : priv ? 'openprivate' : 'fund', allow, 'primary')}${small('Local sandbox · No real funds')}</div>`,
     )
     return
   }
@@ -518,16 +577,17 @@ function ticket() {
     active?.order.flip === flip
       ? active.order.price
       : btc
-        ? '50000'
+        ? String(m.price)
         : price(m, flip).replaceAll(',', '')
   $('ticketBox').innerHTML =
     `<div class="row"><h3>${heading}</h3>${control('fund', icon('cross', 14) + 'Deposit', 'accent')}</div>
- ${btc ? '<p>On a fill, this tab sends test BTC after PSI locks. Recovery and proof submission run automatically.</p>' : `<div class="sides">${control('buy', 'Buy', side === 'buy' ? 'buy' : '')}${control('sell', 'Sell', side === 'sell' ? 'sell' : '')}</div>`}
- <div class="row funds">Available <strong id="funds"></strong></div>
+ <div class="sides">${control('buy', 'Buy', side === 'buy' ? 'buy' : '')}${control('sell', 'Sell', side === 'sell' ? 'sell' : '')}</div>
+ ${btc ? (side === 'sell' ? '<p>On a fill, this tab sends test coins after PSI locks. Recovery and proof submission run automatically.</p>' : '<p>Take the cheapest matching offer at or below this price. Pit checks recovery before locking test PSI.</p>') : ''}
+ <div class="row funds">${btc && side === 'sell' && m !== bridgeMarket ? 'Largest spend after fees' : 'Available'} <strong id="funds"></strong></div>
  <form id="postOrder">${input('orderPrice', 'Price', p, name(b))}${input('orderSize', 'Amount', active?.order.size || '', name(a))}
  <div class="row funds">Total<span id="orderTotal">—</span></div>
- ${button((side === 'sell' ? 'Offer to sell ' : 'Bid for ') + name(a), 'primary ' + (side === 'sell' ? 'ask' : ''))}
- <small class="note">${btc ? '' : 'Takes a full match at your limit or better first. '}Firm for 15 seconds. Refreshes for five minutes. One fill across revisions.</small></form>`
+ ${button((side === 'sell' ? 'Offer to sell ' : btc ? 'Buy now · ' : 'Bid for ') + name(a), 'primary ' + (side === 'sell' ? 'ask' : ''))}
+ <small class="note">${btc && side === 'buy' ? 'Exact size only. No matching offer means no trade.' : (btc ? '' : 'Takes a full match at your limit or better first. ') + 'Firm for 15 seconds. Refreshes for five minutes. One fill across revisions.'}</small></form>`
   $('postOrder').oninput = preview
 }
 const draftOrder = () => ({
@@ -649,8 +709,7 @@ function setup(token) {
 }
 function fund(token) {
   const preferred =
-    token ??
-    (m && m !== bridgeMarket ? pair(m, flip)[side === 'sell' ? 0 : 1] : PSI)
+    token ?? (m && !m.coin ? pair(m, flip)[side === 'sell' ? 0 : 1] : PSI)
   dialog(
     'Deposit test funds',
     `<p>Only your test trading balance can be used for public orders.</p>
@@ -776,6 +835,10 @@ function take(key) {
     .find((e) => idOf(e.order) + ':' + e.order.rev === key)
   check(rec, 'Order changed or expired. Check the current price.')
   const t = publicOrder(rec.order)
+  if (m?.coin && m !== bridgeMarket && app.state.credit[m.coin] == null) {
+    location.hash = 'wallet/' + m.coin
+    return
+  }
   if (!app.state.enabled || app.free(t.take) < t.in) return setup(t.take)
   return app.fill(rec)
 }
@@ -820,18 +883,18 @@ function act(action, v) {
     case 'about':
       return dialog(
         'Test trading floor',
-        `<p>Each new tab is a test account. Trade public orders, negotiate confidential fills or exchange disposable BTC for test PSI. Only connected browsers receive the room feed.</p>
+        `<p>Each new tab is a test account. Trade public orders, negotiate confidential fills or exchange disposable native coins for test PSI. Only connected browsers receive the room feed.</p>
  <p>This loopback test node handles membership, signaling and settlement. Private balances live in this tab. All balances disappear when the node resets. No real funds or production accounts are connected.</p>
- <p>Bitcoin Core regtest · ${app.state.btc ? 'Running' : 'Offline'}</p>
+ <p>Regtest · ${app.state.networks.join(' · ').toUpperCase() || 'Offline'}</p>
  ${shortcut()}<p><a class="accent" href="/sample">Explore the sample book →</a></p>`,
       )
     case 'proof': {
       const s = app.state.swaps.find((s) => s.id === v)
-      check(s, 'Unknown Bitcoin trade')
+      check(s, 'Unknown native trade')
       return dialog(
-        'Bitcoin evidence',
+        m.title + ' evidence',
         `<p>Transaction identifiers on the disposable regtest chain.</p>
-   ${details(['Output', s.anchor], ['Buyer address', s.destination], ['Expected TXID', s.payment], ['Locktime', s.locktime], ['Fee', s.fee + ' sat'], ['Winning TXID', s.txid || 'Pending'], ['Block', s.block || 'Pending'])}
+   ${details(['Output', s.anchor], ['Buyer address', s.destination], ['Expected TXID', s.payment], ['Locktime', s.locktime], ['Fee', unit(m.base, s.fee)], ['Winning TXID', s.txid || 'Pending'], ['Block', s.block || 'Pending'])}
    <details><summary>Signed refund transaction</summary><code>${s.refund}</code></details>`,
       )
     }

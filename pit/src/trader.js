@@ -2,7 +2,6 @@ import { matchOrder, requested, fits, bestQuote } from './intent.js'
 import { peerNetwork, parse } from './peer.js'
 import {
   market,
-  bridgeMarket,
   route,
   publicOrder,
   quoteTerms,
@@ -14,7 +13,7 @@ import {
   idOf,
   encode,
   PSI,
-  BTC,
+  nativeAsset,
   equality,
 } from './protocol.js'
 import {
@@ -108,8 +107,8 @@ export async function trader(redraw, notice) {
     stopped = false,
     ready = false
   let progress = null
-  function report(stage, detail, canStop = false) {
-    progress = { stage, detail, canStop, at: Date.now() }
+  function report(stage, detail, canStop = false, market = progress?.market) {
+    progress = { stage, detail, canStop, market, at: Date.now() }
     redraw()
   }
   function stop() {
@@ -162,7 +161,7 @@ export async function trader(redraw, notice) {
       for (const { author, data: d, expires } of mesh.snapshots.presence)
         if (author !== id && d && Object.hasOwn(d, 'market')) {
           opts.delete(author)
-          if (market(d.market) && d.market !== bridgeMarket.id)
+          if (market(d.market) && !market(d.market).coin)
             opts.set(author, { peer: author, market: d.market, expires })
         }
       available = [...opts.values()]
@@ -228,11 +227,11 @@ export async function trader(redraw, notice) {
     const o = { ...entry.order, rev: entry.order.rev + 1, at: Date.now() }
     o.until = o.at + 15000
     const t = publicOrder(o)
-    if (t.give !== BTC)
+    if (!nativeAsset(t.give))
       ok(free(t.give, o.id) >= t.out, 'Deposit more of the outgoing asset')
     const signature = await sign('offer', o)
     await mesh.publish('listings', { order: o, signature }, 15000)
-    if (o.market === bridgeMarket.id) wallet.revisions[signature] = o
+    if (market(o.market)?.coin) wallet.revisions[signature] = o
     entry.order = o
     lastSent = Date.now()
     wallet.own[o.id] = entry
@@ -251,15 +250,30 @@ export async function trader(redraw, notice) {
       maker: id,
       rev: old?.order.rev || 0,
     }
-    if (o.market === bridgeMarket.id)
-      ok(state.btc, 'Start the regtest node first')
+    if (market(o.market)?.coin)
+      ok(
+        state.networks.includes(market(o.market).coin),
+        'Start the regtest node first',
+      )
+    const coin = market(o.market)?.coin
+    if (coin && coin !== 'btc' && o.side === 'sell')
+      ok(
+        state.credit[coin] >= terms(o).out,
+        'Use a size covered by one confirmed wallet output after fees',
+      )
     // Never make two sizes simultaneously affordable by treating a revision as a new order.
     if (old)
       ok(
         equality([old.order.side, old.order.flip], [o.side, o.flip]),
         'Withdraw the previous side before changing direction',
       )
-    if (!old && o.market !== bridgeMarket.id) {
+    if (market(o.market)?.coin && o.side === 'buy') {
+      const match = matchOrder(o, active(), id)
+      ok(match, 'No exact-size native offer within your limit. No PSI locked.')
+      await fill(match)
+      return 'matched'
+    }
+    if (!old && !market(o.market)?.coin) {
       const cross = matchOrder(o, active(), id)
       if (cross) {
         await fill(cross)
@@ -271,6 +285,8 @@ export async function trader(redraw, notice) {
     report(
       'Order live',
       'Refreshing until filled, withdrawn or five minutes pass',
+      false,
+      o.market,
     )
     return 'posted'
   }
@@ -278,7 +294,12 @@ export async function trader(redraw, notice) {
     const entry = wallet.own[uuid]
     if (!entry) return
     entry.stop = 0
-    report('Refresh stopped', 'A signed order can still fill until it expires.')
+    report(
+      'Refresh stopped',
+      'A signed order can still fill until it expires.',
+      false,
+      entry.order.market,
+    )
     save()
     const { maker, id: oid, rev } = entry.order
     try {
@@ -303,6 +324,7 @@ export async function trader(redraw, notice) {
       'Checking offer',
       'Verifying the exact price, size and seller signature',
       true,
+      o.market,
     )
     try {
       const checkStage = () =>
@@ -310,19 +332,29 @@ export async function trader(redraw, notice) {
       await verifySigner(person(o.maker), route(chain, 'offer', o), signature)
       checkStage()
       const data = { order: o, signature }
-      if (t.give === BTC) {
+      if (nativeAsset(t.give)) {
         report(
           'Preparing recovery',
-          'Checking the signed return and Bitcoin funding output',
+          'Checking the signed return and funding output',
           true,
         )
+        const coin = nativeAsset(t.give).coin
+        const offer =
+          coin === 'btc' ? undefined : await getReturn(o, signature, coin)
+        checkStage()
         const recovery = await api('prepare', {
+          offer,
           ...data,
           approval: await sign('prepare', o, id),
         })
         checkStage()
         ok(
-          recovery.id === idOf(o) &&
+          (!offer ||
+            (offer.anchor === recovery.anchor &&
+              offer.payment === recovery.payment &&
+              offer.refund === recovery.refund &&
+              recovery.coin === coin)) &&
+            recovery.id === idOf(o) &&
             recovery.buyer === id &&
             recovery.seller === o.maker &&
             recovery.locked === t.in &&
@@ -339,16 +371,16 @@ export async function trader(redraw, notice) {
       checkStage()
       publicOrder(o)
       report(
-        t.give === BTC ? 'Locking PSI' : 'Submitting exchange',
-        t.give === BTC
+        nativeAsset(t.give) ? 'Locking PSI' : 'Submitting exchange',
+        nativeAsset(t.give)
           ? 'Signed recovery saved in this tab'
           : 'Applying both transfers together',
       )
       await api('fill', data)
       await refresh()
       report(
-        t.give === BTC ? 'PSI locked' : 'Trade complete',
-        t.give === BTC
+        nativeAsset(t.give) ? 'PSI locked' : 'Trade complete',
+        nativeAsset(t.give)
           ? 'Tracking payment and recovery automatically'
           : 'Both transfers settled',
       )
@@ -371,7 +403,7 @@ export async function trader(redraw, notice) {
     await refresh()
   }
   async function privateAccount(m) {
-    ok(m !== bridgeMarket, 'Choose a token market')
+    ok(!m.coin, 'Choose a token market')
     for (const token of pair(m)) {
       if (!state.points[token]) {
         const { opening, proof } = await ct.grant(chain, id, token)
@@ -395,8 +427,10 @@ export async function trader(redraw, notice) {
   }
   async function offerAvailability(m) {
     const next = m?.id || null
+    const generation = job
     await mesh.publish('presence', { market: next }, 30000)
-    presence = next ? { market: next, at: Date.now() } : null
+    if (generation === job)
+      presence = next && job?.running ? { market: next, at: Date.now() } : null
     redraw()
   }
   async function send(peer, packet) {
@@ -459,10 +493,7 @@ export async function trader(redraw, notice) {
     )
     const { side, flip, size, minimum, limit, budget, kind } = input
     const m = market(input.market)
-    ok(
-      m && m !== bridgeMarket && availablePrivate(m),
-      'Open your private balances first',
-    )
+    ok(m && !m.coin && availablePrivate(m), 'Open your private balances first')
     ok(['stand', 'limit', 'market'].includes(kind))
     const n = requested(m, flip, side, size)
     ok(requested(m, flip, side, minimum) <= n, 'Minimum exceeds requested size')
@@ -669,9 +700,96 @@ export async function trader(redraw, notice) {
       notice('Stopped locally. Peer is offline.')
     }
   }
+  const returnRequests = new Map(),
+    issued = new Map()
+  wallet.payouts ??= {}
+  async function coinKeys(coin) {
+    const seed = sessionStorage.getItem(
+      'regtest-wallet/' + chain + '-' + id + '/' + coin,
+    )
+    ok(seed, 'Open the native wallet first')
+    const { account } = await import('/vendor/native/wallet.mjs')
+    return account(seed, coin)
+  }
+  async function getReturn(o, signature, coin) {
+    const buyer = (await coinKeys(coin)).output(0),
+      request = crypto.randomUUID()
+    const offer = await new Promise((resolve, reject) => {
+      const timer = setTimeout(
+        () => {
+          returnRequests.delete(request)
+          reject(Error('Seller offline or funding unavailable. No PSI locked.'))
+        },
+        Math.min(4500, Math.max(100, o.until - Date.now())),
+      )
+      returnRequests.set(request, {
+        peer: o.maker,
+        accept: (value) => {
+          clearTimeout(timer)
+          returnRequests.delete(request)
+          resolve(value)
+        },
+      })
+      send(o.maker, {
+        kind: 'recovery-request',
+        id: request,
+        order: o,
+        signature,
+        buyer,
+      }).catch(reject)
+    })
+    const { verifyReturn } = await import('/vendor/native/wallet.mjs')
+    ok(
+      offer.buyer === buyer && offer.coin === coin,
+      'Unexpected native destination',
+    )
+    verifyReturn(offer, coin)
+    return offer
+  }
+  async function provideReturn(peer, x) {
+    const o = wallet.revisions[x.signature]
+    if (
+      !o ||
+      !equality(o, x.order) ||
+      o.maker !== id ||
+      state.consumed.includes(idOf(o))
+    )
+      return
+    const t = publicOrder(o)
+    const coin = nativeAsset(t.give)?.coin
+    if (!coin || coin === 'btc' || !/^76a914[0-9a-f]{40}88ac$/.test(x.buyer))
+      return
+    if ((issued.get(peer) || 0) > Date.now()) return
+    issued.set(peer, Date.now() + 1400)
+    const keys = await coinKeys(coin)
+    const { pairSpends } = await import('/vendor/native/wallet.mjs')
+    const command = { kind: 'snapshot' }
+    const snap = await api('wallet', {
+      coin,
+      command,
+      sig: await sign('wallet', coin, command),
+    })
+    const { raw, offer } = pairSpends(keys, coin, snap, x.buyer, t.out)
+    publicOrder(o)
+    wallet.payouts[offer.payment] = {
+      raw,
+      peer,
+      signature: x.signature,
+      anchor: offer.anchor,
+      until: o.until + 60000,
+    }
+    save()
+    await send(peer, { kind: 'recovery-response', id: x.id, offer })
+  }
   async function receive(peer, { packet: x, sig }) {
     ok(x && uuid(x.id))
     await verifySigner(person(peer), route(chain, 'direct', peer, id, x), sig)
+    if (x.kind === 'recovery-request') return provideReturn(peer, x)
+    if (x.kind === 'recovery-response') {
+      const request = returnRequests.get(x.id)
+      if (request?.peer === peer) request.accept(x.offer)
+      return
+    }
     const r = threads.get(x.id),
       m = market(x.market)
     if (x.kind === 'ask') {
@@ -680,7 +798,7 @@ export async function trader(redraw, notice) {
         !presence ||
         presence.market !== x.market ||
         !m ||
-        m === bridgeMarket ||
+        m.coin ||
         !Number.isSafeInteger(x.until) ||
         !(x.until > Date.now() + 2000 && x.until <= Date.now() + 12000) ||
         !current() ||
@@ -815,11 +933,11 @@ export async function trader(redraw, notice) {
       order.maker !== id ||
       s.created > order.until ||
       s.created < order.at - 2000 ||
-      state.height >= s.locktime
+      state.heights[s.coin] >= s.locktime
     )
       return
     const t = terms(order)
-    if (t.give !== BTC || s.amount !== t.out || s.locked !== t.in) return
+    if (!nativeAsset(t.give) || s.amount !== t.out || s.locked !== t.in) return
     await verifySigner(state.me, route(chain, 'offer', order), s.signature)
     const action = 'pay'
     const sig = await sign(
@@ -830,7 +948,16 @@ export async function trader(redraw, notice) {
       s.payment,
       s.locked,
     )
-    await api('native', { id: s.id, action, sig })
+    const payout = wallet.payouts[s.payment]
+    if (s.coin !== 'btc')
+      ok(
+        payout &&
+          payout.peer === s.buyer &&
+          payout.signature === s.signature &&
+          payout.anchor === s.anchor,
+        'No matching wallet payment',
+      )
+    await api('native', { id: s.id, action, sig, raw: payout?.raw })
   }
   async function renew(now) {
     if (renewing) return
@@ -858,7 +985,11 @@ export async function trader(redraw, notice) {
     state = s
     for (const row of s.swaps) {
       const prior = previous?.swaps.find((p) => p.id === row.id)
-      if (!row.outcome && (!prior || prior.txid !== row.txid))
+      if (
+        !progress?.canStop &&
+        !row.outcome &&
+        (!prior || prior.txid !== row.txid)
+      )
         report(
           row.txid
             ? row.txid === row.payment
@@ -866,8 +997,10 @@ export async function trader(redraw, notice) {
               : 'Recovery sent'
             : 'PSI locked',
           row.txid
-            ? 'Checking the winning Bitcoin spend'
+            ? 'Checking the winning native spend'
             : 'Tracking automatic payment and recovery',
+          false,
+          row.order.market,
         )
       if (!row.outcome && !row.txid && row.seller === id) {
         try {
@@ -875,21 +1008,31 @@ export async function trader(redraw, notice) {
         } catch (e) {
           notice(e.message)
         }
-      } else if (prior && !prior.outcome && row.outcome) {
+      } else if (!progress?.canStop && prior && !prior.outcome && row.outcome) {
         report(
           row.outcome === 'paid' ? 'PSI released' : 'PSI refunded',
-          'Bitcoin spend proven after two confirmations',
+          'Native spend proven after two confirmations',
+          false,
+          row.order.market,
         )
       }
     }
+    for (const [key, v] of Object.entries(wallet.payouts))
+      if (v.until < Date.now()) delete wallet.payouts[key]
     for (const [sig, o] of Object.entries(wallet.revisions))
       if (o.until + 60000 < Date.now()) delete wallet.revisions[sig]
     if (
       previous &&
+      !progress?.canStop &&
       s.history[0]?.kind === 'trade' &&
       previous.history[0]?.time !== s.history[0].time
     )
-      report('Trade complete', 'Both transfers settled')
+      report(
+        'Trade complete',
+        'Both transfers settled',
+        false,
+        s.history[0].order.market,
+      )
     for (const person of s.roster)
       wallet.contacts[person.id] = { name: person.name }
     await mesh.update(s)
@@ -958,6 +1101,20 @@ export async function trader(redraw, notice) {
     },
     active,
     free,
+    async coinCommand(coin, command) {
+      const out = await api('wallet', {
+        coin,
+        command,
+        sig: await sign('wallet', coin, command),
+      })
+      if (
+        command.kind === 'connect' ||
+        command.kind === 'deposit' ||
+        command.kind === 'withdraw'
+      )
+        await refresh()
+      return out
+    },
     deposit,
     privateAccount,
     availablePrivate,

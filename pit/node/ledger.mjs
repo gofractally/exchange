@@ -5,12 +5,11 @@ import {
   fields,
   idOf,
   PSI,
-  BTC,
+  nativeAsset,
   requireThat as ok,
   uid,
   uuid,
   market,
-  bridgeMarket,
   equality,
 } from '../src/protocol.js'
 import { verifySigner, verifyLeg } from '../src/ct.js'
@@ -22,7 +21,7 @@ const shift = (balances, k, n) => {
   ok(Number.isSafeInteger(next) && next >= 0, 'Insufficient trading balance')
   balances[k] = next
 }
-export function bookkeeper({ ct, btc = null, now = Date.now }) {
+export function bookkeeper({ ct, btc = null, coins = {}, now = Date.now }) {
   const chain = crypto.randomUUID(),
     people = new Map(),
     used = new Map(),
@@ -31,7 +30,33 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
     swaps = new Map(),
     publicTape = [],
     privateResults = new Map()
-  let height = 0
+  const networks = new Map(Object.entries(coins)),
+    heights = {}
+  if (btc) networks.set('btc', btc)
+  async function walletOperation(u, { coin, command, sig }) {
+    const driver = networks.get(coin)
+    ok(driver?.connect, 'Regtest wallet unavailable')
+    await signed(u, 'wallet', [coin, command], sig)
+    if (command.kind === 'connect') {
+      ok(
+        ![...swaps.values()].some(
+          (s) =>
+            !s.outcome && s.coin === coin && [s.seller, s.buyer].includes(u.id),
+        ),
+        'Waiting on native trade',
+      )
+      await driver.connect(u.id, command.scripts)
+      u.enabled = true
+    } else if (command.kind === 'destination')
+      return driver.destination(command.address)
+    else if (command.kind !== 'snapshot') {
+      const result = await driver.action(u.id, command)
+      heights[coin] = await driver.height()
+      return result
+    }
+    heights[coin] = await driver.height()
+    return driver.snapshot(u.id)
+  }
   const who = (id) => {
     const u = people.get(id)
     ok(u, 'Unknown trader')
@@ -141,7 +166,12 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
       consumed: [...used.keys()],
       tape: publicTape.slice(0, 80),
       btc: !!btc,
-      height,
+      credit: Object.fromEntries(
+        [...networks].map(([k, node]) => [k, node.available?.(u.id)]),
+      ),
+      height: heights.btc || 0,
+      heights,
+      networks: [...networks.keys()],
       swaps: [...swaps.values()]
         .filter((s) => s.seller === id || s.buyer === id)
         .map((s) => {
@@ -176,7 +206,7 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
   }
   async function trade(
     taker,
-    { order: o, signature, approval, recovery },
+    { order: o, signature, approval, recovery, offer },
     preparing,
   ) {
     const t = publicOrder(o, now()),
@@ -188,11 +218,13 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
     await signed(maker, 'offer', [o], signature)
     const a = { ...maker.funds },
       b = { ...taker.funds }
-    if (t.give === BTC) {
-      ok(btc, 'Bitcoin Core regtest is offline')
+    if (nativeAsset(t.give)) {
+      const coin = nativeAsset(t.give).coin,
+        btc = networks.get(coin)
+      ok(btc, 'Native regtest is offline')
       ok(
         ![...swaps.values()].some((s) => s.seller === maker.id && !s.outcome),
-        'Seller already has a pending Bitcoin trade',
+        'Seller already has a pending native trade',
       )
       shift(b, PSI, -t.in)
       if (preparing) {
@@ -202,17 +234,23 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
           if (d.order.until <= now()) drafts.delete(k)
         const draftId = key + ':' + taker.id
         const old = drafts.get(draftId)
-        if (old && equality(old.order, o)) return old.recovery
+        if (
+          old &&
+          equality(old.order, o) &&
+          (!offer || old.recovery.payment === offer.payment)
+        )
+          return old.recovery
         ok(
           !old && drafts.size < 32,
-          'Another Bitcoin preparation is in progress',
+          'Another native preparation is in progress',
         )
         const plan = await btc.prepare({
           seller: maker.id,
           buyer: taker.id,
           amount: t.out,
+          offer,
         })
-        height = await btc.height()
+        heights[coin] = await btc.height()
         publicOrder(o, now())
         const { from, unsigned, checkRefund, ...visible } = plan
         const receipt = { ...visible, id: key, locked: t.in }
@@ -226,10 +264,12 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
       )
       await signed(taker, 'lock', [o, taker.id, recovery], approval)
       await btc.ready(draft.plan)
-      height = await btc.height()
+      heights[coin] = await btc.height()
       publicOrder(o, now())
+      btc.hold?.(draft.plan)
       swaps.set(key, {
         ...draft.plan,
+        coin,
         id: key,
         locked: t.in,
         created: now(),
@@ -259,7 +299,7 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
     for (const u of [taker, maker]) {
       u.revision++
       remember(u, {
-        kind: t.give === BTC ? 'locked' : 'trade',
+        kind: nativeAsset(t.give) ? 'locked' : 'trade',
         time: now(),
         order: o,
         taker: taker.id,
@@ -275,7 +315,7 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
       id === auth.to &&
         id !== auth.from &&
         m &&
-        m !== bridgeMarket &&
+        !m.coin &&
         uuid(auth.id) &&
         Number.isSafeInteger(auth.until) &&
         auth.until > now() &&
@@ -300,7 +340,7 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
     const m = market(p.market)
     ok(
       m &&
-        m !== bridgeMarket &&
+        !m.coin &&
         uuid(p.id) &&
         uid(p.maker) &&
         uid(p.taker) &&
@@ -349,8 +389,9 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
   }
   // The seller's browser authorizes the exact payment after observing the lock.
   // Mining, broadcasting an already signed return and proving a spend require no wallet signature.
-  async function native(u, { id, action, sig }) {
-    const s = swaps.get(id)
+  async function native(u, { id, action, sig, raw }) {
+    const s = swaps.get(id),
+      btc = networks.get(s?.coin)
     ok(
       s && btc && !s.outcome && u.id === s.seller && action === 'pay',
       'Unknown or resolved Bitcoin payment',
@@ -358,24 +399,34 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
     await signed(u, 'bitcoin', [id, action, s.anchor, s.payment, s.locked], sig)
     if (s.txid) return
     ok((await btc.height()) < s.locktime, 'Payment window closed')
-    s.txid = await btc.broadcast(s, false)
-    s.sentHeight = height
+    s.txid = await btc.broadcast(s, false, raw)
+    s.sentHeight = await btc.height()
   }
   async function progress() {
-    if (!btc || ![...swaps.values()].some((s) => !s.outcome)) return
-    await btc.mine(1)
-    height = await btc.height()
+    for (const [coin, node] of networks) {
+      if (![...swaps.values()].some((s) => s.coin === coin && !s.outcome))
+        continue
+      try {
+        await node.mine(1)
+        heights[coin] = await node.height()
+      } catch (e) {
+        console.error('Regtest paused', coin, e.message)
+      }
+    }
     for (const s of swaps.values()) {
       if (s.outcome) continue
+      const btc = networks.get(s.coin),
+        height = heights[s.coin]
       try {
         if (!s.txid && height >= s.locktime) {
           s.txid = await btc.broadcast(s, true)
-          s.sentHeight = height
+          s.sentHeight = await btc.height()
         }
         if (!s.txid || height - s.sentHeight < 2) continue
         const { result, proof } = await btc.evidence(s, s.txid)
         ok(['paid', 'refunded'].includes(result))
         const recipient = who(result === 'paid' ? s.seller : s.buyer)
+        btc.finish?.(s, result)
         shift(recipient.funds, PSI, s.locked)
         recipient.revision++
         s.outcome = result
@@ -393,6 +444,7 @@ export function bookkeeper({ ct, btc = null, now = Date.now }) {
   function execute(id, op, arg) {
     const run = async () => {
       const u = who(id)
+      if (op === 'wallet') return walletOperation(u, arg)
       if (op === 'deposit') return deposit(u, arg)
       if (op === 'grant') return grant(u, arg)
       if (op === 'prepare' || op === 'fill')

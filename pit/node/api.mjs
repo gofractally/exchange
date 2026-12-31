@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { bitcoin } from './bitcoin.mjs'
+import { bitcoin, verify } from './bitcoin.mjs'
 import { bookkeeper } from './ledger.mjs'
 import { confidential } from '../src/ct.js'
 
@@ -7,10 +7,21 @@ export async function api() {
   const ct = await confidential(
     await readFile(new URL('../engines/ct.wasm', import.meta.url)),
   )
+  let cluster
+  const coins = {}
+  if (process.env.PIT_COINS) {
+    const { isolatedNodes, genesis } =
+      await import('../vendor/native/nodes.mjs')
+    const { relay } = await import('../vendor/native/relay.mjs')
+    const { nativeBridge } = await import('../vendor/native/bridge.mjs')
+    cluster = await isolatedNodes(process.env.PIT_COINS)
+    for (const k of Object.keys(genesis))
+      coins[k] = await nativeBridge(relay(k, cluster.rpc), verify)
+  }
   const btc = process.env.PIT_BITCOIND
     ? await bitcoin(process.env.PIT_BITCOIND)
     : null
-  const ledger = bookkeeper({ ct, btc }),
+  const ledger = bookkeeper({ ct, btc, coins }),
     sessions = new Map()
   function lookup(req) {
     const id = sessions.get(req.headers.authorization)
@@ -19,7 +30,7 @@ export async function api() {
   }
   let mining = false
   const timer =
-    btc &&
+    (btc || cluster) &&
     setInterval(async () => {
       if (mining) return
       mining = true
@@ -34,7 +45,7 @@ export async function api() {
   return {
     close: async () => {
       if (timer) clearInterval(timer)
-      await btc?.close()
+      await Promise.all([btc?.close(), cluster?.close()])
     },
     async serve(req, res) {
       function send(data, status = 200) {
