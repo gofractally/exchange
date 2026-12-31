@@ -64,6 +64,7 @@ export async function createHost({
       row?.key === core.key &&
       p &&
       !p.work &&
+      (p.incarnation || '') === (h.s.p.incarnation || '') &&
       p.revision === h.s.p.revision &&
       grant(h.app, h.s.ref, h.access)
     )
@@ -75,7 +76,11 @@ export async function createHost({
   function trim(s, time) {
     let dirty = false
     for (const [id, e] of s.events)
-      if (e.expires <= time || standing(e.author, s.ref)?.key !== e.key) {
+      if (
+        e.expires <= time ||
+        standing(e.author, s.ref)?.key !== e.key ||
+        standing(e.author, s.ref)?.version !== e.version
+      ) {
         s.events.delete(id)
         dirty = true
       }
@@ -140,7 +145,13 @@ export async function createHost({
         return
       s.rates.set(author, result.rate)
     }
-    const e = { ...result, author, key: row.key, line: line.slice() }
+    const e = {
+      ...result,
+      author,
+      key: row.key,
+      version: row.version,
+      line: line.slice(),
+    }
     s.seen.set(e.id, e.expires)
     s.events.set(e.id, e)
     if (s.events.size > s.p.keep) s.events.delete(ordered(s)[0].id)
@@ -236,7 +247,8 @@ export async function createHost({
           stopped ||
           !grant(app, ref, access) ||
           standing(actor, ref)?.key !== core.key ||
-          policy(ref)?.revision !== p.revision
+          policy(ref)?.revision !== p.revision ||
+          (policy(ref)?.incarnation || '') !== (p.incarnation || '')
         )
           throw Error('Channel access refused')
         if (!s) {
@@ -380,12 +392,12 @@ export async function createHost({
     receive,
     sweep,
     routes(peer) {
-      sweep()
-      return [...streams.values()]
-        .filter(
-          (s) => standing(peer, s.ref) && [...handles].some((h) => h.s === s),
-        )
-        .map((s) => s.code)
+      // Called once per recipient on every send. Check permission and membership
+      // here without rescanning the entire message history for every peer.
+      const codes = new Set()
+      for (const h of handles)
+        if (permitted(h) && standing(peer, h.s.ref)) codes.add(h.s.code)
+      return [...codes]
     },
     sync(peer, scope) {
       sweep()
