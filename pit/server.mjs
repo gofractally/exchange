@@ -1,3 +1,5 @@
+import { api } from './node/api.mjs'
+const demo = await api()
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 // Host the preview in a same-origin frame or allow one explicit Home origin.
@@ -8,15 +10,17 @@ const ancestors = home ? `'self' ${home}` : "'self'"
 const types = {
   html: 'text/html',
   js: 'text/javascript',
+  mjs: 'text/javascript',
   css: 'text/css',
   wasm: 'application/wasm',
 }
 const server = createServer(async (req, res) => {
+  if (req.url === '/api') return demo.serve(req, res)
   const path = req.url.split('?')[0]
   if (path === '/favicon.ico') return res.writeHead(204).end()
   const file = path === '/' ? 'index.html' : path.slice(1)
   if (
-    !/^(?:index\.html|room-miner\.(?:js|wasm)|src\/[a-z-]+\.(?:js|css))$/.test(
+    !/^(?:index\.html|room-miner\.(?:js|wasm)|engines\/ct\.wasm|vendor\/chat\/(?:[a-z]+\.mjs|judge\.wasm)|src\/[a-z-]+\.(?:js|css))$/.test(
       file,
     )
   ) {
@@ -40,3 +44,10 @@ const server = createServer(async (req, res) => {
 server.listen(Number(process.env.PORT || 4180), '127.0.0.1', () =>
   console.log('Pit sandbox at http://127.0.0.1:' + server.address().port),
 )
+
+for (const sig of ['SIGINT', 'SIGTERM'])
+  process.once(sig, async () => {
+    server.close()
+    await demo.close()
+    process.exit(0)
+  })

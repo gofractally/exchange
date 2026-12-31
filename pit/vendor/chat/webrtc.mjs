@@ -1,0 +1,93 @@
+// For a trusted Chat host with an existing, authenticated RTCPeerConnection.
+// The caller owns signaling and the connection. We only own our data channels.
+import { hex } from './codec.mjs'
+const prefix = 'room-stream-v1-'
+export function carrier() {
+  const links = new Map()
+  function send(peer, frame, except) {
+    const scope = hex(frame.subarray(1, 33))
+    let sent = 0
+    for (const [id, link] of links) {
+      if ((peer !== null && peer !== id) || id === except) continue
+      const channel = link.channels.get(scope)
+      if (
+        channel?.readyState !== 'open' ||
+        channel.bufferedAmount > 65536 ||
+        !link.allowed(scope)
+      )
+        continue
+      try {
+        channel.send(frame)
+        sent++
+      } catch {
+        /* peer may be closing */
+      }
+    }
+    return sent
+  }
+  function detach(peer) {
+    const link = links.get(peer)
+    if (!link) return
+    links.delete(peer)
+    link.connection.removeEventListener('datachannel', link.incoming)
+    for (const ch of link.channels.values()) ch.close()
+    link.channels.clear()
+  }
+  function attach(host, peer, connection, offerer) {
+    if (links.has(peer) || links.size >= 16)
+      throw Error('Duplicate or excess room route')
+    const channels = new Map()
+    const allowed = (scope) => host.routes(peer).includes(scope)
+    function bind(ch) {
+      const scope = ch.label.slice(prefix.length)
+      if (
+        !allowed(scope) ||
+        channels.has(scope) ||
+        !ch.ordered ||
+        ch.maxRetransmits != null ||
+        ch.maxPacketLifeTime != null
+      ) {
+        ch.close()
+        return
+      }
+      channels.set(scope, ch)
+      ch.binaryType = 'arraybuffer'
+      ch.onopen = () => {
+        if (allowed(scope)) host.sync(peer, scope)
+        else ch.close()
+      }
+      ch.onmessage = ({ data }) => {
+        if (
+          !(data instanceof ArrayBuffer) ||
+          data.byteLength > 2560 ||
+          data.byteLength < 45
+        )
+          return
+        const frame = new Uint8Array(data)
+        if (hex(frame.subarray(1, 33)) !== scope) return
+        host.receive(peer, frame)
+      }
+      ch.onclose = () => {
+        if (channels.get(scope) === ch) channels.delete(scope)
+      }
+    }
+    function incoming({ channel }) {
+      if (!channel.label.startsWith(prefix)) return
+      if (offerer) channel.close()
+      else bind(channel)
+    }
+    connection.addEventListener('datachannel', incoming)
+    links.set(peer, { connection, channels, allowed, incoming })
+    if (offerer)
+      for (const scope of host.routes(peer))
+        bind(connection.createDataChannel(prefix + scope, { ordered: true }))
+  }
+  return {
+    send,
+    attach,
+    detach,
+    close() {
+      for (const id of links.keys()) detach(id)
+    },
+  }
+}

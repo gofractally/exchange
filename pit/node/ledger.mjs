@@ -1,0 +1,365 @@
+import {
+  startFunds,
+  publicOrder,
+  route,
+  fields,
+  idOf,
+  PSI,
+  BTC,
+  requireThat as ok,
+  uid,
+  uuid,
+  market,
+  bridgeMarket,
+} from '../src/protocol.js'
+import { verifySigner, verifyLeg } from '../src/ct.js'
+import { atoms } from '../src/ledger.js'
+
+const names = ['alex', 'mira', 'sora', 'jo', 'nova', 'lumen', 'parker', 'otto']
+const shift = (balances, k, n) => {
+  const next = (balances[k] || 0) + n
+  ok(Number.isSafeInteger(next) && next >= 0, 'Insufficient trading balance')
+  balances[k] = next
+}
+export function bookkeeper({ ct, btc = null, now = Date.now }) {
+  const chain = crypto.randomUUID(),
+    people = new Map(),
+    used = new Map(),
+    spent = new Map()
+  const swaps = new Map(),
+    publicTape = [],
+    privateResults = new Map()
+  let height = 0
+  const who = (id) => {
+    const u = people.get(id)
+    ok(u, 'Unknown trader')
+    return u
+  }
+  function register({ signKey, receiveKey }) {
+    ok(
+      typeof signKey === 'string' &&
+        /^[a-f0-9]{182}$/.test(signKey) &&
+        typeof receiveKey === 'string' &&
+        /^[a-f0-9]{588}$/.test(receiveKey),
+      'Invalid test identity',
+    )
+    ok(people.size < 128, 'Test room full')
+    const i = people.size,
+      id = String(i + 1)
+    const member = {
+      id,
+      name:
+        names[i % names.length] +
+        (i >= names.length ? Math.floor(i / names.length) + 1 : ''),
+      signKey,
+      receiveKey,
+      version: 0,
+      key: null,
+      seen: 0,
+      banned: false,
+      signals: [],
+      funds: {},
+      wallet: startFunds(),
+      points: {},
+      revision: 0,
+      history: [],
+      enabled: false,
+    }
+    people.set(id, member)
+    return id
+  }
+  const publicRow = (u) => ({
+    id: u.id,
+    name: u.name,
+    signKey: u.signKey,
+    receiveKey: u.receiveKey,
+    key: u.key,
+    version: u.version,
+    banned: u.banned,
+  })
+  const remember = (u, event) => {
+    u.history.unshift(event)
+    u.history.length = Math.min(u.history.length, 64)
+  }
+  const spendable = (u) => ok(u.enabled, 'Open a test trading account first')
+  const signed = (user, kind, values, sig) =>
+    verifySigner(user, route(chain, kind, ...values), sig)
+  function owner(u) {
+    ok(!u.banned, 'Removed from floor')
+  }
+  function open(u) {
+    return !u.banned && u.key && now() - u.seen < 8000
+  }
+  const memberIds = () => [...people.values()].filter(open)
+  function connect(id, key) {
+    const u = who(id)
+    owner(u)
+    ok(/^[0-9a-f]{66}$/.test(key))
+    u.key = key
+    u.version++
+    u.seen = now()
+    u.signals = []
+    return publicRow(u)
+  }
+  function signal(id, { to, msg, version }) {
+    const src = who(id),
+      dest = who(to)
+    ok(
+      to !== id &&
+        open(src) &&
+        open(dest) &&
+        version === dest.version &&
+        dest.signals.length < 160,
+      'Peer unavailable',
+    )
+    ok(
+      msg &&
+        ['offer', 'answer', 'ice'].includes(msg.type) &&
+        JSON.stringify(msg).length < 16000,
+      'Invalid signal',
+    )
+    dest.signals.push({ peer: id, version: src.version, msg })
+  }
+  function poll(id) {
+    const u = who(id)
+    u.seen = now()
+    for (const [k, end] of used) if (end <= now()) used.delete(k)
+    for (const [k, end] of spent) if (end <= now()) spent.delete(k)
+    return {
+      chain,
+      me: publicRow(u),
+      roster: u.banned ? [] : memberIds().map(publicRow),
+      signals: u.signals.splice(0),
+      enabled: u.enabled,
+      funds: u.funds,
+      wallet: u.wallet,
+      points: u.points,
+      revision: u.revision,
+      history: u.history,
+      consumed: [...used.keys()],
+      tape: publicTape.slice(0, 80),
+      btc: !!btc,
+      height,
+      swaps: [...swaps.values()]
+        .filter((s) => s.seller === id || s.buyer === id)
+        .map((s) => {
+          const { from, unsigned, checkRefund, ...rest } = s
+          return rest
+        })
+        .reverse(),
+    }
+  }
+  async function deposit(u, { token, amount, sig }) {
+    ok(Number.isInteger(token) && Object.hasOwn(u.wallet, token))
+    await signed(u, 'deposit', [token, amount, u.revision], sig)
+    const n = atoms(token, amount)
+    shift(u.wallet, token, -n)
+    shift(u.funds, token, n)
+    u.enabled = true
+    u.revision++
+    remember(u, { kind: 'deposit', time: now(), token, n })
+  }
+  async function grant(u, { token, proof, sig }) {
+    ok(
+      Number.isInteger(token) &&
+        Object.hasOwn(u.wallet, token) &&
+        !u.points[token],
+      'Private grant already issued',
+    )
+    await signed(u, 'private-grant', [token, proof], sig)
+    const point = await ct.verifyGrant(chain, u.id, token, proof)
+    u.points[token] = point
+    u.enabled = true
+    u.revision++
+  }
+  async function fill(taker, { order: o, signature, approval }) {
+    const t = publicOrder(o, now()),
+      maker = who(o.maker),
+      key = idOf(o)
+    spendable(taker)
+    spendable(maker)
+    ok(taker !== maker && !used.has(key), 'Order already used or self trade')
+    await signed(maker, 'offer', [o], signature)
+    await signed(taker, 'take', [o, taker.id], approval)
+    publicOrder(o, now())
+    const a = { ...maker.funds },
+      b = { ...taker.funds }
+    if (t.give === BTC) {
+      ok(btc, 'Bitcoin Core regtest is offline')
+      ok(
+        ![...swaps.values()].some((s) => s.seller === maker.id && !s.outcome),
+        'Seller already has a pending Bitcoin trade',
+      )
+      shift(b, PSI, -t.in)
+      const plan = await btc.prepare({
+        seller: maker.id,
+        buyer: taker.id,
+        amount: t.out,
+      })
+      publicOrder(o, now())
+      height = await btc.height()
+      swaps.set(key, { ...plan, id: key, locked: t.in, created: now() })
+    } else {
+      shift(a, t.give, -t.out)
+      shift(b, t.take, -t.in)
+      shift(a, t.take, t.in)
+      shift(b, t.give, t.out)
+      publicTape.unshift({
+        kind: 'print',
+        time: now(),
+        order: o,
+        taker: taker.id,
+      })
+      if (publicTape.length > 500) publicTape.pop()
+    }
+    used.set(key, now() + 180000)
+    maker.funds = a
+    taker.funds = b
+    for (const u of [taker, maker]) {
+      u.revision++
+      remember(u, {
+        kind: t.give === BTC ? 'locked' : 'trade',
+        time: now(),
+        order: o,
+        taker: taker.id,
+      })
+    }
+    return key
+  }
+  async function projections(id, { auth, sig }) {
+    fields(auth, 'from to market id until')
+    const peer = who(auth.from),
+      m = market(auth.market)
+    ok(
+      id === auth.to &&
+        id !== auth.from &&
+        m &&
+        m !== bridgeMarket &&
+        uuid(auth.id) &&
+        Number.isSafeInteger(auth.until) &&
+        auth.until > now() &&
+        auth.until <= now() + 65000,
+      'Access to this projection has expired',
+    )
+    await signed(peer, 'projection', [auth], sig)
+    const points = {
+      [m.base]: peer.points[m.base],
+      [m.quote]: peer.points[m.quote],
+    }
+    ok(points[m.base] && points[m.quote], 'Peer needs a private balance')
+    return { id: peer.id, revision: peer.revision, points }
+  }
+  async function settle(u, { deal, signatures }) {
+    fields(deal, 'plan makerLeg takerLeg')
+    const { plan: p, makerLeg, takerLeg } = deal
+    fields(
+      p,
+      'id maker taker sell buy market makerRevision takerRevision until',
+    )
+    const m = market(p.market)
+    ok(
+      m &&
+        m !== bridgeMarket &&
+        uuid(p.id) &&
+        uid(p.maker) &&
+        uid(p.taker) &&
+        p.maker !== p.taker &&
+        [p.maker, p.taker].includes(u.id) &&
+        p.buy !== p.sell &&
+        [p.buy, p.sell].every((k) => [m.base, m.quote].includes(k)),
+    )
+    const a = who(p.maker),
+      b = who(p.taker)
+    const fresh = () =>
+      ok(
+        Number.isSafeInteger(p.until) &&
+          p.until > now() &&
+          p.until <= now() + 65000 &&
+          !spent.has(p.id) &&
+          a.revision === p.makerRevision &&
+          b.revision === p.takerRevision,
+        'Quote expired, used or wallet changed',
+      )
+    fresh()
+    for (const v of [a, b]) {
+      ok(v.points[p.sell] && v.points[p.buy], 'Missing confidential account')
+      await signed(v, 'exchange', [deal], signatures[v.id])
+    }
+    const x = await verifyLeg(ct, chain, p, a.id, a.points[p.sell], makerLeg)
+    const y = await verifyLeg(ct, chain, p, b.id, b.points[p.buy], takerLeg)
+    const receiveA = ct.add(a.points[p.buy], y.payment)
+    const receiveB = ct.add(b.points[p.sell], x.payment)
+    fresh()
+    a.points = { ...a.points, [p.sell]: x.next, [p.buy]: receiveA }
+    b.points = { ...b.points, [p.buy]: y.next, [p.sell]: receiveB }
+    spent.set(p.id, p.until)
+    for (const v of [a, b]) {
+      v.revision++
+      remember(v, {
+        kind: 'private',
+        time: now(),
+        id: p.id,
+        peer: v === a ? b.id : a.id,
+      })
+    }
+    privateResults.set(p.id, [a.id, b.id])
+    if (privateResults.size > 512)
+      privateResults.delete(privateResults.keys().next().value)
+  }
+  async function native(u, { id, action, sig }) {
+    const s = swaps.get(id)
+    ok(
+      s && btc && !s.outcome && [s.seller, s.buyer].includes(u.id),
+      'Unknown or resolved Bitcoin trade',
+    )
+    await signed(u, 'bitcoin', [id, action, s.anchor, s.payment, s.locked], sig)
+    if (action === 'mine') {
+      await btc.mine(1)
+    } else if (action === 'pay' || action === 'cancel') {
+      ok(
+        !s.txid && u.id === (action === 'pay' ? s.seller : s.buyer),
+        'Cannot authorize this Bitcoin spend',
+      )
+      s.txid = await btc.broadcast(s, action === 'cancel')
+      s.sentHeight = await btc.height()
+    } else if (action === 'resolve') {
+      ok(s.txid, 'No Bitcoin transaction yet')
+      const { result, proof } = await btc.evidence(s, s.txid)
+      ok(['paid', 'refunded'].includes(result))
+      const recipient = who(result === 'paid' ? s.seller : s.buyer)
+      shift(recipient.funds, PSI, s.locked)
+      recipient.revision++
+      s.outcome = result
+      s.block = proof.block
+      for (const v of [who(s.seller), who(s.buyer)])
+        remember(v, { kind: result, time: now(), id: s.id, locked: s.locked })
+    } else throw Error('Unknown Bitcoin action')
+    height = await btc.height()
+  }
+  // Model one serial executor. No balance mutation crosses an await.
+  let pending = Promise.resolve()
+  function execute(id, op, arg) {
+    const run = async () => {
+      const u = who(id)
+      if (op === 'deposit') return deposit(u, arg)
+      if (op === 'grant') return grant(u, arg)
+      if (op === 'fill') return fill(u, arg)
+      if (op === 'settle') return settle(u, arg)
+      if (op === 'native') return native(u, arg)
+      throw Error('Unknown operation')
+    }
+    const result = pending.then(run)
+    pending = result.catch(() => {})
+    return result
+  }
+  return {
+    chain,
+    register,
+    connect,
+    signal,
+    poll,
+    execute,
+    projections,
+    hasSettled: (id, key) => privateResults.get(key)?.includes(id) ?? false,
+  }
+}
