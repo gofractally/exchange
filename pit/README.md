@@ -11,6 +11,10 @@ Open [the sandbox](http://127.0.0.1:4180) in two tabs of one browser profile. Cl
 
 [The browser test](tests/browser.cjs) expects a running preview, Playwright on the Node module path and Chrome installed. Run `node tests/browser.cjs` from this folder. It uses a disposable browser context and puts screenshots in `screens/`.
 
+## Confidential settlement review
+
+[Five Rust compatibility tests and a proposed settlement flow](confidential/README.md) use the actual confidential Tokens ledger and VerifyRange proof crates. This is independent of the browser demo. The public volume history below belongs to the transparent profile only.
+
 ## Seven days of history
 
 [Protocol, tradeoffs and recovery procedure](HISTORY.md). The browser test also creates a three-tab WebRTC lab. Two memory archives serve disjoint pages to a newcomer against a simulated final checkpoint. The lab uses a separate signaling namespace. The sample market does not claim a verified chain history.
