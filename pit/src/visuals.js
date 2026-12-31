@@ -1,4 +1,4 @@
-import { markets, book, pair, digits } from './ledger.js'
+import { tokens, label, book, pair, digits } from './ledger.js'
 
 const paths = {
   search: 'M20.5 20.5 16 16 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0',
@@ -27,36 +27,31 @@ export const icon = (key, sz = 18) =>
   '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
   paths[key] +
   '"/></svg>'
-export const logo =
-  '<svg width="36" height="32" viewBox="0 0 36 32" fill="currentColor"><path d="M0 4h7.7l6.7 14h-7.8zm10 0h7.8l4.1 8.7L26 4h8.4L22.2 29H14l4.1-8.6z"/></svg>'
 export const escape = (s) =>
   String(s)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
-export function coin(m) {
-  const glyph = m.symbol === 'SOL' ? '<i></i><i></i><i></i>' : m.glyph
-  return (
-    '<span class="coin ' +
-    m.symbol +
-    '" style="background:' +
-    m.color +
-    '">' +
-    glyph +
-    '</span>'
-  )
+export function coin(id) {
+  const token = tokens.find((t) => t.id === id)
+  return `<span aria-hidden="true" class="coin" style="background:${token?.color || '#424959'}">${escape(token?.glyph || '#')}</span>`
+}
+export function asset(id) {
+  return escape(label(id))
+}
+export function marketName(m, flip) {
+  return pair(m, flip).map(asset).join(' / ')
+}
+export function instrument(m, flip) {
+  const [a, b] = pair(m, flip)
+  return `<span class="asset"><span class="coins">${coin(a)}${coin(b)}</span><span class="names"><b>${asset(a)}</b><small>${asset(b)}</small></span></span>`
 }
 export const fmt = (n, d = 2) =>
   n.toLocaleString('en-US', {
     minimumFractionDigits: d,
     maximumFractionDigits: d,
   })
-export const compact = (n) =>
-  new Intl.NumberFormat('en', {
-    notation: 'compact',
-    maximumFractionDigits: 2,
-  }).format(n)
 export const quantity = (n, d = 8) =>
   n.toLocaleString('en-US', { maximumFractionDigits: d })
 export const price = (m, flip) =>
@@ -75,7 +70,7 @@ export function delta(m, flip) {
 export function spark(m, flip, k = 's') {
   const dir = (m.change > 0 ? 1 : -1) * (flip ? -1 : 1),
     id = k + m.id
-  let rnd = 19 * m.id,
+  let rnd = 19 * m.wireId,
     x = 0
   const rand = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647
   const values = Array.from(
@@ -182,7 +177,7 @@ export function depth(m, flip) {
   ]
   return (
     '<div class="row heading"><b>Market depth</b><small>Cumulative ' +
-    pair(m, flip)[0] +
+    asset(pair(m, flip)[0]) +
     '</small></div><div class="depth"><svg viewBox="0 0 500 160" preserveAspectRatio="none"><path d="M0 18H500M0 65H500M0 111H500M0 158H500" stroke="#30363c" stroke-dasharray="4 4"/>' +
     side(bids, -1, '#40dca1') +
     side(asks, 1, '#ff7381') +

@@ -1,5 +1,9 @@
 import {
   markets,
+  label,
+  identified,
+  precision,
+  matches,
   pair,
   initial,
   apply,
@@ -12,11 +16,12 @@ import {
 } from './ledger.js'
 import {
   icon,
-  logo,
+  instrument,
+  asset,
+  marketName,
   escape,
   coin,
   fmt,
-  compact,
   quantity,
   price,
   delta,
@@ -30,12 +35,12 @@ import { slug } from './channel.js'
 const $ = (id) => document.getElementById(id)
 const page = $('root'),
   sheet = $('sheet')
-const key = 'pit:preview:ledger:v1'
+const key = 'pit:preview:ledger:v2'
 const load = () => JSON.parse(localStorage.getItem(key)) || initial()
 let state = load(),
   flip = false,
   filter = '',
-  sort = 'volume',
+  sort = 'trades',
   starsOnly = false,
   side = 'buy',
   draft,
@@ -48,7 +53,12 @@ let m,
   link,
   roomController,
   liveView
-const stars = new Set(JSON.parse(localStorage.getItem('pit:watch') || '[2,4]'))
+const stars = new Set(
+  JSON.parse(localStorage.getItem('pit:watch:v2') || 'null') ?? [
+    markets[0].id,
+    markets[2].id,
+  ],
+)
 const ads = new Map()
 function notice(text) {
   $('toast').textContent = text
@@ -56,30 +66,27 @@ function notice(text) {
   clearTimeout(noticeTimer)
   noticeTimer = setTimeout(() => ($('toast').className = ''), 3400)
 }
-function labels() {
-  return `<button class="flip" data-act="flip" title="Reverse every pair" aria-label="Reverse every pair">${icon('flip', 16)} ${flip ? 'USD / Asset' : 'Asset / USD'}</button>`
+function actions() {
+  return `<div class="actions">
+    <button data-act="orders" aria-label="My orders" title="My orders">${icon('book', 16)}<span>My orders</span><b id="count"></b></button>
+    <button data-act="wallet" aria-label="Balances" title="Balances">${icon('wallet', 16)}<span>Balances</span></button>
+  </div>`
 }
 function route() {
-  m = markets.find((x) => location.hash === '#' + x.symbol)
+  m = markets.find((x) => location.hash === '#' + x.id)
   side = 'buy'
   filter = ''
   render()
 }
 function render() {
-  document.title = 'Pit  ·  ' + (m ? pair(m, flip).join(' / ') : 'Markets')
-  page.innerHTML = `<header>
-   <a class="brand" href="#">${logo} Pit</a>
-   <a href="#" class="tab active">Markets</a>
-   <button class="tab" data-act="orders">My orders <span id="count"></span></button>
-   <span class="grow"></span><button data-act="about" class="status">${icon('signal', 17)} Sandbox</button>
-   <button class="person" data-act="wallet">${avatar('alex')} alex ${icon('down', 14)}</button>
-   </header>
-   <main class="${m ? 'market' : ''}"><section class="workspace">${m ? trade() : lobby()}</section>
+  document.title =
+    'Pit  ·  ' + (m ? pair(m, flip).map(label).join(' / ') : 'Markets')
+  page.innerHTML = `   <main class="${m ? 'market' : ''}"><section class="workspace">${m ? trade() : lobby()}</section>
    <aside><div class="roomname"><span class="hash">${icon('hash', 21)}</span>
-   <div><strong>${m ? pair(m, flip).join(' / ') + ' chat' : 'Trading floor'}</strong>
+   <div><strong>${m ? marketName(m, flip) : 'Trading floor'}</strong>
      <div id="network"></div></div><button hidden class="accent" id="prepare" data-act="prepare"></button><button class="quiet" data-act="about" aria-label="About this room">${icon('info')}</button></div>
    <div id="lines" role="log" aria-label="Room messages"></div>
-   <form id="post"><div class="type"><input id="message" aria-label="Message" autocomplete="off" maxlength="240" placeholder="Message ${m ? pair(m, flip).join('/') : 'the floor'}…"><button aria-label="Send message">${icon('send', 18)}</button></div></form></aside></main>`
+   <form id="post"><div class="type"><input id="message" aria-label="Message" autocomplete="off" maxlength="240" placeholder="Message ${m ? 'this market' : 'the floor'}…"><button aria-label="Send message">${icon('send', 18)}</button></div></form></aside></main>`
   if (!m) {
     $('search').oninput = (e) => {
       filter = e.target.value
@@ -96,15 +103,15 @@ function render() {
   $('post').onsubmit = post
 }
 function lobby() {
-  return `<div class="title row"><h1>Markets</h1><div class="tools">
-  <label class="search">${icon('search', 17)}<input id="search" placeholder="Search assets" aria-label="Search assets" autocomplete="off"></label>
-  ${labels()}</div></div>
+  return `<div class="title row"><div><h1>Markets</h1><small>Sample activity · 24h</small></div><div class="tools">
+  <label class="search">${icon('search', 17)}<input id="search" placeholder="Token, issuer or #ID" aria-label="Search assets" autocomplete="off"></label>
+  <button class="flip" data-act="flip" title="Reverse every pair" aria-label="Reverse every pair" aria-pressed="${flip}">${icon('flip', 16)} Flip pairs</button></div></div>
   <div class="switcher">
    <button data-act="all" class="${starsOnly ? '' : 'selected'}">All markets</button>
    <button data-act="watch" class="${starsOnly ? 'selected' : ''}">${icon('star', 15)} Watchlist</button>
-   <span class="grow"></span><small>Sample data · 24h</small>
+   <span class="grow"></span>${actions()}
   </div>
-  <div class="grid legend"><span>Market</span><span>Trend</span><button data-act="sort" data-v="price">Price</button><button data-act="sort" data-v="change">Change</button><button data-act="sort" data-v="volume">Volume</button></div>
+  <div class="grid legend"><span>Base / Quote</span><span>Trend</span><button data-act="sort" data-v="price">Price</button><button data-act="sort" data-v="change">Change</button><button data-act="sort" data-v="trades">Trades</button></div>
   <div id="pairs"></div>`
 }
 function rows() {
@@ -115,28 +122,20 @@ function rows() {
         ? 100 / (1 + x.change / 100) - 100
         : x[sort]
   const items = markets
-    .filter(
-      (x) =>
-        (!starsOnly || stars.has(x.id)) &&
-        [x.name, ...pair(x, flip), pair(x, flip).join('/')]
-          .join(' ')
-          .toLowerCase()
-          .includes(filter.trim().toLowerCase()),
-    )
+    .filter((x) => (!starsOnly || stars.has(x.id)) && matches(x, filter))
     .sort((a, b) => metric(b) - metric(a))
   for (const el of page.querySelectorAll('[data-act=sort]')) {
     el.textContent =
-      { price: 'Price', change: 'Change', volume: 'Volume' }[el.dataset.v] +
+      { price: 'Price', change: 'Change', trades: 'Trades' }[el.dataset.v] +
       (sort === el.dataset.v ? ' ↓' : '')
     el.classList.toggle('on', sort === el.dataset.v)
   }
   $('pairs').innerHTML =
     items
       .map((x) => {
-        const [a, b] = pair(x, flip)
-        return `<div class="pair"><button data-act="star" data-v="${x.id}" class="star ${stars.has(x.id) ? 'saved' : ''}" aria-pressed="${stars.has(x.id)}" aria-label="Star ${x.symbol}">${icon('star', 16)}</button>
-    <a class="grid" href="#${x.symbol}"><span class="asset">${coin(x)}<span><b>${a}<i> / ${b}</i></b><small>${x.name}</small></span></span>
-     ${spark(x, flip)}<span>${price(x, flip)}</span>${delta(x, flip)}<span>$${compact(x.volume)}</span></a></div>`
+        return `<div class="pair"><button data-act="star" data-v="${x.id}" class="star ${stars.has(x.id) ? 'saved' : ''}" aria-pressed="${stars.has(x.id)}" aria-label="Star ${marketName(x, flip)}">${icon('star', 16)}</button>
+    <a class="grid" href="#${x.id}" title="${escape(pair(x, flip).map(identified).join(' / '))}">${instrument(x, flip)}
+     ${spark(x, flip)}<span>${price(x, flip)}</span>${delta(x, flip)}<span>${quantity(x.trades, 0)}</span></a></div>`
       })
       .join('') ||
     `<p class="empty">${starsOnly && !stars.size ? 'Star a market to add it here.' : 'No matching markets.'}</p>`
@@ -144,13 +143,14 @@ function rows() {
 
 function trade() {
   const [a, b] = pair(m, flip)
-  return `<div class="marketbar"><a href="#" aria-label="Back to markets">${icon('back', 20)}</a>${coin(m)}
-  <h2>${a} <i>/ ${b}</i></h2>
+  return `<div class="marketbar"><a href="#" aria-label="Back to markets" title="Markets">${icon('back', 20)}</a>
+  <div class="identity"><h2>${asset(a)} <i>/ ${asset(b)}</i></h2><small>Token #${a} / #${b}</small></div>
   <button data-act="flip" title="Reverse pair" aria-label="Reverse pair">${icon('flip', 17)}</button>
-  <span class="last">${price(m, flip)}</span>${delta(m, flip)}<span class="grow"></span><small>$${compact(m.volume)} volume · 24h</small>
+  <div class="price"><span class="last">${price(m, flip)}</span>${delta(m, flip)}</div>
+  ${actions()}
   </div>
   <div class="columns"><section class="orderbook"><div class="row heading"><b>Order book</b><small>Sample levels</small></div>
-   <div class="bookrow legend"><span>Price · ${b}</span><span>Size · ${a}</span></div><div id="levels"></div>
+   <div class="bookrow legend"><span>Price<small>${asset(b)}</small></span><span>Size<small>${asset(a)}</small></span></div><div id="levels"></div>
   </section><section class="middle"><div class="chart">${depth(m, flip)}</div><div id="ticket"></div></section></div>`
 }
 function orderRows() {
@@ -178,13 +178,13 @@ function orderRows() {
     return list
       .map(
         (r) =>
-          `<button data-act="level" data-v="${r.price.toFixed(digits(m, flip))}" data-side="${buy ? 'sell' : 'buy'}" class="bookrow ${buy ? 'green' : 'red'}" style="--amt:${(r.quantity / max) * 89}%"><span>${fmt(r.price, digits(m, flip))}</span>${r.tag ? '<em>' + r.tag + '</em>' : ''}<span>${quantity(r.quantity, flip ? 2 : 6)}</span></button>`,
+          `<button data-act="level" data-v="${r.price.toFixed(digits(m, flip))}" data-side="${buy ? 'sell' : 'buy'}" class="bookrow ${buy ? 'green' : 'red'}" style="--amt:${(r.quantity / max) * 89}%"><span>${fmt(r.price, digits(m, flip))}</span>${r.tag ? '<em>' + r.tag + '</em>' : ''}<span>${quantity(r.quantity, precision(pair(m, flip)[0]))}</span></button>`,
       )
       .join('')
   }
   $('levels').innerHTML =
     group('sell') +
-    `<div class="row midprice">${price(m, flip)} <small>Last · ${pair(m, flip)[1]}</small></div>` +
+    `<div class="row midprice">${price(m, flip)} <small>Last · ${asset(pair(m, flip)[1])}</small></div>` +
     group('buy')
 }
 function account() {
@@ -198,12 +198,12 @@ function account() {
     ? `
   <div class="row"><b>Limit order</b><button data-act="fund" class="accent">${icon('cross', 14)} Deposit</button></div>
   <div class="sides"><button data-act="buy" class="${buy ? 'buy' : ''}">Buy</button><button data-act="sell" class="${buy ? '' : 'sell'}">Sell</button></div>
-  <div class="row funds">Available · alex/pit <strong id="available">${quantity(units(token, free(state, token)))} ${token}</strong></div>
+  <div class="row funds">Available · alex/pit <strong id="available">${quantity(units(token, free(state, token)))} ${asset(token)}</strong></div>
   <form id="limit">
-   <label class="field">Price<input id="price" inputmode="decimal" value="${price(m, flip).replaceAll(',', '')}" required>${b}</label>
-   <label class="field">Amount<input id="amount" inputmode="decimal" placeholder="0" required>${a}</label>
+   <label class="field">Price<input id="price" inputmode="decimal" value="${price(m, flip).replaceAll(',', '')}" required><span>${asset(b)}</span></label>
+   <label class="field">Amount<input id="amount" inputmode="decimal" placeholder="0" required><span>${asset(a)}</span></label>
    <div class="row funds">Total <span id="total">—</span></div>
-   <button class="primary ${buy ? '' : 'ask'}">${buy ? 'Buy' : 'Sell'} ${a}</button>
+   <button class="primary ${buy ? '' : 'ask'}">${buy ? 'Buy' : 'Sell'} ${asset(a)}</button>
    <small class="note">Paper trade · Open ads expire after 15 seconds.</small>
   </form>`
     : `<div class="enable"><div class="key">${icon('lock', 24)}</div><h2>Enable trading</h2>
@@ -220,7 +220,7 @@ function account() {
             ),
           ) +
           ' ' +
-          b
+          label(b)
       } catch {
         $('total').textContent = '—'
       }
@@ -241,7 +241,7 @@ function account() {
 }
 
 function samples() {
-  const base = m?.symbol
+  const base = m && label(m.base)
   const sample = m
     ? [
         ['nova', 'What’s the spread on ' + base + ' looking like?'],
@@ -251,18 +251,21 @@ function samples() {
         ['lumen', 'Watching the top three levels for now.'],
       ]
     : [
-        ['mira', 'Morning, floor. Anyone watching the open on BTC?'],
+        ['mira', 'Morning, floor. Anyone watching the open on harbor.btc?'],
         ['otto', 'That last move through 97k got my attention.'],
-        ['lumen', 'ETH looks a little quieter. Still a pretty tight book.'],
-        ['sora', 'Biggest move on my screen so far.', 3],
+        [
+          'lumen',
+          'gateway.eth looks a little quieter. Still a pretty tight book.',
+        ],
+        ['sora', 'Biggest move on my screen so far.', '1-18'],
         ['nova', 'Is there much depth on the bid side?'],
         ['jo', 'A few decent levels. I’m looking for a smaller fill.'],
-        ['mira', 'SOL just dipped under 193 again.'],
+        ['mira', 'psi just dipped under 2.18 against mybank.usd-savings.'],
         [
           'robin',
-          'I’ve got BTC and SOL on my watchlist. What else are you following?',
+          'I’ve got both bitcoin issuers on my watchlist. What else are you following?',
         ],
-        ['otto', 'Keeping an eye on LINK this afternoon.'],
+        ['otto', 'Keeping an eye on aurora.gold this afternoon.'],
       ]
   return sample.map(([author, text, card], i) => ({
     author,
@@ -307,13 +310,10 @@ function lines(force = false) {
   el.innerHTML =
     messages
       .map((entry) => {
-        const x = markets[entry.card]
-        const body = escape(entry.text).replace(
-          /\b(BTC|SOL|ETH|PSI|LINK|SUI)\b/g,
-          '<a href="#$1">$1</a>',
-        )
+        const x = entry.card && markets.find((m) => m.id === entry.card)
+        const body = escape(entry.text)
         return `<article>${avatar(entry.author)}<div><div class="by"><b>${escape(entry.author)}</b><time>${new Date(entry.time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</time></div>
-     <div class="body">${body}</div>${x ? `<a class="mention" href="#${x.symbol}">${coin(x)}<div><b>${pair(x, flip).join(' / ')}</b><small>${price(x, flip)}</small></div>${spark(x, flip, 'c')}${delta(x, flip)}</a>` : ''}</div></article>`
+     <div class="body">${body}</div>${x ? `<a class="mention" href="#${x.id}">${coin(pair(x, flip)[0])}<div><b>${marketName(x, flip)}</b><small>${price(x, flip)}</small></div>${spark(x, flip, 'c')}${delta(x, flip)}</a>` : ''}</div></article>`
       })
       .join('') || '<p class="empty">Start the conversation.</p>'
   if (liveView?.error)
@@ -355,7 +355,10 @@ function modal(title, body, cap = 'Pit sandbox') {
 const button = (label, action, cls = 'primary') =>
   `<button class="${cls}" data-act="${action}">${label}</button>`
 function setup() {
-  draft = { kind: 'fund', token: pair(m || markets[0], flip)[1] }
+  draft = {
+    kind: 'fund',
+    token: pair(m || markets[0], flip)[side === 'buy' ? 1 : 0],
+  }
   if (state.policy) return deposit()
   modal(
     'Set up alex/pit',
@@ -383,8 +386,10 @@ function deposit() {
     state.policy ? 'Deposit funds' : 'Fund your account',
     `<p>Choose a token from your sample wallet. ${state.policy ? '' : 'Setup and funding will commit together.'}</p>
     <label class="field">Token<select id="token">${Object.keys(state.wallet)
+      .map(Number)
       .map(
-        (t) => `<option ${draft.token === t ? 'selected' : ''}>${t}</option>`,
+        (t) =>
+          `<option value="${t}" ${draft.token === t ? 'selected' : ''}>${escape(identified(t))}</option>`,
       )
       .join('')}</select></label>
     <label class="field">Amount<input id="deposit" inputmode="decimal" placeholder="0"></label>
@@ -392,12 +397,16 @@ function deposit() {
     state.policy ? 'Tokens · Demo' : '3 / 4 · Deposit',
   )
   $('token').onchange = () => {
-    const token = $('token').value
+    const token = Number($('token').value)
     $('walletAmount').textContent =
-      quantity(units(token, state.wallet[token])) + ' ' + token
-    $('deposit').value = String(
-      units(token, Math.floor(state.wallet[token] / 10)),
-    )
+      quantity(units(token, state.wallet[token])) + ' ' + label(token)
+    $('deposit').value = units(
+      token,
+      Math.floor(state.wallet[token] / 10),
+    ).toLocaleString('en-US', {
+      useGrouping: false,
+      maximumFractionDigits: precision(token),
+    })
   }
   $('token').onchange()
 }
@@ -412,7 +421,7 @@ function warning(text) {
 }
 function review() {
   try {
-    draft.token = $('token').value
+    draft.token = Number($('token').value)
     draft.amount = $('deposit').value.trim()
     if (atoms(draft.token, draft.amount) > state.wallet[draft.token])
       throw Error('Insufficient balance.')
@@ -421,7 +430,7 @@ function review() {
     modal(
       'Allow transfer?',
       `<p>Pit requested a deposit from your sample wallet.</p><div class="summary"><div class="row">From<b>alex</b></div><div class="row">To<b>alex/pit</b></div>
-     <div class="row">Amount<b>${draft.amount} ${draft.token}</b></div></div>
+     <div class="row">Amount<b>${draft.amount} ${escape(identified(draft.token))}</b></div></div>
      <p>${draft.policy ? 'The account and deposit will be saved together. ' : ''}Always allow skips future prompts for this token and destination on this device.</p>
      ${button('Allow once', 'once')}${button('Always allow', 'always', 'secondary wide')}${button('Decline', 'close', 'quiet wide')}`,
       'Tokens · Transfer request · Demo',
@@ -468,7 +477,7 @@ async function commit(cmd) {
       if ($('available')) {
         const token = pair(m, flip)[side === 'buy' ? 1 : 0]
         $('available').textContent =
-          quantity(units(token, free(state, token))) + ' ' + token
+          quantity(units(token, free(state, token))) + ' ' + label(token)
       }
       orderRows()
       $('count').textContent = state.orders.length || ''
@@ -485,7 +494,7 @@ async function commit(cmd) {
 function orders() {
   modal(
     'My orders',
-    `<div id="orders"><h3>Open advertisements</h3>${state.orders.map((o) => `<div class="row activity">${o.label}<button class="accent" data-act="cancel" data-v="${o.rev}">Cancel</button></div>`).join('') || '<p>No open orders.</p>'}<h3>Activity</h3>
+    `<div id="orders"><h3>Open advertisements</h3>${state.orders.map((o) => `<div class="row activity">${escape(o.label)}<button class="accent" data-act="cancel" data-v="${o.rev}">Cancel</button></div>`).join('') || '<p>No open orders.</p>'}<h3>Activity</h3>
    ${state.history.map((h) => `<div class="activity">${escape(h.label)}<small>${new Date(h.time).toLocaleTimeString()}</small></div>`).join('') || '<p>Deposits and paper trades will appear here.</p>'}</div>`,
   )
 }
@@ -495,12 +504,13 @@ function wallet() {
     'alex/pit',
     `<p>Sandboxed · auth-pit · ${state.policy === 'Pinned' ? 'Pinned version' : 'Following publisher'}</p>
    <h3>Available balances</h3>${Object.keys(state.balance)
+     .map(Number)
      .map(
        (t) =>
-         `<div class="row activity">${t} <b>${quantity(units(t, free(state, t)))}</b></div>`,
+         `<div class="row activity">${escape(identified(t))} <b>${quantity(units(t, free(state, t)))}</b></div>`,
      )
      .join('')}
-   <p>Always allow deposits for ${state.always.join(', ') || 'no tokens'}.</p>
+   <p>Always allow deposits for ${state.always.map((id) => escape(identified(id))).join(', ') || 'no tokens'}.</p>
    ${button('Deposit', 'fund')}${button('My orders', 'orders', 'quiet wide')}`,
   )
 }
@@ -526,9 +536,9 @@ document.addEventListener('click', (e) => {
       render()
       break
     case 'star':
-      if (stars.has(+v)) stars.delete(+v)
-      else stars.add(+v)
-      localStorage.setItem('pit:watch', JSON.stringify([...stars]))
+      if (stars.has(v)) stars.delete(v)
+      else stars.add(v)
+      localStorage.setItem('pit:watch:v2', JSON.stringify([...stars]))
       rows()
       break
     case 'sort':

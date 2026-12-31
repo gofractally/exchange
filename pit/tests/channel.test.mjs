@@ -63,7 +63,7 @@ test('wire validation binds price, market, expiry and nonce to the session signa
   const work = async (q, n = 42n) => (n === 42n ? { nonce: n } : undefined)
   const packet = await sig.pack(
     {
-      id: 2,
+      id: '18-42',
       price: '98000',
       amount: 1000000,
       flip: false,
@@ -75,6 +75,7 @@ test('wire validation binds price, market, expiry and nonce to the session signa
   )
   assert.equal(packet.byteLength, frameSize)
   const ad = await verify(packet, work)
+  assert.equal(ad.id, '18-42')
   assert.equal(ad.price, 98000)
   assert.equal(ad.amount, 1000000)
   assert.equal(decode(packet, now + 12000), undefined)
@@ -104,7 +105,7 @@ test('room adapter uses canonical market, keeps Chat ordering, blocks spending b
   let change, lines, sent
   const ctrl = {
     open(name, fn) {
-      assert.equal(name, 'pit-1-2')
+      assert.equal(name, 'pit-18-42')
       change = fn
       return () => {}
     },
@@ -112,7 +113,7 @@ test('room adapter uses canonical market, keeps Chat ordering, blocks spending b
       sent = line
     },
   }
-  const r = chatRoom(ctrl, { id: 2 }, (v) => (lines = v.lines))
+  const r = chatRoom(ctrl, { id: '18-42' }, (v) => (lines = v.lines))
   change({ posts: [], work: { target: 1, state: 'preparing' } })
   assert.throws(() => r.post('text'))
   change({

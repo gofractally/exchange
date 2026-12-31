@@ -1,5 +1,10 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
+// Host the preview in a same-origin frame or allow one explicit Home origin.
+const home = process.env.PIT_HOME_ORIGIN
+if (home && (!/^https?:\/\//.test(home) || new URL(home).origin !== home))
+  throw Error('PIT_HOME_ORIGIN must be an exact HTTP(S) origin without a path.')
+const ancestors = home ? `'self' ${home}` : "'self'"
 const types = {
   html: 'text/html',
   js: 'text/javascript',
@@ -24,8 +29,7 @@ const server = createServer(async (req, res) => {
       .writeHead(200, {
         'Content-Type': types[file.split('.').pop()],
         'Cache-Control': 'no-store',
-        'Content-Security-Policy':
-          "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+        'Content-Security-Policy': `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; frame-ancestors ${ancestors}; object-src 'none'; base-uri 'none'`,
         'X-Content-Type-Options': 'nosniff',
       })
       .end(body)

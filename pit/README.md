@@ -7,9 +7,17 @@ npm test
 npm start
 ```
 
-Open [the sandbox](http://127.0.0.1:4180) in two tabs of one browser profile. Click BTC, enable trading, grant both simulated permissions and approve a sample deposit. Leave the initial price and bid for 0.01 BTC. Look for the **Peer** label in the second tab. Cancel from **My orders**. A bid crossing the best sample ask fills locally. Each tab can chat. Both tabs share a paper wallet. No install, wallet connection, real tokens or network fees are needed. Stop with Ctrl-C.
+Open [the sandbox](http://127.0.0.1:4180) in two tabs of one browser profile. Click **harbor.btc / acme.usd**, enable trading, grant both simulated permissions and approve a sample deposit. Leave the initial price and bid for 0.01 harbor.btc. Look for the **Peer** label in the second tab. Cancel from **My orders**. A bid crossing the best sample ask fills locally. Each tab can chat. Both tabs share a paper wallet. No install, wallet connection, real tokens or network fees are needed. Stop with Ctrl-C.
 
 [The browser test](tests/browser.cjs) expects a running preview, Playwright on the Node module path and Chrome installed. Run `node tests/browser.cjs` from this folder. It uses a disposable browser context and puts screenshots in `screens/`.
+
+## Markets inside Home
+
+Home owns the navigation and account switcher. The preview fills the iframe and keeps orders and balances inside the workspace. By default the server permits same-origin embedding. To test a separate Home host, set `PIT_HOME_ORIGIN` to one exact origin, for example `PIT_HOME_ORIGIN=http://127.0.0.1:9401 npm start`. The browser test uses a 44 px parent dock fixture. No installed Home, wallet or chain is required.
+
+Market samples follow the [Tokens client contract](https://github.com/gofractally/tokens/blob/1e9867c1daddbf1550935366ef0d0c46b23324a1/rust/tokens-client-api/src/lib.rs#L216-L234). The plugin supplies the full label and precision. Two issuers can name their assets alike. Try `btc`, `mybank.usd-savings`, `alice.#7` or `#42`. The first label in a row is the base and the second is the quote. Prices use quote units per base unit. Counts are illustrative trades over 24 hours.
+
+In this single-chain sandbox, balances and deposit approvals use numeric token IDs. Sorted IDs identify each market, watchlist entry, URL and room. Flipping keeps the room and changes the display direction. The 177-byte ad retains a short fixture code backed by the fixed sample catalog. A live network would need chain-scoped IDs on the wire. The preview uses new v2 storage and peer namespaces. Old symbol-based paper balances and approvals are left untouched and are not imported.
 
 ## Confidential settlement review
 

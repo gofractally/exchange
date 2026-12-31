@@ -1,12 +1,12 @@
 import { markets, digits } from './ledger.js'
 
-export const slug = (m) => (m ? 'pit-1-' + m.id : 'pit-lobby')
+export const slug = (m) => (m ? 'pit-' + m.id : 'pit-lobby')
 export const frameSize = 177
-const magic = 0x50495401
+const magic = 0x50495402
 const encoder = new TextEncoder()
 const digest = async (bytes) =>
   new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
-const domain = 'pit/sandbox/v1/'
+const domain = 'pit/sandbox/v2/'
 const seed = () => digest(encoder.encode(domain + 'work'))
 const scheme = { name: 'ECDSA', hash: 'SHA-256' }
 const curve = { name: 'ECDSA', namedCurve: 'P-256' }
@@ -15,14 +15,14 @@ const positive = (n) => n > 0 && Number.isSafeInteger(n)
 export function decode(buf, now) {
   if (!(buf instanceof ArrayBuffer) || buf.byteLength !== frameSize) return
   const v = new DataView(buf)
-  const id = v.getUint32(4),
+  const wireId = v.getUint32(4),
     rev = v.getUint32(8),
     until = Number(v.getBigUint64(12))
   const side = v.getUint8(20),
     flip = v.getUint8(21)
   const amount = Number(v.getBigUint64(24)),
     raw = Number(v.getBigUint64(32))
-  const m = markets.find((m) => m.id === id)
+  const m = markets.find((m) => m.wireId === wireId)
   if (
     !m ||
     v.getUint32(0) !== magic ||
@@ -36,7 +36,7 @@ export function decode(buf, now) {
     return
   if (side ? !positive(amount) || !positive(raw) : raw || amount) return
   return {
-    id,
+    id: m.id,
     rev,
     until,
     side: ['cancel', 'buy', 'sell'][side],
@@ -45,10 +45,8 @@ export function decode(buf, now) {
     price: raw / 10 ** digits(m, flip),
   }
 }
-async function ticket(bytes, effort) {
-  const scope = await digest(
-    encoder.encode(domain + new DataView(bytes.buffer).getUint32(4)),
-  )
+async function ticket(bytes, effort, marketId) {
+  const scope = await digest(encoder.encode(domain + marketId))
   const challenge = await digest(bytes.slice(0, 105))
   const owner =
     new DataView((await digest(bytes.slice(40, 105))).buffer).getBigUint64(0) ||
@@ -75,7 +73,7 @@ export async function signer() {
         v = new DataView(bytes.buffer)
       const m = markets.find((m) => m.id === order.id)
       v.setUint32(0, magic)
-      v.setUint32(4, m.id)
+      v.setUint32(4, m.wireId)
       v.setUint32(8, order.rev)
       v.setBigUint64(12, BigInt(order.until))
       v.setUint8(20, ['cancel', 'buy', 'sell'].indexOf(order.side))
@@ -88,7 +86,7 @@ export async function signer() {
       bytes.set(raw, 40)
       if (!decode(bytes.buffer, Date.now()))
         throw Error('Expired or invalid advertisement.')
-      const proof = await work(await ticket(bytes, effort))
+      const proof = await work(await ticket(bytes, effort, m.id))
       v.setBigUint64(105, proof.nonce)
       bytes.set(
         new Uint8Array(
@@ -105,7 +103,7 @@ export async function verify(buf, work, effort = 64, now = Date.now()) {
   if (!item) return
   const bytes = new Uint8Array(buf)
   const proof = await work(
-    await ticket(bytes, effort),
+    await ticket(bytes, effort, item.id),
     new DataView(buf).getBigUint64(105),
   )
   if (!proof) return

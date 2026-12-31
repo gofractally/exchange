@@ -25,10 +25,16 @@ const assert = require('node:assert/strict')
     await page.goto('http://127.0.0.1:4180')
     await page.waitForSelector('.pair')
     await capture('Lobby')
-    await page.fill('#search', 'Bitcoin')
+    assert.equal(await page.locator('header').count(), 0)
+    await page.fill('#search', 'btc')
+    assert.equal(await page.locator('.pair').count(), 3)
+    await page.fill('#search', '#7')
+    assert.match(await page.locator('.asset').innerText(), /alice\.#7/)
+    await page.fill('#search', 'Harbor.btc acme.usd')
     assert.equal(await page.locator('.pair').count(), 1)
     await tap('Reverse every pair')
-    assert.match(await page.locator('.asset').innerText(), /USD/)
+    assert.equal(await page.locator('.asset b').innerText(), 'acme.usd')
+    assert.equal(await page.locator('.pair a').getAttribute('href'), '#18-42')
     await tap('Reverse every pair')
     await click('.pair a')
     await page.waitForSelector('.chart')
@@ -42,9 +48,10 @@ const assert = require('node:assert/strict')
     await tap('Continue')
     await tap('Review deposit')
     await capture('Deposit')
+    assert.match(await page.locator('#sheet').innerText(), /acme.usd · #18/)
     await tap('Decline')
     assert.equal(
-      await page.evaluate(() => localStorage.getItem('pit:preview:ledger:v1')),
+      await page.evaluate(() => localStorage.getItem('pit:preview:ledger:v2')),
       null,
     )
     await tap('Enable trading')
@@ -67,8 +74,15 @@ const assert = require('node:assert/strict')
     await page.fill('#message', 'Test from tab one <b>hi</b>')
     await tap('Send message')
     await peer.getByText('Test from tab one <b>hi</b>').waitFor()
+    await tap('Reverse pair')
+    await page.getByText('Test from tab one <b>hi</b>').waitFor()
+    assert.equal(
+      await page.locator('.identity small').innerText(),
+      'Token #18 / #42',
+    )
+    await tap('Reverse pair')
     await page.fill('#amount', '0.01')
-    await tap('Buy BTC')
+    await tap('Buy harbor.btc')
 
     await peer.locator('em').filter({ hasText: 'Peer' }).waitFor()
     assert.equal(await peer.locator('.bookrow em').count(), 1)
@@ -79,7 +93,7 @@ const assert = require('node:assert/strict')
       try {
         const buf = await key.pack(
           {
-            id: 2,
+            id: '18-42',
             rev: 1,
             price: '25',
             amount: 100,
@@ -106,7 +120,7 @@ const assert = require('node:assert/strict')
       .waitFor({ state: 'detached' })
     await page.fill('#price', '98000')
     await page.fill('#amount', '0.01')
-    await tap('Buy BTC')
+    await tap('Buy harbor.btc')
     await page
       .getByText('Paper trade filled at the best sample level.')
       .waitFor()
@@ -118,9 +132,9 @@ const assert = require('node:assert/strict')
     await page.reload()
     await page.waitForSelector('#limit')
     await capture('Mobile')
-    for (const route of ['/#BTC', '/']) {
+    for (const route of ['/#18-42', '/#26-86', '/']) {
       await page.goto('http://127.0.0.1:4180' + route)
-      for (const width of [375, 390, 768, 835, 970, 1150, 1300]) {
+      for (const width of [320, 375, 390, 768, 835, 970, 1150, 1300]) {
         await page.setViewportSize({ width, height: 843 })
         const ext = await page.evaluate(
           () => document.documentElement.scrollWidth - window.innerWidth,
@@ -128,6 +142,63 @@ const assert = require('node:assert/strict')
         assert.equal(ext, 0, route + ' at width ' + width)
       }
     }
+    const host = await ctx.newPage()
+    listen(host)
+    await host.route('**/home-test', (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: '<style>body{margin:0} iframe{display:block;border:0;width:100%;height:calc(100dvh - 44px)}</style><nav style="height:44px"></nav><iframe src="/"></iframe>',
+      }),
+    )
+    await host.goto('http://127.0.0.1:4180/home-test')
+    const frame = host.frameLocator('iframe')
+    await frame.locator('.pair').first().waitFor()
+    assert.equal(await frame.locator('header').count(), 0)
+    assert.equal((await frame.locator('main').boundingBox()).y, 44)
+    assert.equal((await frame.locator('main').boundingBox()).height, 866)
+    await frame.locator('input#search').fill('#86')
+    await frame.locator('.pair a').click()
+    await frame.locator('#limit').waitFor()
+    for (const width of [320, 390, 768, 850, 1024, 1280]) {
+      await host.setViewportSize({ width, height: 780 })
+      for (let flip = 0; flip < 2; flip++) {
+        await frame.locator('button[data-act=flip]').click()
+        const bad = await frame
+          .locator(
+            '.identity, .roomname, .heading, .bookrow.legend, .field, .funds, .primary, .ticks, .marketbar, main',
+          )
+          .evaluateAll((els) =>
+            els
+              .filter((e) => e.scrollWidth > e.clientWidth + 1)
+              .map((e) => e.className),
+          )
+        assert.deepEqual(bad, [], 'iframe ' + width + ' ' + bad)
+      }
+    }
+    await host.setViewportSize({ width: 375, height: 844 })
+    await frame.locator('button[data-act=sell]').click()
+    await frame.locator('#ticket button[data-act=fund]').click()
+    assert.equal(await frame.locator('#token').inputValue(), '86')
+    await frame.locator('[data-act=review]').click()
+    assert.match(
+      await frame.locator('.summary').innerText(),
+      /northshore-cooperative\.settlement-credit · #86/,
+    )
+    await frame.getByRole('button', { name: 'Decline' }).click()
+    await frame.locator('.marketbar a').click()
+    await frame.locator('#search').waitFor()
+    await frame.locator('#search').fill('acme.usd / ridge.usd')
+    await frame.locator('.pair button').click()
+    await frame.locator('[data-act=watch]').click()
+    await frame.locator('.flip').click()
+    assert.equal(
+      await frame.locator('.pair a[href="#18-36"] .names b').innerText(),
+      'ridge.usd',
+    )
+    await host.close()
+    console.log(
+      'Passed Home-sized iframe, long issuer labels and flipping inside a shared room.',
+    )
     const { append, genesis } = await import('../src/history.js')
     let head = genesis()
     const rows = []

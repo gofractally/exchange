@@ -1,5 +1,8 @@
+import { markets } from './ledger.js'
 import { historyLink } from './history-link.js'
 import { slug, signer, miner, Scheduler, verify, decode } from './channel.js'
+
+const rooms = new Set([slug(), ...markets.map(slug)])
 
 // Accept a Chat-owned RoomController. Its host owns admission, signatures, work and history.
 export function chatRoom(controller, market, receive) {
@@ -46,7 +49,7 @@ export function chatRoom(controller, market, receive) {
 // Only tabs in this origin's sandbox can rendezvous. No relay or public signaling service.
 export function localPeers({ onText, onOrder, onCount, onError, archive }) {
   const signal = new BroadcastChannel(
-    archive ? 'pit-history-lab-v1' : 'pit-sandbox-v1',
+    archive ? 'pit-history-lab-v1' : 'pit-sandbox-v2',
   )
   const me = crypto.randomUUID(),
     links = new Map(),
@@ -107,11 +110,7 @@ export function localPeers({ onText, onOrder, onCount, onError, archive }) {
         link.nextText = now() + 950
         try {
           const [room, text] = JSON.parse(e.data)
-          if (
-            /^pit-(lobby|1-([2-9]|1[0-3]))$/.test(room) &&
-            typeof text === 'string' &&
-            text.length <= 240
-          )
+          if (rooms.has(room) && typeof text === 'string' && text.length <= 240)
             onText(room, {
               text,
               author: 'peer-' + link.id.slice(0, 4),

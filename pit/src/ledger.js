@@ -1,31 +1,138 @@
+// Sample TokenInfo fields. The plugin supplies the label verbatim. Names can change.
+export const tokens = [
+  {
+    id: 42,
+    label: 'harbor.btc',
+    precision: 8,
+    color: '#e99530',
+    glyph: '₿',
+    funds: '0.125',
+  },
+  {
+    id: 18,
+    label: 'acme.usd',
+    precision: 2,
+    color: '#268169',
+    glyph: '$',
+    funds: '50000',
+  },
+  {
+    id: 53,
+    label: 'gateway.eth',
+    precision: 8,
+    color: '#657cea',
+    glyph: '♦',
+    funds: '4',
+  },
+  {
+    id: 1,
+    label: 'psi',
+    precision: 4,
+    color: '#4768df',
+    glyph: 'Ψ',
+    funds: '5000',
+  },
+  {
+    id: 26,
+    label: 'mybank.usd-savings',
+    precision: 4,
+    color: '#ac803d',
+    glyph: 'S',
+    funds: '10000',
+  },
+  {
+    id: 112,
+    label: 'bridge.btc',
+    precision: 6,
+    color: '#a464de',
+    glyph: '₿',
+    funds: '0.12',
+  },
+  {
+    id: 7,
+    label: 'alice.#7',
+    precision: 0,
+    color: '#ab5680',
+    glyph: '7',
+    funds: '100',
+  },
+  {
+    id: 36,
+    label: 'ridge.usd',
+    precision: 6,
+    color: '#3475be',
+    glyph: '$',
+    funds: '10000',
+  },
+  {
+    id: 115,
+    label: 'aurora.gold',
+    precision: 3,
+    color: '#b49642',
+    glyph: '◆',
+    funds: '12',
+  },
+  {
+    id: 86,
+    label: 'northshore-cooperative.settlement-credit',
+    precision: 2,
+    color: '#467eab',
+    glyph: 'N',
+    funds: '3000',
+  },
+]
+const byId = new Map(tokens.map((t) => [t.id, t]))
+export const label = (id) => byId.get(id)?.label || 'Token #' + id
+export const identified = (id) =>
+  label(id).endsWith('#' + id) ? label(id) : label(id) + ' · #' + id
+export function precision(id) {
+  const token = byId.get(id)
+  if (!token) throw Error('Unknown token.')
+  return token.precision
+}
+
+export const marketKey = (a, b) => (a < b ? a + '-' + b : b + '-' + a)
+// wireId is only the short code used by this demo's fixed ad codec.
 export const markets = [
-  ['BTC', 'Bitcoin', 97421.5, 2.84, 2843, '#f8992d', '₿'],
-  ['ETH', 'Ethereum', 3486.18, 1.28, 1670, '#657cea', '♦'],
-  ['SOL', 'Solana', 192.67, -2.09, 953, '#151127', '≋'],
-  ['PSI', 'Psi', 2.184, 8.62, 532, '#4768df', 'Ψ'],
-  ['XRP', 'XRP', 2.394, -1.07, 412, '#292e38', 'X'],
-  ['DOGE', 'Dogecoin', 0.34681, 4.52, 299, '#b49642', 'Ð'],
-  ['AVAX', 'Avalanche', 38.62, -3.38, 241, '#e84747', '▲'],
-  ['LINK', 'Chainlink', 21.73, 2.53, 158, '#305bea', '⬡'],
-  ['SUI', 'Sui', 4.274, 6.12, 114, '#509be4', '◊'],
-  ['LTC', 'Litecoin', 112.43, -0.62, 98, '#6b86af', 'Ł'],
-  ['ADA', 'Cardano', 0.927, 1.33, 83, '#4363ca', '⁜'],
-  ['DOT', 'Polkadot', 7.618, -1.65, 74, '#d22d80', '●'],
-].map(([symbol, name, price, change, volume, color, glyph], i) => ({
-  id: i + 2,
-  symbol,
-  name,
+  [2, 42, 18, 97421.5, 2.84, 2843],
+  [3, 53, 18, 3486.18, 1.28, 1670],
+  [4, 1, 26, 2.179, -2.09, 953],
+  [5, 1, 18, 2.184, 8.62, 532],
+  [6, 112, 1, 44621.31, -1.07, 412],
+  [7, 26, 18, 1.0042, 0.32, 299],
+  [8, 7, 1, 38.62, -3.38, 241],
+  [9, 53, 42, 0.03579, 2.53, 158],
+  [10, 115, 36, 2631.88, 6.12, 114],
+  [11, 18, 36, 0.9983, -0.62, 98],
+  [12, 1, 36, 2.191, 1.33, 83],
+  [13, 86, 26, 7.618, -1.65, 74],
+].map(([wireId, base, quote, price, change, trades]) => ({
+  id: marketKey(base, quote),
+  wireId,
+  base,
+  quote,
   price,
   change,
-  volume: volume * 1000000,
-  color,
-  glyph,
+  trades,
 }))
-export const pair = (m, flip) => (flip ? ['USD', m.symbol] : [m.symbol, 'USD'])
-export const tick = (m) => (m.price < 1 ? 5 : m.price < 10 ? 3 : 2)
+export const pair = (m, flip) => (flip ? [m.quote, m.base] : [m.base, m.quote])
+export function matches(m, query) {
+  const ids = pair(m)
+  return query
+    .trim()
+    .toLowerCase()
+    .split(/[\s/]+/)
+    .every((term) =>
+      /^#?\d+$/.test(term)
+        ? ids.includes(Number(term.replace('#', '')))
+        : ids.some((id) => label(id).toLowerCase().includes(term)),
+    )
+}
+export const tick = (m) => (m.price < 2 ? 6 : m.price < 10 ? 4 : 2)
 export const digits = (m, flip) =>
   flip ? Math.max(5, Math.ceil(Math.log10(m.price)) + 5) : tick(m)
 export function book(m, flip) {
+  const scale = 10 ** precision(pair(m, flip)[0])
   const sides = { buy: [], sell: [] }
   for (let n = 0; n < 12; n++)
     for (const side of ['sell', 'buy']) {
@@ -36,21 +143,26 @@ export function book(m, flip) {
       const price = flip ? Number((1 / p).toFixed(digits(m, true))) : p
       const quantity =
         Math.floor(
-          ((5000 + Math.abs(Math.sin(m.id * 4 + n * 7 + dir)) * 47200) /
+          ((5000 + Math.abs(Math.sin(m.wireId * 4 + n * 7 + dir)) * 47200) /
             price) *
-            1e6,
-        ) / 1e6
+            scale,
+        ) / scale
       sides[flip ? (dir > 0 ? 'buy' : 'sell') : side].push({ price, quantity })
     }
   return sides
 }
-const precision = (s) => (s === 'USD' ? 2 : 8)
 export function atoms(s, value) {
   const d = precision(s)
   if (
-    !new RegExp('^[0-9]{1,10}(?:[.][0-9]{1,' + d + '})?$').test(String(value))
+    !(
+      d
+        ? new RegExp('^[0-9]{1,10}(?:[.][0-9]{1,' + d + '})?$')
+        : /^[0-9]{1,10}$/
+    ).test(String(value))
   )
-    throw Error('Enter a valid ' + s + ' amount with up to ' + d + ' decimals.')
+    throw Error(
+      'Enter a valid ' + label(s) + ' amount with up to ' + d + ' decimals.',
+    )
   const [whole, frac = ''] = String(value).split('.')
   const n = BigInt(whole + frac.padEnd(d, '0'))
   if (!n || n > 9007199254740991n) throw Error('Amount is out of range.')
@@ -70,12 +182,7 @@ export function quote(base, denom, amount, price, buy) {
 }
 export function initial() {
   return {
-    wallet: {
-      USD: 5000000,
-      ...Object.fromEntries(
-        markets.map((m) => [m.symbol, Math.floor((10000 / m.price) * 1e8)]),
-      ),
-    },
+    wallet: Object.fromEntries(tokens.map((t) => [t.id, atoms(t.id, t.funds)])),
     balance: {},
     policy: null,
     always: [],
@@ -93,7 +200,7 @@ export function free(s, token) {
 function add(map, key, delta) {
   const n = (map[key] || 0) + delta
   if (!Number.isSafeInteger(n) || n < 0)
-    throw Error('Insufficient ' + key + ' or balance out of range.')
+    throw Error('Insufficient ' + label(key) + ' or balance out of range.')
   map[key] = n
 }
 export function apply(state, cmd, now = Date.now()) {
@@ -122,7 +229,7 @@ export function apply(state, cmd, now = Date.now()) {
         'Deposited ' +
         amount +
         ' ' +
-        token,
+        identified(token),
     })
   } else if (cmd.kind === 'place') {
     const m = markets.find((m) => m.id === cmd.id)
@@ -139,11 +246,16 @@ export function apply(state, cmd, now = Date.now()) {
       take = buy ? base : denom,
       cost = buy ? total : n
     if (cost > free(s, give))
-      throw Error('Deposit more ' + give + ' or reduce the amount.')
+      throw Error('Deposit more ' + label(give) + ' or reduce the amount.')
     const best = book(m, cmd.flip)[buy ? 'sell' : 'buy'][0]
     const crossed = buy ? +p >= best.price : +p <= best.price
-    const label =
-      cmd.side.toUpperCase() + ' ' + cmd.amount + ' ' + base + ' at '
+    const orderLabel =
+      cmd.side.toUpperCase() +
+      ' ' +
+      cmd.amount +
+      ' ' +
+      identified(base) +
+      ' at '
     if (crossed) {
       if (+cmd.amount > best.quantity)
         throw Error('Exceeds the first sample level. Reduce the size.')
@@ -158,7 +270,7 @@ export function apply(state, cmd, now = Date.now()) {
       add(s.balance, take, buy ? n : paid)
       s.history.unshift({
         time: now,
-        label: 'Filled · ' + label + best.price + ' ' + denom,
+        label: 'Filled · ' + orderLabel + best.price + ' ' + identified(denom),
       })
     } else {
       if (s.orders.some((o) => o.id === m.id))
@@ -172,7 +284,7 @@ export function apply(state, cmd, now = Date.now()) {
         until: now + 15000,
         give,
         cost,
-        label: label + p + ' ' + denom,
+        label: orderLabel + p + ' ' + identified(denom),
         rev: s.revision + 1,
       })
     }
