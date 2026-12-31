@@ -128,6 +128,92 @@ const assert = require('node:assert/strict')
         assert.equal(ext, 0, route + ' at width ' + width)
       }
     }
+    const { append, genesis } = await import('../src/history.js')
+    let head = genesis()
+    const rows = []
+    const scope = {
+      chain: 'a1'.repeat(32),
+      policy: 'b2'.repeat(32),
+      low: 1,
+      high: 2,
+    }
+    for (let i = 1; i <= 100; i++) {
+      const fill = {
+        block: i,
+        time: 100 + i,
+        lowAtoms: BigInt(i),
+        highAtoms: 20n,
+        makerSellsLow: true,
+      }
+      rows.push({ prev: head, fill })
+      head = await append(scope, head, fill)
+    }
+    const lab = await Promise.all(
+      [0, 1, 2].map(async (part) => {
+        const tab = await ctx.newPage()
+        listen(tab)
+        await tab.goto('http://127.0.0.1:4180/')
+        await tab.evaluate(
+          async ({ available, head, market }) => {
+            const { Archive, week, WEEK } = await import('/src/history.js')
+            const { localPeers } = await import('/src/rooms.js')
+            const archive = new Archive()
+            for (const { prev, fill } of available)
+              await archive.add(market, prev, fill)
+            const noop = () => {}
+            const peers = localPeers({
+              archive,
+              onText: noop,
+              onOrder: noop,
+              onCount: noop,
+              onError: noop,
+            })
+            window.lab = {
+              peers,
+              join: async () => {
+                const result = await week(
+                  market,
+                  { asOf: 100 + WEEK, height: 100, head },
+                  peers.sources(),
+                )
+                return [
+                  result.complete,
+                  result.prints.length,
+                  Number(result.missing?.seq || 0n),
+                ]
+              },
+            }
+          },
+          {
+            market: scope,
+            head,
+            available:
+              part === 0 ? [] : part === 1 ? rows.slice(0, 50) : rows.slice(50),
+          },
+        )
+        return tab
+      }),
+    )
+    await lab[0].waitForFunction(
+      () => window.lab.peers.sources().length === 2,
+      {},
+      { timeout: 9000 },
+    )
+    assert.deepEqual(await lab[0].evaluate(() => window.lab.join()), [
+      true,
+      100,
+      0,
+    ])
+    await lab[1].evaluate(() => window.lab.peers.close())
+    await lab[0].waitForFunction(() => window.lab.peers.sources().length === 1)
+    assert.deepEqual(await lab[0].evaluate(() => window.lab.join()), [
+      false,
+      50,
+      50,
+    ])
+    console.log(
+      'Passed three-tab WebRTC backfill of 100 trades and detected missing history after disconnect.',
+    )
     assert.deepEqual(errors, [])
     console.log(
       'Passed onboarding, staged rollback, scoped funding, search, inversion, local WebRTC text, signed binary ad and cancel, and paper fill.',

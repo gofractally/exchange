@@ -1,3 +1,4 @@
+import { historyLink } from './history-link.js'
 import { slug, signer, miner, Scheduler, verify, decode } from './channel.js'
 
 // Accept a Chat-owned RoomController. Its host owns admission, signatures, work and history.
@@ -43,8 +44,10 @@ export function chatRoom(controller, market, receive) {
 }
 
 // Only tabs in this origin's sandbox can rendezvous. No relay or public signaling service.
-export function localPeers({ onText, onOrder, onCount, onError }) {
-  const signal = new BroadcastChannel('pit-sandbox-v1')
+export function localPeers({ onText, onOrder, onCount, onError, archive }) {
+  const signal = new BroadcastChannel(
+    archive ? 'pit-history-lab-v1' : 'pit-sandbox-v1',
+  )
   const me = crypto.randomUUID(),
     links = new Map(),
     pool = new Scheduler()
@@ -87,7 +90,9 @@ export function localPeers({ onText, onOrder, onCount, onError }) {
     ch.binaryType = 'arraybuffer'
     ch.onopen = count
     ch.onclose = count
-    if (ch.label === 'pit-ads') {
+    if (ch.label === 'pit-history-v1' && archive && !link.history) {
+      link.history = historyLink(ch, archive)
+    } else if (ch.label === 'pit-ads') {
       link.ads = ch
       ch.onmessage = (e) => read(link, e.data)
     } else if (ch.label === 'pit-text') {
@@ -129,6 +134,7 @@ export function localPeers({ onText, onOrder, onCount, onError }) {
     }
     pc.ondatachannel = (e) => attach(link, e.channel)
     if (me < id) {
+      if (archive) attach(link, pc.createDataChannel('pit-history-v1'))
       attach(link, pc.createDataChannel('pit-text'))
       attach(
         link,
@@ -178,6 +184,8 @@ export function localPeers({ onText, onOrder, onCount, onError }) {
     }
   }
   return {
+    sources: () =>
+      [...links.values()].map((x) => x.history).filter((x) => x?.ready()),
     text: (room, text) => broadcast('text', JSON.stringify([room, text])),
     async ad(order) {
       const turn = (sent = Math.max(sent, Date.now()))

@@ -11,6 +11,10 @@ Open [the sandbox](http://127.0.0.1:4180) in two tabs of one browser profile. Cl
 
 [The browser test](tests/browser.cjs) expects a running preview, Playwright on the Node module path and Chrome installed. Run `node tests/browser.cjs` from this folder. It uses a disposable browser context and puts screenshots in `screens/`.
 
+## Seven days of history
+
+[Protocol, tradeoffs and recovery procedure](HISTORY.md). The browser test also creates a three-tab WebRTC lab. Two memory archives serve disjoint pages to a newcomer against a simulated final checkpoint. The lab uses a separate signaling namespace. The sample market does not claim a verified chain history.
+
 ## Scope for review
 
 - [Wallet and ledger](src/ledger.js) uses integer units, staged permissions, simulated pin/follow, one local write for setup and funding, reservations and expiration. Storage is plain browser state. Everything here is a demonstration. The single best sample level does not deplete, one resting ad per market is supported, the chart depicts sample liquidity and peer ads are indicative. Pending authorization, transfers and settlement require the [separate production work](https://github.com/gofractally/psibase/tree/76645f0e7a45971113648dae4a9239cab78c6820/doc/proposals/programmable-subaccounts).
