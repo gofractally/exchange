@@ -3119,7 +3119,7 @@ impl ApiHandler for Ex {
 }
 
 psibase_client_plugin::export! {
-    contract: 4,
+    contract: 6,
     interfaces: [api::api::Tag],
     tables: [Expiry, Unbound, StopRec, Device, HistoryRow, HistoryState, ClosedPage],
     dispatch: |m: psibase_client_plugin::Incoming| async move {
