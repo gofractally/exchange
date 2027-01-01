@@ -2,6 +2,7 @@ import loadJudge from './chat/module'
 import { signedCalls } from './device'
 import { clientPlugin, dock, onlyInHome } from '@psibase/common-lib'
 import { bytes, randomID } from './peer'
+import { marketPriority } from './priority'
 import { publicRoom } from './chat/public'
 import { hex } from './chat/codec'
 const el = (id: string) => document.getElementById(id)! as HTMLInputElement
@@ -55,7 +56,7 @@ async function desk(name: string, family = '0', end = 0) {
   if (b.byteLength !== 55 || b.getUint8(0) !== 54)
     throw Error('Incompatible Pit service')
   return {
-    chain: new Uint8Array(b.buffer, 1, 32).slice(),
+    chain: new Uint8Array(b.buffer, 1, 32),
     now: b.getUint32(33, true),
     child: b.getBigUint64(37, true).toString(),
     auth: b.getBigUint64(45, true).toString(),
@@ -179,6 +180,7 @@ async function boot() {
     channel = publicRoom({
       module: judge,
       chain: hex(current.chain),
+      priority: marketPriority(current.chain, base, quote, clock),
       ref: {
         room: name,
         protocolOwner: 'pit',

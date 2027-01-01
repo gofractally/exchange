@@ -6,7 +6,13 @@ export const BATCH = 5,
 const HEADER = 38,
   MAX_IDS = 32,
   MAX_LINES = 16
-const short = (id) => id.slice(0, 16)
+// Big-endian integers preserve the exact eight wire bytes, including zero.
+// Only full IDs cross the authenticated event API as hex strings.
+const compact = (id) => typeof id === 'bigint'
+const short = (id) => (compact(id) ? id : BigInt('0x' + id.slice(0, 16)))
+const view = (a) => new DataView(a.buffer, a.byteOffset, a.byteLength)
+const ranked = (a, b) =>
+  a.rank > b.rank ? -1 : a.rank < b.rank ? 1 : recent(a, b)
 const recent = (a, b) =>
   b.at - a.at || b.tick - a.tick || b.id.localeCompare(a.id)
 const limit = (map, n) => {
@@ -17,10 +23,10 @@ const limit = (map, n) => {
 // one u8 line count, IDs, then (u16le line length, full ID, key, line)*.
 export function pack(scope, offers, wants, replies) {
   const lists = [[], [], [], []]
-  for (const id of offers) lists[id.length === 16 ? 0 : 1].push(id)
-  for (const id of wants) lists[id.length === 16 ? 2 : 3].push(id)
+  for (const id of offers) lists[compact(id) ? 0 : 1].push(id)
+  for (const id of wants) lists[compact(id) ? 2 : 3].push(id)
   let size = HEADER
-  for (const list of lists) for (const id of list) size += id.length / 2
+  for (let k = 0; k < 4; ++k) size += lists[k].length * (k % 2 ? 16 : 8)
   let n = 0
   for (const e of replies) {
     if (n === MAX_LINES || size + 51 + e.line.length > MAX_PACKET) break
@@ -28,6 +34,7 @@ export function pack(scope, offers, wants, replies) {
     ++n
   }
   const frame = new Uint8Array(size)
+  const data = view(frame)
   frame[0] = BATCH
   frame.set(scope, 1)
   frame[37] = n
@@ -35,8 +42,9 @@ export function pack(scope, offers, wants, replies) {
   for (const [i, list] of lists.entries()) {
     frame[33 + i] = list.length
     for (const id of list) {
-      frame.set(bytes(id), offset)
-      offset += id.length / 2
+      if (compact(id)) data.setBigUint64(offset, id)
+      else frame.set(bytes(id), offset)
+      offset += i % 2 ? 16 : 8
     }
   }
   for (let i = 0; i < n; i++) {
@@ -44,9 +52,12 @@ export function pack(scope, offers, wants, replies) {
       len = e.line.length
     frame[offset++] = len
     frame[offset++] = len >> 8
-    frame.set(bytes(e.id), offset)
-    frame.set(bytes(e.key), offset + 16)
-    frame.set(e.line, offset + 49)
+    if (e.record) frame.set(e.record, offset)
+    else {
+      frame.set(bytes(e.id), offset)
+      frame.set(bytes(e.key), offset + 16)
+      frame.set(e.line, offset + 49)
+    }
     offset += 49 + len
   }
   return frame
@@ -62,6 +73,7 @@ export function unpack(frame) {
     frame.length === HEADER
   )
     return
+  const data = view(frame)
   const offers = [],
     wants = [],
     replies = []
@@ -71,7 +83,11 @@ export function unpack(frame) {
     if (offset + n * frame[33 + k] > frame.length) return
     for (let i = 0; i < frame[33 + k]; i++) {
       const list = k < 2 ? offers : wants
-      list.push(hex(frame.subarray(offset, offset + n)))
+      list.push(
+        n === 8
+          ? data.getBigUint64(offset)
+          : hex(frame.subarray(offset, offset + n)),
+      )
       offset += n
     }
   }
@@ -86,9 +102,9 @@ export function unpack(frame) {
     )
       return
     replies.push({
+      hint: data.getBigUint64(offset),
       id: hex(frame.subarray(offset, offset + 16)),
-      key: frame.slice(offset + 16, offset + 49),
-      line: frame.slice(offset + 49, offset + 49 + len),
+      record: frame.subarray(offset, offset + 49 + len),
     })
     offset += 49 + len
   }
@@ -130,16 +146,42 @@ export function pullStream(s, { now, send, allowed, admit }) {
     timer = setTimeout(flush, Math.max(0, target - now()))
     timer.unref?.()
   }
+  // Re-evaluate a local preference once per decision, never per comparison.
+  // A bad score must not disrupt delivery or change the validity of a line.
+  let round = 0
+  function score(e, t) {
+    if (e.round === round) return
+    e.round = round
+    e.rank = 0
+    try {
+      const n = e.priority?.(t)
+      if (typeof n === 'bigint' || Number.isFinite(n)) e.rank = n
+    } catch {
+      /* default to recency */
+    }
+  }
   function queue(map, e) {
     map.set(e.id, e)
     if (map.size > 64) {
-      map.delete([...map.values()].sort(recent).at(-1).id)
+      const t = now()
+      ++round
+      let worst
+      for (const item of map.values()) {
+        if (!live(item, t)) {
+          worst = item
+          break
+        }
+        score(item, t)
+        if (!worst || ranked(item, worst) > 0) worst = item
+      }
+      map.delete(worst.id)
       ++s.drops.queue
     }
   }
   function learned(e, origin) {
     if (!origin) activity()
-    const h = short(e.id)
+    const h = e.hint ?? short(e.id)
+    e.hint = h
     if (!known.has(h)) known.set(h, e.id)
     else if (known.get(h) !== e.id) known.set(h, null)
     missing.delete(h)
@@ -209,13 +251,13 @@ export function pullStream(s, { now, send, allowed, admit }) {
     } else if (missing.size) wake()
   }
   function have(id) {
-    return id.length === 16 ? known.has(id) : s.seen.has(id)
+    return compact(id) ? known.has(id) : s.seen.has(id)
   }
   function note(peer, l, id) {
     const h = short(id)
     l.theirs.set(id, true)
     limit(l.theirs, 256)
-    l.offers.delete(id.length === 16 ? known.get(id) : id)
+    l.offers.delete(compact(id) ? known.get(id) : id)
     if (have(id)) return
     // Merge simultaneous ads across neighbors. Only one may supply a line.
     if (!missing.has(h)) {
@@ -288,7 +330,7 @@ export function pullStream(s, { now, send, allowed, admit }) {
     if (!l) return false
     const packet = unpack(frame)
     if (!packet) return false
-    // Preserve the newest-first order of each inventory when draining the queue.
+    // Preserve the supplier’s advertised order within a fresh inventory.
     for (const id of packet.offers.reverse()) note(peer, l, id)
     for (const id of packet.wants) {
       const full = l.sent.get(id)
@@ -298,7 +340,7 @@ export function pullStream(s, { now, send, allowed, admit }) {
       queue(l.replies, e)
     }
     for (const r of packet.replies) {
-      const id = short(r.id)
+      const id = r.hint
       const m = missing.get(id)
       if (
         !m ||
@@ -314,7 +356,18 @@ export function pullStream(s, { now, send, allowed, admit }) {
         continue
       }
       m.received = true
-      inbox.set(id, { ...r, token: id, m, peer })
+      // Only a selected reply survives receive(). Isolate it before any
+      // await, without retaining a whole packet or aliasing caller memory.
+      const record = new Uint8Array(r.record)
+      inbox.set(id, {
+        id: r.id,
+        record,
+        key: record.subarray(16, 49),
+        line: record.subarray(49),
+        token: id,
+        m,
+        peer,
+      })
     }
     if (inbox.size) pump()
     if (missing.size || l.replies.size) wake()
@@ -326,6 +379,7 @@ export function pullStream(s, { now, send, allowed, admit }) {
     if (closed) return
     const t = now()
     last = t
+    ++round
     for (const peer of links.keys()) if (!allowed(peer)) detach(peer)
     if (!links.size) return
     const repair = t >= repairAt
@@ -384,24 +438,33 @@ export function pullStream(s, { now, send, allowed, admit }) {
     for (const [peer, l] of links) {
       if (l.blocked) continue
       for (const q of [l.offers, l.replies])
-        for (const [id, e] of q) if (!live(e, t)) q.delete(id)
-      const offers = [...l.offers.values()].sort(recent).slice(0, MAX_IDS)
+        for (const [id, e] of q) {
+          if (!live(e, t)) q.delete(id)
+          else score(e, t)
+        }
+      const candidates = [...l.offers.values()]
       const exact = l.full || repair
-      if (exact && offers.length < MAX_IDS) {
-        full ??= [...s.events.values()]
-          .filter((e) => live(e, t))
-          .sort(recent)
-          .slice(0, MAX_IDS)
+      if (exact) {
+        if (!full) {
+          full = []
+          for (const e of s.events.values())
+            if (live(e, t)) {
+              score(e, t)
+              full.push(e)
+            }
+          full.sort(ranked)
+          full.length = Math.min(full.length, MAX_IDS)
+        }
         for (const e of full) {
-          if (offers.length >= MAX_IDS) break
-          if (!l.offers.has(e.id) && !l.theirs.has(e.id)) offers.push(e)
+          if (!l.offers.has(e.id) && !l.theirs.has(e.id)) candidates.push(e)
         }
       }
+      const offers = candidates.sort(ranked).slice(0, MAX_IDS)
       l.full = false
-      const replies = [...l.replies.values()].sort(recent)
+      const replies = [...l.replies.values()].sort(ranked)
       if (!offers.length && !replies.length && !l.wants.length) continue
       const hints = offers.map((e) =>
-        exact || known.get(short(e.id)) === null ? e.id : short(e.id),
+        exact || known.get(e.hint) === null ? e.id : e.hint,
       )
       const frame = pack(s.scope, hints, l.wants, replies)
       const sent = send(peer, frame)

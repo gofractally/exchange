@@ -39,6 +39,7 @@ export async function createHost({
   module,
   identity,
   openGossip = false,
+  priority,
   chain,
   actor,
   member,
@@ -83,16 +84,24 @@ export async function createHost({
     s.generation++
     for (const h of handles) if (h.s === s) h.signal('changed', id)
   }
+  function discard(s, e) {
+    s.events.delete(e.id)
+    try {
+      e.priority?.release?.()
+    } catch {
+      /* cleanup must remain independent of the local policy */
+    }
+  }
   function trim(s, time) {
     let dirty = false
-    for (const [id, e] of s.events)
+    for (const e of s.events.values())
       if (
         e.expires <= time ||
         (!openGossip &&
           (standing(e.author, s.ref)?.key !== e.key ||
             standing(e.author, s.ref)?.version !== e.version))
       ) {
-        s.events.delete(id)
+        discard(s, e)
         dirty = true
       }
     for (const map of [
@@ -257,7 +266,11 @@ export async function createHost({
       author,
       key: row.key,
       version: row.version,
-      line: line.slice(),
+      // Every caller passes an owned snapshot or a fresh local signature.
+      // The judge binds the body as the exact suffix of this line. Cache
+      // that view and let the independent verification snapshot be released.
+      bytes: line.subarray(line.length - result.bytes.length),
+      line,
     }
     s.seen.set(e.id, expires)
     s.events.set(e.id, e)
@@ -266,10 +279,24 @@ export async function createHost({
       let oldest = e
       for (const item of s.events.values())
         if (order(item, oldest) < 0) oldest = item
-      s.events.delete(oldest.id)
+      discard(s, oldest)
     }
     notify(s, e.id)
     if (openGossip) {
+      if (expected) {
+        e.record = expected.record
+        e.hint = expected.hint
+      }
+      // The host's optional local policy sees only a verified public payload
+      // in independent memory. Never expose the retained forwarding buffer.
+      if (priority && s.events.has(e.id)) {
+        try {
+          const rank = priority(result.bytes, author, expires)
+          if (typeof rank === 'function') e.priority = rank
+        } catch {
+          /* ordinary delivery remains available */
+        }
+      }
       s.pull.learned(e, origin)
       return e.id
     }
@@ -336,7 +363,7 @@ export async function createHost({
       s,
       time,
       author,
-      frame.slice(off + 8),
+      new Uint8Array(frame.subarray(off + 8)),
       history,
       peer,
       null,
@@ -421,7 +448,7 @@ export async function createHost({
               allowed: (peer) =>
                 !!standing(peer, s.ref) &&
                 [...handles].some((h) => h.s === s && permitted(h)),
-              async admit({ key, peer, line, id }, valid) {
+              async admit({ key, peer, line, id, record, token }, valid) {
                 const author = await publicId(key)
                 if (!nonzero(author) || !valid()) return
                 return insert(
@@ -434,7 +461,7 @@ export async function createHost({
                   { key: hex(key), version: 1 },
                   null,
                   null,
-                  { id, valid },
+                  { id, valid, record, hint: token },
                 )
               },
             })
@@ -613,7 +640,7 @@ export async function createHost({
       for (const s of streams.values()) {
         s.pull?.close()
         clearTimeout(s.cleanup)
-        s.events.clear()
+        for (const e of s.events.values()) discard(s, e)
         s.seen.clear()
       }
       streams.clear()
