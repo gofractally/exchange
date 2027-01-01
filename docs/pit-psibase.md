@@ -76,6 +76,8 @@ The pinned standalone nonproducing psinoder synced blocks but a transaction sent
 | Fresh negotiation after restart | `fbe84de64ed5c56a296633c0a0a39330ab3c1705fa0ae65399a6dc0acb8ec254` |
 | East → hub → A → west, empty leaf B attached to A | `59684c69404e29eb39de661e7e57a6a07213d0dc238002c562b105624a9b278c` |
 
+After the temporary load service was deactivated and the old RoomLink HTTP mapping removed, a further two-hop attempt discovered the peer and received the 175 offer, then reported `chain: transaction timed out`. The node logged one failure. A fresh run settled as `54f6d9ab461e690b086078a9cdf0af5e773053959f4764f464b96b19692db30b`. The cause of the timeout is unresolved. A quick reload can temporarily show both the old and the new session until leases expire.
+
 ## Limits of this build
 
 The browser test uses the device signing path. Chat room reads returned an empty room on one device and the initial subscription on another sometimes stayed blank. Chat posting and the Vault signing path require compatible Contacts signing keys. No signing key came back from that directory on these fresh accounts, even with the platform key-roots service. Participants choose token IDs. Pit does not yet list every active market or provide managed group flood protection. The browser trades full sizes with one maker at a time.
