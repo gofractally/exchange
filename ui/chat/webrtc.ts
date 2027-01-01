@@ -1,5 +1,6 @@
 // For a trusted Chat host with an existing, authenticated RTCPeerConnection.
 // The caller owns signaling and the connection. We only own our data channels.
+import { BATCH, MAX_PACKET } from './pull'
 import { hex } from './codec'
 const prefix = 'room-stream-v1-'
 export function carrier(changed = () => {}) {
@@ -10,6 +11,14 @@ export function carrier(changed = () => {}) {
     for (const [id, link] of links) {
       if ((peer !== null && peer !== id) || id === except) continue
       const channel = link.channels.get(scope)
+      if (
+        frame[0] === BATCH &&
+        channel?.readyState === 'open' &&
+        channel.bufferedAmount + frame.length > 24576
+      ) {
+        link.host.flow?.(id, scope, false)
+        continue
+      }
       if (
         channel?.readyState !== 'open' ||
         channel.bufferedAmount > 65536 ||
@@ -29,6 +38,7 @@ export function carrier(changed = () => {}) {
     const link = links.get(peer)
     if (!link) return
     links.delete(peer)
+    link.host.disconnect?.(peer)
     link.connection.removeEventListener('datachannel', link.incoming)
     for (const ch of link.channels.values()) ch.close()
     link.channels.clear()
@@ -52,6 +62,11 @@ export function carrier(changed = () => {}) {
       }
       channels.set(scope, ch)
       ch.binaryType = 'arraybuffer'
+      ch.bufferedAmountLowThreshold = 8192
+      ch.onbufferedamountlow = () => {
+        if (links.get(peer)?.channels.get(scope) === ch)
+          host.flow?.(peer, scope, true)
+      }
       ch.onopen = () => {
         if (allowed(scope)) {
           host.sync(peer, scope)
@@ -61,16 +76,18 @@ export function carrier(changed = () => {}) {
       ch.onmessage = ({ data }) => {
         if (
           !(data instanceof ArrayBuffer) ||
-          data.byteLength > 2560 ||
+          data.byteLength > MAX_PACKET ||
           data.byteLength < 45
         )
           return
+        if (links.get(peer)?.channels.get(scope) !== ch) return
         const frame = new Uint8Array(data)
         if (hex(frame.subarray(1, 33)) !== scope) return
         host.receive(peer, frame)
       }
       ch.onclose = () => {
-        if (channels.get(scope) === ch) {
+        if (links.get(peer)?.channels.get(scope) === ch) {
+          host.disconnect?.(peer, scope)
           channels.delete(scope)
           changed()
         }
@@ -82,7 +99,7 @@ export function carrier(changed = () => {}) {
       else bind(channel)
     }
     connection.addEventListener('datachannel', incoming)
-    links.set(peer, { connection, channels, allowed, incoming })
+    links.set(peer, { host, connection, channels, allowed, incoming })
     if (offerer)
       for (const scope of host.routes(peer))
         bind(connection.createDataChannel(prefix + scope, { ordered: true }))
