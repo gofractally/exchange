@@ -75,8 +75,15 @@ export async function checkTrade(seller, buyer) {
     await z('mode').selectOption('make')
     await z('qty').fill('100')
     await z('limit').fill('173')
+    await z('addLevel').click()
+    await z('qty2').fill('100')
+    await z('limit2').fill('172')
+    assert.match(await z('exposure').innerText(), /345 of #2/)
     await z('start').click()
     await a('rows').filter({ hasText: '1.73' }).waitFor(within)
+    await a('rows').filter({ hasText: '1.72' }).waitFor(within)
+    assert.match(await z('work').innerText(), /Proof of work/)
+    assert.equal(await z('qty2').isDisabled(), true)
     assert.match(
       await a('progress').innerText(),
       /Waiting for a matching price/,
@@ -84,13 +91,14 @@ export async function checkTrade(seller, buyer) {
     await z('cancel').click()
     // Stop leaves the first signed price in the room until it expires.
     await buyer.waitForTimeout(1200)
+    await z('levels').locator('button').click()
     await z('limit').fill('175')
     await z('start').click()
     await a('progress')
       .filter({ hasText: 'Submitted' })
       .waitFor({ timeout: 25000 })
     await z('progress')
-      .filter({ hasText: 'Offer filled on chain.' })
+      .filter({ hasText: 'All levels filled on chain.' })
       .waitFor(within)
     const tx = (await a('progress').innerText()).match(
       /Submitted ([0-9a-f]{64})/,

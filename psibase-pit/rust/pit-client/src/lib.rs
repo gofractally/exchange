@@ -41,6 +41,14 @@ pub struct Signed {
     pub offer: Offer,
     pub proof: Vec<u8>,
 }
+// One signed Chat line contains the PSSZ of Vec<PublicOffer>. The maker
+// proofs are left byte-for-byte intact for the existing single-fill action.
+#[derive(Clone, Debug, PsszPack, PsszUnpack, ToPsszSchema, JsonText)]
+pub struct Indication {
+    pub author: String,
+    pub packet: Vec<u8>,
+    pub offer: Offer,
+}
 const CONTEXT: &[u8] = b"pit.offer.v1";
 interface! {pub trait Api = "pit" {
  fn login(user:String,service:String,chain:String);
@@ -49,6 +57,8 @@ interface! {pub trait Api = "pit" {
  fn room_signal(signal:Signal)->Vec<u8>;
  fn room_event(data:Vec<u8>)->PeerUpdate;
  fn public_offer(packet:Vec<u8>)->Vec<u8>;
+ fn offer_batch(packets:Vec<Vec<u8>>)->Vec<u8>;
+ fn read_batch(data:Vec<u8>)->Vec<Indication>;
  fn read_offer(data:Vec<u8>)->PublicOffer;
 
 
@@ -110,6 +120,40 @@ fn parse_quote(author: &str, packet: &[u8]) -> Result<Signed> {
     }
     Ok(s)
 }
+fn indications(rows: Vec<PublicOffer>) -> Result<Vec<Indication>> {
+    if !(1..=4).contains(&rows.len()) {
+        return Err(Error::new("Expected one to four levels"));
+    }
+    let mut levels: Vec<Indication> = Vec::new();
+    for PublicOffer { author, packet } in rows {
+        if author.is_empty() || author.len() > 24 {
+            return Err(Error::new("Invalid batch author"));
+        }
+        let o = parse_quote(&author, &packet)?.offer;
+        if o.taker != 0
+            || levels.iter().any(|v| {
+                let p = &v.offer;
+                v.author != author
+                    || p.maker != o.maker
+                    || p.auth != o.auth
+                    || p.sell != o.sell
+                    || p.buy != o.buy
+                    || p.issued != o.issued
+                    || p.end != o.end
+                    || p.until != o.until
+                    || p.family == o.family
+            })
+        {
+            return Err(Error::new("Inconsistent or duplicate offer levels"));
+        }
+        levels.push(Indication {
+            author,
+            packet,
+            offer: o,
+        });
+    }
+    Ok(levels)
+}
 async fn checked(author: &str, packet: &[u8]) -> Result<Signed> {
     let who = own()?;
     let s = parse_quote(author, packet)?;
@@ -164,6 +208,37 @@ impl ApiHandler for Pit {
     async fn public_offer(&self, packet: Vec<u8>) -> Result<Vec<u8>> {
         let author = own()?;
         Ok(to_pssz(&PublicOffer { author, packet }))
+    }
+    async fn offer_batch(&self, packets: Vec<Vec<u8>>) -> Result<Vec<u8>> {
+        let author = own()?;
+        if !(1..=4).contains(&packets.len()) || packets.iter().any(|p| p.len() > 256) {
+            return Err(Error::new("Invalid batch size"));
+        }
+        let rows: Vec<_> = packets
+            .into_iter()
+            .map(|packet| PublicOffer {
+                author: author.clone(),
+                packet,
+            })
+            .collect();
+        let data = to_pssz(&rows);
+        if data.len() > 960 {
+            return Err(Error::new("Offer batch too large"));
+        }
+        indications(rows)?;
+        Ok(data)
+    }
+    async fn read_batch(&self, data: Vec<u8>) -> Result<Vec<Indication>> {
+        own()?;
+        if data.is_empty() || data.len() > 960 {
+            return Err(Error::new("Invalid batch size"));
+        }
+        let rows: Vec<PublicOffer> =
+            psio::from_pssz(&data).map_err(|_| Error::new("Invalid batch"))?;
+        if to_pssz(&rows) != data {
+            return Err(Error::new("Noncanonical batch"));
+        }
+        indications(rows)
     }
     async fn read_offer(&self, data: Vec<u8>) -> Result<PublicOffer> {
         own()?;

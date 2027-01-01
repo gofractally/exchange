@@ -1,5 +1,6 @@
 // The host owns the authenticated caller, membership source and carrier.
 // Only the object returned by forApp() crosses the local permission boundary.
+import { workMeter, policyAt } from './work'
 import { pullStream, MAX_PACKET } from './pull'
 import { judge, hash, join, hex, bytes, u64, rand, publicId } from './codec'
 
@@ -19,6 +20,11 @@ function policyFor(p) {
       p.work !== false &&
       p.work !== 0 &&
       (!valid(p.work, 8) || typeof p.start !== 'function')) ||
+    (p.adaptive !== undefined &&
+      (!p.work ||
+        !valid(p.adaptive?.max, 8) ||
+        p.adaptive.max < p.work ||
+        !valid(p.adaptive.target, p.perSecond))) ||
     !valid(p.revision, 0xffffffff) ||
     !valid(p.maxBytes, 960) ||
     !valid(p.ttl, 86400) ||
@@ -29,7 +35,10 @@ function policyFor(p) {
     !valid(p.perSecond, 1000)
   )
     throw Error('Unsupported room channel policy')
-  return Object.freeze({ ...p })
+  return Object.freeze({
+    ...p,
+    adaptive: p.adaptive && Object.freeze({ ...p.adaptive }),
+  })
 }
 const LIVE = 0,
   ASK = 1,
@@ -159,6 +168,7 @@ export async function createHost({
     request,
     publisher,
     expected,
+    stillPublishing = () => true,
   ) {
     const current = proof || standing(author, s.ref)
     if (!current) return
@@ -178,12 +188,30 @@ export async function createHost({
     let result
     ++s.pending
     try {
+      if (!history && time < (s.rates.get(author) ?? 0)) return
+      let validation = s.p
+      if (s.p.work) {
+        if (line.length < 6) return
+        const block = new DataView(line.buffer, line.byteOffset).getUint32(
+          0,
+          true,
+        )
+        if (!block) return
+        validation = await policyAt(s.p, s.work.bits(), block)
+        if (
+          !validation ||
+          stopped ||
+          (expected && !expected.valid()) ||
+          (publisher && !stillPublishing())
+        )
+          return
+      }
       result = await core.verify(
         s.scope,
         author,
         row,
         time,
-        s.p,
+        validation,
         s.rates.get(author) || 0,
         history,
         line,
@@ -225,7 +253,7 @@ export async function createHost({
     const active = proof || standing(author, s.ref)
     if (
       (expected && (result.id !== expected.id || !expected.valid())) ||
-      (publisher && !permitted(publisher)) ||
+      (publisher && (!permitted(publisher) || !stillPublishing())) ||
       active?.key !== row.key ||
       active.version !== row.version ||
       !!active.admin !== !!row.admin ||
@@ -259,6 +287,7 @@ export async function createHost({
       )
         return
       s.rates.set(author, result.rate)
+      s.work.observe()
     }
     const e = {
       ...result,
@@ -387,8 +416,11 @@ export async function createHost({
         const p = policyFor(policy(ref))
         const scope = await hash(
           JSON.stringify([
-            openGossip ? 'chat/channel/open/v4' : 'chat/channel/v2',
-            p.work || 0,
+            // The format identifies anchored messages. The local floor,
+            // ceiling, demand and neighbor hints never enter the scope.
+            ...(p.work
+              ? [openGossip ? 'chat/channel/open/v5' : 'chat/channel/v3']
+              : [openGossip ? 'chat/channel/open/v4' : 'chat/channel/v2', 0]),
             chain,
             p.incarnation || '',
             room,
@@ -428,6 +460,7 @@ export async function createHost({
             scope,
             p,
             ref,
+            work: workMeter(p.work || 0, p.adaptive, now),
             pending: 0,
             drops: { stale: 0, busy: 0 },
             generation: 0n,
@@ -467,6 +500,16 @@ export async function createHost({
             })
           }
           streams.set(code, s)
+        } else if (
+          p.work &&
+          (s.p.work !== p.work ||
+            s.p.adaptive?.max !== p.adaptive?.max ||
+            s.p.adaptive?.target !== p.adaptive?.target)
+        ) {
+          // Reopening after a host policy change must keep the same scope,
+          // dedup history, actor quotas and pending inventory.
+          s.p = p
+          s.work = workMeter(p.work, p.adaptive, now)
         }
         const listeners = new Set()
         const h = {
@@ -503,6 +546,10 @@ export async function createHost({
             listeners.add(f)
             return () => listeners.delete(f)
           },
+          workStatus() {
+            check()
+            return s.work.stats()
+          },
           drops() {
             check()
             return { ...s.drops }
@@ -537,7 +584,7 @@ export async function createHost({
               policy: {
                 revision: BigInt(p.revision),
                 maxBytes: p.maxBytes,
-                effort: p.work || 0,
+                effort: s.work.bits(),
                 retentionMs: p.ttl * 1000,
                 maxRetainedEvents: p.keep,
                 channelEventsPerSecond: p.perSecond,
@@ -557,9 +604,9 @@ export async function createHost({
           async prepareWork(on) {
             check()
             if (on && !p.work) throw Error('Work is disabled')
-            if (on && !p.start()) throw Error('No work anchor')
+            if (on && !(await s.p.start())) throw Error('No work anchor')
           },
-          async publish(body, ttlMs = p.ttl * 1000) {
+          async publish(body, ttlMs = p.ttl * 1000, current = () => true) {
             check()
             if (
               access !== 'publish' ||
@@ -584,6 +631,23 @@ export async function createHost({
               .slice(-2)
               .map((e) => e.id)
               .sort()
+            let mining = p
+            if (p.work) {
+              body = new Uint8Array(body)
+              mining = await policyAt(
+                s.p,
+                s.pull?.publishBits() ?? s.work.bits(),
+              )
+              check()
+              if (!mining) throw Error('No work anchor')
+            }
+            const fresh = () => {
+              check()
+              if (!current()) throw Error('Publication cancelled')
+              if (now() + (p.minRemainingMs || 0) >= at + ttlMs)
+                throw Error('Publication expired')
+            }
+            fresh()
             const line = await core.sign(
               scope,
               actor,
@@ -593,13 +657,25 @@ export async function createHost({
               ttlMs / 1000,
               parents,
               body,
-              p,
-              check,
+              mining,
+              fresh,
             )
-            check()
+            fresh()
             const id =
               line &&
-              (await insert(s, now(), actor, line, false, null, null, null, h))
+              (await insert(
+                s,
+                now(),
+                actor,
+                line,
+                false,
+                null,
+                null,
+                null,
+                h,
+                undefined,
+                current,
+              ))
             if (!id) throw Error('Channel rejected publication')
             return id
           },

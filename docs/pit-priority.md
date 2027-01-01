@@ -1,5 +1,7 @@
 # Pit relay priority and the cost of proof of work
 
+This report covers the earlier single-offer build. See [the batched release](pit-batches.md) for the current work policy and measurements.
+
 **The relays put better prices first. The test machine did not sustain 100 finalized trades per second.** The review build uses signed, rate-limited messages. A separate three-bit mining experiment exposed a substantial cost at every receiver.
 
 [Measurements and failure counts](pit-priority.json) · [Chat v4 protocol](https://github.com/gofractally/chat/blob/b9ebd82bd73a3293c6e07158a93328d2bd69f59d/side-channels/PUBLIC.md#local-queue-priority) · [Earlier tests](pit-pull.md)

@@ -37,13 +37,14 @@ function offer({
   issued = 100,
   until = 115,
   taker = 0,
+  family = 3,
 } = {}) {
   const price = fixed([
     ...chain,
     ...u64(257),
     ...u64(1),
     ...u64(taker),
-    ...u64(3),
+    ...u64(family),
     ...le(150),
     ...le(issued),
     ...le(until),
@@ -135,4 +136,138 @@ test('unrelated, private, malformed or expired indications cannot move the top',
     assert.equal(rank(bad, 'b', 120000), undefined)
   }
   assert.equal(first(100000), top)
+})
+
+const batchSource = await readFile(
+  new URL('../psibase-pit/ui/batch.ts', import.meta.url),
+  'utf8',
+)
+const { packets, batchPriority, workStarts, orderPolicy } = await import(
+  'data:text/javascript;base64,' +
+    Buffer.from(stripTypeScriptTypes(batchSource)).toString('base64')
+)
+function batch(...parts) {
+  let offset = parts.length * 4
+  const offsets = parts.map((p) => {
+    const n = le(offset)
+    offset += p.length
+    return n
+  })
+  return fixed([...offsets, ...parts].flatMap((a) => [...a]))
+}
+test('one to four public offers share the envelope, with no copy or inner repacking', () => {
+  const rows = [1, 2, 3, 4].map((family) =>
+    offer({ family, want: 10 + family }),
+  )
+  for (let n = 1; n <= 4; n++) {
+    const buf = batch(...rows.slice(0, n))
+    const data = new Uint8Array(buf.length + 20).subarray(9, -11)
+    data.set(buf)
+    const list = packets(data)
+    assert.deepEqual(list, rows.slice(0, n))
+    assert.ok(list.every((p) => p.buffer === data.buffer))
+  }
+  for (const bad of [
+    batch(),
+    le(5),
+    le(0),
+    le(4),
+    batch(new Uint8Array()),
+    batch(rows[0], new Uint8Array()),
+    batch(...Array(5).fill(le(5))),
+    new Uint8Array(961),
+  ]) {
+    assert.equal(packets(bad), undefined)
+  }
+  const bad = batch(...rows)
+  bad.set(le(bad.length + 1), 4)
+  assert.equal(packets(bad), undefined)
+})
+test('ranking considers the closest level first, releases mixed and duplicate groups, then expires all levels', () => {
+  let t = 100
+  const rank = batchPriority(marketPriority(chain, 18, 19, () => t))
+  const best = rank(
+    batch(offer({ want: 11 }), offer({ family: 2, want: 19 })),
+    'a',
+    120000,
+  )
+  const behind = rank(batch(offer({ want: 12 })), 'b', 120000)
+  assert.ok(best(100000) > behind(100000))
+  const score = best(100000)
+  for (const bad of [
+    offer({ family: 1, name: 'amy' }),
+    offer(),
+    offer({ family: 1, buy: 18, sell: 19 }),
+    offer({ family: 2, until: 114 }),
+    offer({ family: 5, taker: 1 }),
+    le(4),
+  ]) {
+    assert.equal(rank(batch(offer({ want: 1 }), bad), 'c', 120000), undefined)
+    assert.equal(best(100000), score)
+  }
+  const close = rank(
+    batch(offer({ want: 11 }), offer({ family: 2, want: 13 })),
+    'd',
+    120000,
+  )
+  assert.ok(close(100000) > best(100000))
+  best.release()
+  close.release()
+  assert.ok(behind(100000) > score)
+  t = 112
+  assert.equal(behind(100000), 0n)
+  behind.release()
+})
+test('work starts check the local finalized header, coalesce reads, and cap unknown references', async () => {
+  let now = 1000000
+  const header = (n = 320, at = 995) => {
+    const id = chain.slice()
+    new DataView(id.buffer).setUint32(0, n)
+    return fixed([72, ...chain, ...le(n), ...id, ...le(at)])
+  }
+  let count = 0
+  const start = workStarts(
+    chain,
+    async (n) => {
+      count++
+      return header(n || 320)
+    },
+    () => now,
+  )
+  const policy = orderPolicy(start)
+  assert.deepEqual(policy.adaptive, { max: 4, target: 25 })
+  assert.equal(policy.work, 1)
+  assert.equal(policy.every, 1000)
+  assert.equal(policy.minRemainingMs, 3000)
+  assert.equal(policy.maxBytes, 960)
+  const [a, b] = await Promise.all([start(), start()])
+  assert.equal(a, b)
+  assert.equal(a.block, 320)
+  assert.equal(await start(320), a)
+  assert.equal(await start(321), undefined)
+  assert.equal(count, 1)
+  for (let i = 1; i <= 8; i++) await start(320 + i * 32)
+  assert.equal(count, 5)
+  now += 21000
+  await start()
+  assert.equal(count, 6)
+  const foreign = header()
+  foreign[16] ^= 1
+  const badID = header()
+  badID[39] ^= 1
+  for (const bad of [
+    header(288),
+    header(320, 1),
+    header(320, 1300),
+    foreign,
+    badID,
+    header().slice(1),
+  ]) {
+    const resolve = workStarts(
+      chain,
+      async () => bad,
+      () => now,
+    )
+    assert.equal(await resolve(320), undefined)
+  }
 })
