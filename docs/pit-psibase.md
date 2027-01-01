@@ -33,7 +33,9 @@ The parent account's normal policy signs the transaction. The soft-linked `pit` 
 
 ## Build and deployment
 
-The tested pin is Psibase `63bfd99c43c6d39d95de3b43d87fa74569378be5` with a matching Psinet package set and PSIDK `0.4.0-local.9`. This is a pinned development build. Check the platform and tester handles against the included lock files before use. Extract the dependency folders into a separate directory if using the companion offline bundle. No keys or local node files are part of the bundle.
+This integration branch targets Psinet `claude/sdk-platform` at `f9d01576da13` with PSIDK `0.4.0-local.11` and plugin contract 6. The measurements in this document used the earlier development stack at Psibase `63bfd99c43c6` with PSIDK `0.4.0-local.9`. Use a matching node and broker for the chosen build.
+
+Build from `psibase-pit/`. The repository root still builds `ex`. Each of the eight provider folders is pinned by content ID in `dependencies.lock`. Keep their mount points empty in the checkout. Psinet's `tools/app-deps.py` stages these packages from the listed commits with a populated Git mirror and the selected platform. For a standalone build, install the matching platform first and point `PIT_PROVIDERS` at a directory containing the provider folders named by those IDs.
 
 ```sh
 cd psibase-pit
