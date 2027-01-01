@@ -4,6 +4,10 @@ Buy and sell tokens, at the market's price or your own.
 
 The project includes the matching service, order index and query service. Use a development chain and test assets for order placement and cancellation.
 
+## Pit review build
+
+[Run Pit in Home](docs/pit-psibase.md) with signed WebRTC offers and two atomic Tokens transfers. The [Pit SDK project](psibase-pit/) has its own service, plugin and UI. It uses development accounts and test tokens. The older `pit/` preview has a separate simulator.
+
 ## Work in PsiDE
 
 1. In **Open from GitHub**, choose **gofractally/exchange** on `main` or open this directory. Use the SDK version in [pside.lock](pside.lock).

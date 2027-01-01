@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Pit</title>
+    <link rel="stylesheet" href="/pit.css" />
+    <script type="module" src="/ui/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <section class="toolbar">
+        <div class="pair">
+          <label
+            >Base token<input
+              id="base"
+              type="number"
+              min="1"
+              value="1" /></label
+          ><button id="flip" aria-label="Flip market">⇄</button
+          ><label
+            >Quote token<input
+              id="quote"
+              type="number"
+              min="1"
+              value="2" /></label
+          ><button id="show">View</button>
+        </div>
+        <div class="right">
+          <span class="badge">Review build</span
+          ><button id="account">Connecting…</button>
+        </div>
+      </section>
+      <div id="status" role="status">Connecting to Home…</div>
+      <div class="grid">
+        <section class="book panel">
+          <div class="heading">
+            <h1 id="market">Token #1 / #2</h1>
+            <span class="live" id="count">0 peers</span>
+          </div>
+          <div class="tabs">
+            <button class="selected" id="sells">Offers</button
+            ><button id="buys">Bids</button>
+          </div>
+          <div class="columns">
+            <span>Price</span><span>Quantity</span><span>Maker</span
+            ><span>Expires</span>
+          </div>
+          <div id="rows"></div>
+          <div class="depth">
+            <span>Visible depth</span><b id="volume">0 units</b>
+          </div>
+          <div id="bars"></div>
+          <p class="hint">
+            Signed quotes expire within 15 seconds. Prices are in quote units
+            per base unit. All sizes use the smallest token unit.
+          </p>
+        </section>
+        <section class="trade panel">
+          <div class="heading">
+            <h2>Trade</h2>
+            <button id="manage">Trading account</button>
+          </div>
+          <div class="tabs">
+            <button class="selected" id="buy">Buy</button
+            ><button id="sell">Sell</button>
+          </div>
+          <label id="qtyLabel" for="qty">Quantity</label
+          ><input id="qty" inputmode="numeric" placeholder="0" />
+          <label id="limitLabel" for="limit">Maximum total</label
+          ><input id="limit" inputmode="numeric" placeholder="0" />
+          <div class="depth"><span>Limit price</span><b id="preview">—</b></div>
+          <label for="mode">Execution</label
+          ><select id="mode">
+            <option value="take">Take a matching offer</option>
+            <option value="make">Publish a firm offer</option>
+          </select>
+          <p class="hint" id="terms"></p>
+          <button class="primary" id="start">Enable trading</button
+          ><button id="cancel" hidden>Stop</button>
+          <p id="progress" role="status"></p>
+        </section>
+        <section class="chat panel">
+          <div class="heading">
+            <h2>Floor chat</h2>
+            <select id="room" aria-label="Chat room">
+              <option value="lobby">Lobby</option>
+              <option value="local">This market</option>
+            </select>
+          </div>
+          <div id="lines"></div>
+          <form id="post">
+            <input
+              id="text"
+              maxlength="240"
+              placeholder="Public message"
+              aria-label="Public message"
+            /><button>Send</button>
+          </form>
+          <div class="heading">
+            <h2>WebRTC</h2>
+            <button id="leave">Disconnect</button>
+          </div>
+          <form id="join">
+            <input
+              id="person"
+              placeholder="Trader account"
+              aria-label="Trader account"
+            /><button>Connect</button>
+          </form>
+          <div id="peers"></div>
+          <p class="hint">
+            Choose a name in Chat or enter a trader’s account. Signed offers go
+            directly to connected peers. Chat posts are public.
+          </p>
+          <details class="hint">
+            <summary>No response from a trader?</summary>
+            Both traders must keep Pit open and allow each other in Home. Under
+            your account, choose Privacy → Individual accounts. Enter the other
+            trader’s name, set Messages and calls to Allow and save. Then one
+            trader selects Connect and the other accepts in Pit. Choose the same
+            token IDs to see matching quotes.
+          </details>
+        </section>
+      </div>
+      <dialog id="setup">
+        <div class="heading">
+          <h2>Trading account</h2>
+          <button id="close">Close</button>
+        </div>
+        <p>
+          Use only test tokens. Pit can move funds in this child account under
+          its current code. The developer can upgrade that code.
+        </p>
+        <div class="pair">
+          <label
+            >Child number<input
+              id="slot"
+              type="number"
+              min="1"
+              max="255"
+              value="2" /></label
+          ><button id="check">Check account</button>
+        </div>
+        <p id="state"></p>
+        <details id="create" hidden>
+          <summary>Manual setup for earlier Accounts versions</summary>
+          <p>
+            If the Accounts plugin lacks child creation, sign the following
+            action with your Psibase client, then check the account again.
+          </p>
+          <pre id="action"></pre>
+          <button id="copy">Copy action</button>
+        </details>
+        <div id="funding" hidden>
+          <label id="method"
+            >Offer signing<select id="signer">
+              <option value="device">This browser · P-256</option>
+              <option value="vault">
+                Vault · requires Contacts signing roots
+              </option>
+            </select>
+            <span
+              >Browser signing registers a separate key for this child. Keep the
+              same browser profile. The parent can revoke this key.</span
+            ></label
+          >
+          <label>Deposit token<select id="asset"></select></label>
+          <button id="balance">Read Tokens balance</button>
+          <p id="funds"></p>
+          <label
+            >Deposit amount in whole tokens or decimals<input
+              placeholder="Leave blank to enable only"
+              id="amount"
+              inputmode="decimal"
+          /></label>
+          <button class="primary" id="enable">
+            Enable and request deposit
+          </button>
+        </div>
+        <div id="exit" hidden>
+          <label
+            >Withdrawal in smallest units<input
+              id="withdrawal"
+              inputmode="numeric"
+          /></label>
+          <button id="withdraw">Withdraw to parent</button
+          ><button id="revoke">Revoke all offers</button>
+        </div>
+        <p id="setupStatus" role="status"></p>
+      </dialog>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+account = "pit"
+
+[service]
+source = "rust/pit"
+
+[plugin]
+source = "rust/pit-client"
+
+[pages]
+source = "site"
+entry = "ui/main.ts"
+
+[pages.policy]
+frame-src = "supervisor.{{root}}"
+
+[dependencies]
+"accounts" = "Ask before creating a trading child under the signed-in account."
+"tokens" = "Authorize exact deposits and read spendable token balances."
+"chat" = "Access the user's chosen trading room."
+"contacts" = "Verify the maker’s current Vault signing key."

@@ -1,0 +1,101 @@
+{
+  "format": 1,
+  "interfaces": {
+    "accounts": {
+      "sha256": "2bb887d5d599d54d0aa70899cdd10ed26d75372746fcf57d256edd85b337fe74",
+      "methods": [
+        "decider",
+        "getAccount",
+        "incAuthSeq"
+      ]
+    },
+    "tokens": {
+      "sha256": "fb996642dba075963a93d5dcb163d2ec78a0014e147ed43aa16230f2f0c8ce29",
+      "methods": [
+        "accept",
+        "getBalance",
+        "setState",
+        "transfer"
+      ]
+    },
+    "transact": {
+      "sha256": "e1d13e9398b4e07e24daa4c9e7bddb4180279bbed613dc9eb1a4c8de5cd53309",
+      "methods": [
+        "runAs"
+      ]
+    },
+    "verify-r1": {
+      "sha256": "13f49609fbc0d0aabd978555c1142fc73bbb1f7397defab43d4b2eaeffe36382",
+      "methods": [
+        "verifySys"
+      ]
+    },
+    "contacts": {
+      "sha256": "16f877dcfa87c534fa90accc82ccb2f422f39d5b10843022c835cb58bdaf029b",
+      "methods": [
+        "verifyApp"
+      ]
+    },
+    "chat": {
+      "sha256": "d04006eed65a1206c6e42f9ea2b83fb1b0185e1460a9de1ca8d9d52eb93ed276",
+      "methods": [
+        "postAppRoom"
+      ]
+    }
+  },
+  "libraries": {},
+  "packages": {
+    "libraries/tokens-client-api": {
+      "publisher": "tokens",
+      "handle": "bafybeie2okc5sblolenb2mjbwvcqneukf3y6votfsiruyqiouojfybh3he",
+      "revision": "94c7ac4a1e122ab2df2e09907fc743b983d9b5de",
+      "locations": [
+        "https://github.com/gofractally/tokens/tree/94c7ac4a1e122ab2df2e09907fc743b983d9b5de/libraries/tokens-client-api"
+      ]
+    },
+    "deps/accounts": {
+      "publisher": "accounts",
+      "handle": "bafybeifdlbrcjzqfjicboxamlaflulfdv7wquzvf7wf5emlkgcoeslvjqa"
+    },
+    "deps/tokens": {
+      "publisher": "tokens",
+      "handle": "bafybeifcv76olbrzhk2vht4fj5ot6batlw7oqm6g4yydkaov6aezknc6ya",
+      "revision": "401e79922857133051b60d50185b1a0b97a85da0",
+      "locations": [
+        "https://github.com/gofractally/tokens/tree/401e79922857133051b60d50185b1a0b97a85da0/deps/tokens"
+      ]
+    },
+    "deps/transact": {
+      "publisher": "transact",
+      "handle": "bafybeicevnqxmqbqtgs544qawededyfpv42lcslc3txlyck3yeaplnx7ni"
+    },
+    "deps/verify-r1": {
+      "publisher": "verify-r1",
+      "handle": "bafybeihjpcw2xxaqw6mjimwycslhrcig3kppkwbwyyq7wiaizebudijq3u"
+    },
+    "libraries/tokens-service": {
+      "publisher": "tokens",
+      "handle": "bafybeidatzxbxshnhj7stghrqq7v34z2abj4umeyhbykzjazv3hpi6ndpu",
+      "revision": "401e79922857133051b60d50185b1a0b97a85da0",
+      "locations": [
+        "https://github.com/gofractally/tokens/tree/401e79922857133051b60d50185b1a0b97a85da0/libraries/tokens-service"
+      ]
+    },
+    "deps/contacts": {
+      "publisher": "contacts",
+      "handle": "bafybeihswav6kyoonqzbe2u327xdipkd3lkbsphwwtp3ic642oftf2mfme",
+      "revision": "5d1b153ebad7b0e3c68b81b202c65b3e23f52f1c",
+      "locations": [
+        "https://github.com/gofractally/contacts/tree/5d1b153ebad7b0e3c68b81b202c65b3e23f52f1c/deps/contacts"
+      ]
+    },
+    "deps/chat": {
+      "publisher": "chat",
+      "handle": "bafybeifb27a3oy4b7qirmktj3oa3ztdjfxkddy4prodkaej2pj4wkky4le",
+      "revision": "fa2948649b477512ea240be2fc86cebc4937a394",
+      "locations": [
+        "https://github.com/gofractally/chat/tree/fa2948649b477512ea240be2fc86cebc4937a394/deps/chat"
+      ]
+    }
+  }
+}
