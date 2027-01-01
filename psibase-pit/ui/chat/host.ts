@@ -1,0 +1,425 @@
+// The host owns the authenticated caller, membership source and carrier.
+// Only the object returned by forApp() crosses the local permission boundary.
+import { judge, hash, join, hex, u64, rand } from './codec'
+
+const order = (a, b) =>
+  a.at - b.at || a.tick - b.tick || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+const valid = (n, limit) => Number.isSafeInteger(n) && n > 0 && n <= limit
+function budget(map, key, now, ms, burst) {
+  const next = map.get(key) ?? 0
+  if (next > now + (burst - 1) * ms) return false
+  map.set(key, Math.max(now, next) + ms)
+  return true
+}
+function policyFor(p) {
+  if (
+    !p ||
+    (p.work !== undefined &&
+      p.work !== false &&
+      p.work !== 0 &&
+      (!valid(p.work, 8) || typeof p.start !== 'function')) ||
+    !valid(p.revision, 0xffffffff) ||
+    !valid(p.maxBytes, 960) ||
+    !valid(p.ttl, 86400) ||
+    !valid(p.keep, 2000) ||
+    !valid(p.every, 3600000) ||
+    !valid(p.perSecond, 1000)
+  )
+    throw Error('Unsupported room channel policy')
+  return Object.freeze({ ...p })
+}
+const LIVE = 0,
+  ASK = 1,
+  HISTORY = 2
+const nonzero = (id) => /^[1-9][0-9]{0,19}$/.test(id) && BigInt(id) < 1n << 64n
+export async function createHost({
+  module,
+  identity,
+  chain,
+  actor,
+  member,
+  policy,
+  grant,
+  send,
+  now = Date.now,
+}) {
+  actor = String(actor)
+  if (!nonzero(actor) || typeof chain !== 'string' || !chain)
+    throw Error('Missing channel identity')
+  const core = identity ?? (await judge(module))
+  const streams = new Map(),
+    handles = new Set()
+  let stopped = false
+  function standing(id, ref) {
+    const row = member(id, ref.room)
+    return row &&
+      !row.banned &&
+      valid(row.version, 0xffffffff) &&
+      /^[a-f0-9]{66}$/.test(row.key)
+      ? row
+      : null
+  }
+  function permitted(h) {
+    const row = standing(actor, h.s.ref)
+    const p = policy(h.s.ref)
+    return (
+      !stopped &&
+      handles.has(h) &&
+      row?.key === core.key &&
+      p &&
+      (p.work || 0) === (h.s.p.work || 0) &&
+      (p.incarnation || '') === (h.s.p.incarnation || '') &&
+      p.revision === h.s.p.revision &&
+      grant(h.app, h.s.ref, h.access)
+    )
+  }
+  function notify(s) {
+    s.generation++
+    for (const h of handles) if (h.s === s) h.signal('changed')
+  }
+  function trim(s, time) {
+    let dirty = false
+    for (const [id, e] of s.events)
+      if (
+        e.expires <= time ||
+        standing(e.author, s.ref)?.key !== e.key ||
+        standing(e.author, s.ref)?.version !== e.version
+      ) {
+        s.events.delete(id)
+        dirty = true
+      }
+    for (const map of [
+      s.ingress,
+      s.rates,
+      s.repair,
+      s.asks,
+      s.seen,
+      s.attempts,
+    ])
+      for (const [k, v] of map) if ((v.until ?? v) <= time) map.delete(k)
+    if (dirty) notify(s)
+  }
+  function sweep() {
+    for (const h of handles) if (!permitted(h)) h.close()
+    for (const s of streams.values()) trim(s, now())
+  }
+  function ordered(s) {
+    return [...s.events.values()].sort(order)
+  }
+  function insert(s, time, author, line, history, origin) {
+    const row = standing(author, s.ref)
+    if (
+      !row ||
+      line.length > 2500 ||
+      s.seen.size >= 8192 ||
+      (s.rates.size >= 4096 && !s.rates.has(author))
+    )
+      return
+    const result = core.check(
+      s.scope,
+      author,
+      row,
+      time,
+      s.p,
+      s.rates.get(author) || 0,
+      history,
+      line,
+    )
+    if (
+      !result ||
+      result.bytes.length > s.p.maxBytes ||
+      s.seen.has(result.id) ||
+      result.at > time + 2000
+    )
+      return
+    if (!history) {
+      // A second local ceiling is independent of author timestamps and the
+      // core's burst allowance. Reopening a handle cannot reset this budget.
+      const next = s.rates.get(author) ?? 0
+      if (
+        time < next ||
+        !budget(
+          s.ingress,
+          'channel',
+          time,
+          1000 / s.p.perSecond,
+          Math.min(s.p.perSecond, 8),
+        )
+      )
+        return
+      s.rates.set(author, result.rate)
+    }
+    const e = {
+      ...result,
+      author,
+      key: row.key,
+      version: row.version,
+      line: line.slice(),
+    }
+    s.seen.set(e.id, e.expires)
+    s.events.set(e.id, e)
+    if (s.events.size > s.p.keep) s.events.delete(ordered(s)[0].id)
+    notify(s)
+    if (!history) send(null, join([LIVE], s.scope, u64(author), line), origin)
+    return e.id
+  }
+  function request(s, peer) {
+    if (!standing(peer, s.ref) || s.asks.size >= 128 || s.asks.has(peer)) return
+    const token = rand(12)
+    s.asks.set(peer, { token: hex(token), until: now() + 5000, left: 32 })
+    send(peer, join([ASK], s.scope, token))
+  }
+  function receive(peer, frame) {
+    if (
+      stopped ||
+      !(frame instanceof Uint8Array) ||
+      frame.length < 45 ||
+      frame.length > 2560
+    )
+      return false
+    const s = streams.get(hex(frame.subarray(1, 33)))
+    if (!s) return false
+    const time = now()
+    if (
+      !standing(peer, s.ref) ||
+      ![...handles].some((h) => h.s === s && permitted(h))
+    )
+      return false
+    if (!budget(s.attempts, peer, time, 10, 48)) return false
+    if (frame[0] === ASK) {
+      if (frame.length !== 45 || !budget(s.repair, peer, time, 2000, 1))
+        return false
+      trim(s, time)
+      for (const e of ordered(s).slice(-32)) {
+        send(
+          peer,
+          join([HISTORY], s.scope, frame.subarray(33), u64(e.author), e.line),
+        )
+      }
+      return true
+    }
+    const history = frame[0] === HISTORY
+    if (history) {
+      const a = s.asks.get(peer)
+      if (
+        !a ||
+        time >= a.until ||
+        a.left <= 0 ||
+        frame.length <= 53 ||
+        a.token !== hex(frame.subarray(33, 45))
+      )
+        return false
+      a.left--
+    } else if (frame[0] !== LIVE) return false
+    const off = history ? 45 : 33
+    const author = new DataView(frame.buffer, frame.byteOffset)
+      .getBigUint64(off, true)
+      .toString()
+    if (!nonzero(author)) return false
+    return !!insert(s, time, author, frame.subarray(off + 8), history, peer)
+  }
+  function forApp(app) {
+    return Object.freeze({
+      async open(ref, access = 'read') {
+        const { room, protocolOwner, protocolName, major } = ref
+        if (
+          ![room, protocolOwner, protocolName].every(
+            (x) =>
+              typeof x === 'string' && /^[a-z0-9][a-z0-9.-]{0,31}$/.test(x),
+          ) ||
+          !valid(major, 65535) ||
+          !['read', 'publish'].includes(access)
+        )
+          throw Error('Invalid channel')
+        ref = Object.freeze({ room, protocolOwner, protocolName, major })
+        const p = policyFor(policy(ref))
+        const scope = await hash(
+          JSON.stringify([
+            'chat/channel/v2',
+            p.work || 0,
+            chain,
+            p.incarnation || '',
+            room,
+            protocolOwner,
+            protocolName,
+            major,
+            p.revision,
+          ]),
+        )
+        const code = hex(scope)
+        let s = streams.get(code)
+        if (
+          stopped ||
+          !grant(app, ref, access) ||
+          standing(actor, ref)?.key !== core.key ||
+          policy(ref)?.revision !== p.revision ||
+          (policy(ref)?.work || 0) !== (p.work || 0) ||
+          (policy(ref)?.incarnation || '') !== (p.incarnation || '')
+        )
+          throw Error('Channel access refused')
+        if (!s) {
+          for (const [key, old] of streams) {
+            trim(old, now())
+            if (
+              !old.events.size &&
+              !old.seen.size &&
+              !old.rates.size &&
+              ![...handles].some((h) => h.s === old)
+            )
+              streams.delete(key)
+          }
+          if (streams.size >= 32) throw Error('Channel limit')
+          s = {
+            code,
+            scope,
+            p,
+            ref,
+            generation: 0n,
+            events: new Map(),
+            seen: new Map(),
+            rates: new Map(),
+            ingress: new Map(),
+            attempts: new Map(),
+            repair: new Map(),
+            asks: new Map(),
+          }
+          streams.set(code, s)
+        }
+        const listeners = new Set()
+        const h = {
+          app,
+          s,
+          access,
+          signal(reason) {
+            for (const f of listeners)
+              queueMicrotask(() => {
+                if (reason === 'closed' || listeners.has(f)) f(reason)
+              })
+          },
+          close() {
+            if (!handles.delete(h)) return
+            h.signal('closed')
+            listeners.clear()
+            if (![...handles].some((x) => x.s === s)) {
+              s.asks.clear()
+            }
+          },
+        }
+        handles.add(h)
+        function check() {
+          if (!permitted(h)) {
+            h.close()
+            throw Error('Closed channel')
+          }
+        }
+        return Object.freeze({
+          subscribe(f) {
+            check()
+            listeners.add(f)
+            return () => listeners.delete(f)
+          },
+          async snapshot() {
+            check()
+            trim(s, now())
+            return {
+              generation: s.generation,
+              mayPublish: access === 'publish',
+              work: p.work ? 'required' : 'disabled',
+              policy: {
+                revision: BigInt(p.revision),
+                maxBytes: p.maxBytes,
+                effort: p.work || 0,
+                retentionMs: p.ttl * 1000,
+                maxRetainedEvents: p.keep,
+                channelEventsPerSecond: p.perSecond,
+                memberEventsPerSecond: 1000 / p.every,
+              },
+              events: ordered(s).map(
+                ({ id, author, at, tick, expires, bytes }) => ({
+                  id,
+                  author,
+                  logicalClock: BigInt(at) * 65536n + BigInt(tick),
+                  expiresAtMs: expires,
+                  bytes: bytes.slice(),
+                }),
+              ),
+            }
+          },
+          async prepareWork(on) {
+            check()
+            if (on && !p.work) throw Error('Work is disabled')
+            if (on && !p.start()) throw Error('No work anchor')
+          },
+          async publish(body, ttlMs = p.ttl * 1000) {
+            check()
+            if (
+              access !== 'publish' ||
+              !(body instanceof Uint8Array) ||
+              body.length === 0 ||
+              body.length > p.maxBytes ||
+              !valid(ttlMs, p.ttl * 1000) ||
+              ttlMs % 1000
+            )
+              throw Error('Publish refused')
+            const time = now()
+            trim(s, time)
+            if ((s.rates.get(actor) || 0) > time)
+              throw Error('Channel rate limit')
+            const entries = ordered(s),
+              last = entries.at(-1)
+            const at = Math.max(time, last?.at || 0),
+              tick = at === last?.at ? last.tick + 1 : 0
+            const named = new Set(entries.flatMap((e) => e.parents))
+            const parents = entries
+              .filter((e) => !named.has(e.id))
+              .slice(-2)
+              .map((e) => e.id)
+              .sort()
+            const line = await core.sign(
+              scope,
+              actor,
+              standing(actor, ref).version,
+              at,
+              tick,
+              ttlMs / 1000,
+              parents,
+              body,
+              p,
+              check,
+            )
+            check()
+            const id = line && insert(s, now(), actor, line, false, null)
+            if (!id) throw Error('Channel rejected publication')
+            return id
+          },
+          close: h.close,
+        })
+      },
+    })
+  }
+  return Object.freeze({
+    key: core.key,
+    forApp,
+    receive,
+    sweep,
+    routes(peer) {
+      // Called once per recipient on every send. Check permission and membership
+      // here without rescanning the entire message history for every peer.
+      const codes = new Set()
+      for (const h of handles)
+        if (permitted(h) && standing(peer, h.s.ref)) codes.add(h.s.code)
+      return [...codes]
+    },
+    sync(peer, scope) {
+      sweep()
+      for (const s of streams.values())
+        if ((!scope || s.code === scope) && [...handles].some((h) => h.s === s))
+          request(s, peer)
+    },
+    close() {
+      stopped = true
+      for (const h of handles) h.close()
+      streams.clear()
+    },
+  })
+}

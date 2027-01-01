@@ -86,10 +86,10 @@
             <h2>Floor chat</h2>
             <select id="room" aria-label="Chat room">
               <option value="lobby">Lobby</option>
-              <option value="local">This market</option>
+              <option value="local" selected>This market</option>
             </select>
           </div>
-          <div id="lines"></div>
+          <div id="lines">Opening Chat…</div>
           <form id="post">
             <input
               id="text"
@@ -99,29 +99,15 @@
             /><button>Send</button>
           </form>
           <div class="heading">
-            <h2>WebRTC</h2>
-            <button id="leave">Disconnect</button>
+            <h2>Public room</h2>
+            <button id="leave">Leave room</button>
           </div>
-          <form id="join">
-            <input
-              id="person"
-              placeholder="Trader account"
-              aria-label="Trader account"
-            /><button>Connect</button>
-          </form>
-          <div id="peers"></div>
+          <div id="floor" role="status">Joining the market…</div>
           <p class="hint">
-            Choose a name in Chat or enter a trader’s account. Signed offers go
-            directly to connected peers. Chat posts are public.
+            Pit discovers traders in this market’s Chat room automatically.
+            Signed offers travel over WebRTC and stay separate from public chat
+            posts. Peers may see your network address.
           </p>
-          <details class="hint">
-            <summary>No response from a trader?</summary>
-            Both traders must keep Pit open and allow each other in Home. Under
-            your account, choose Privacy → Individual accounts. Enter the other
-            trader’s name, set Messages and calls to Allow and save. Then one
-            trader selects Connect and the other accepts in Pit. Choose the same
-            token IDs to see matching quotes.
-          </details>
         </section>
       </div>
       <dialog id="setup">

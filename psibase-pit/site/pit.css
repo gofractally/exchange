@@ -297,13 +297,18 @@ button.primary,
 #lines {
   height: 233px;
 }
+#floor {
+  margin: 14px 0 6px;
+  color: var(--hint);
+  font-size: 14px;
+  line-height: 1.5;
+}
 #lines p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin: 4px 0 8px;
 }
-#lines button,
-#peers button {
+#lines b {
   font-size: 13px;
   min-height: 25px;
   padding: 2px 5px;

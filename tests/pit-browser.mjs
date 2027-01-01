@@ -1,6 +1,6 @@
 // Accept two disposable Playwright Pages from the local Psinet fixture.
-// Each must have enabled a child and explicitly permitted the other account
-// in Home. The test spends 100 and 175 atoms respectively on the test chain.
+// Use fresh accounts with trading enabled and Home's default privacy settings.
+// The test spends 100 and 175 atoms respectively on the test chain.
 import assert from 'node:assert/strict'
 
 const origin = 'https://home.pitnet.localhost:9173'
@@ -32,13 +32,12 @@ export async function checkTrade(seller, buyer) {
   const within = { timeout: 15000 }
   const a = s.field,
     z = b.field
-  await a('person').fill(b.account)
-  await a('join').getByRole('button').click()
-  await z('peers')
-    .getByRole('button', { name: 'Connect with ' + s.account, exact: true })
-    .click(within)
-  for (const f of [a, z])
-    await f('count').filter({ hasText: '1 peer' }).waitFor(within)
+  for (const f of [a, z]) {
+    assert.equal(await f('person').count(), 0)
+    await f('floor')
+      .filter({ hasText: /WebRTC link/ })
+      .waitFor({ timeout: 35000 })
+  }
 
   try {
     await a('sell').click()
@@ -56,6 +55,8 @@ export async function checkTrade(seller, buyer) {
       /Waiting for a matching price/,
     )
     await z('cancel').click()
+    // Stop leaves the first signed price in the room until it expires.
+    await buyer.waitForTimeout(1200)
     await z('limit').fill('175')
     await z('start').click()
     await a('progress')

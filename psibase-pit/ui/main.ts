@@ -1,6 +1,9 @@
+import loadJudge from './chat/module'
 import { signedCalls } from './device'
 import { clientPlugin, dock, onlyInHome } from '@psibase/common-lib'
-import { floor, bytes, randomID } from './peer'
+import { bytes, randomID } from './peer'
+import { publicRoom } from './chat/public'
+import { hex } from './chat/codec'
 const el = (id: string) => document.getElementById(id)! as HTMLInputElement
 const txt = (id: string, message: string) => (el(id).textContent = message)
 const error = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -100,7 +103,7 @@ async function boot() {
     document
       .querySelectorAll('main button,main input,main select')
       .forEach((e) => e.setAttribute('disabled', ''))
-    txt('rows', 'Signed quotes appear here after you connect.')
+    txt('rows', 'Sign in to discover public quotes.')
     txt('lines', 'Sign in to open Chat.')
     txt('start', 'Sign in through Home')
     status('Sign in through Home, then open Pit to join the floor.')
@@ -110,6 +113,7 @@ async function boot() {
   const raw = (method: string, args = {}) =>
     plugin.call(method, args) as Promise<any>
   const user = await raw('who')
+  const selection = 'pit.market.' + user
   if (user !== session.account) throw Error('Session changed. Reopen Pit.')
   let gone = false,
     base = 1,
@@ -134,11 +138,17 @@ async function boot() {
   const child = () => user + '+' + slot
   const report = (e: unknown) => status(error(e))
   const notice = (s: string) => txt('progress', s)
-  const peers = floor(call, receive, renderPeers, report)
+  let channel: ReturnType<typeof publicRoom> | undefined
+  let activeRoom = '',
+    count = 0,
+    paused = false,
+    generation = 0
+  let judge: Promise<WebAssembly.Module> | undefined
   function shutdown() {
     gone = true
     plan = undefined
-    peers.close()
+    generation++
+    channel?.close()
     book.clear()
   }
   plugin.onSession(() => {
@@ -147,58 +157,108 @@ async function boot() {
     location.reload()
   })
   window.addEventListener('pagehide', shutdown)
-  function renderPeers() {
-    const names = peers.open()
-    if (names.length) status('Connected by WebRTC to ' + names.join(', ') + '.')
-    else if (
-      !peers.links.size &&
-      /^(Connected by WebRTC|Introduction sent|Connecting to )/.test(
-        el('status').textContent || '',
-      )
-    )
-      status(
-        'No active connection. Check Home → Privacy on both devices and try again.',
-      )
-    txt('count', names.length + ' peer' + (names.length === 1 ? '' : 's'))
-    el('peers').replaceChildren()
-    for (const n of peers.links.keys())
-      el('peers').append(
-        button((names.includes(n) ? '● ' : '◌ ') + n + ' ×', () =>
-          peers.drop(n),
-        ),
-      )
-    for (const n of peers.requests.keys())
-      el('peers').append(button('Connect with ' + n, () => connect(n)))
-    for (const [k, v] of book) if (!names.includes(v.author)) book.delete(k)
+  function marketRoom() {
+    return 'm-' + Math.min(base, quote) + '-' + Math.max(base, quote)
   }
-  async function connect(name: string) {
-    try {
-      if (!/^[a-z][a-z0-9-]{0,23}$/.test(name) || name === user)
-        throw Error('Choose another primary account')
-      status('Connecting to ' + name + ' through Home…')
-      await peers.connect(name)
-      status(
-        peers.open().includes(name)
-          ? 'Connected by WebRTC to ' + name + '.'
-          : 'Introduction sent. The other trader has 40 seconds to accept in Pit.',
-      )
-    } catch (e) {
-      report(e)
-    }
+  function room() {
+    return el('room').value === 'local' ? marketRoom() : 'lobby'
   }
-  el('join').onsubmit = (e) => {
-    e.preventDefault()
-    connect(el('person').value.trim())
+  function joinMarket() {
+    const name = marketRoom()
+    if (!current || activeRoom === name || gone || paused) return
+    const run = ++generation
+    channel?.close()
+    activeRoom = name
+    count = 0
+    txt('count', 'Joining…')
+    txt('floor', 'Looking for traders in ' + name + '…')
+    judge ??= loadJudge()
+    channel = publicRoom({
+      module: judge,
+      chain: hex(current.chain),
+      ref: {
+        room: name,
+        protocolOwner: 'pit',
+        protocolName: 'orders',
+        major: 1,
+      },
+      policy: {
+        revision: 1,
+        ttl: 15,
+        keep: 512,
+        maxBytes: 320,
+        every: 1000,
+        perSecond: 100,
+      },
+      poll: async (poll: any) => call('join_room', { poll }),
+      ice: async () => {
+        try {
+          const servers = await dock.peer.iceServers()
+          return [
+            ...servers.turn,
+            ...servers.stun.map((urls: string) => ({ urls })),
+          ]
+        } catch {
+          return []
+        }
+      },
+      update(info: { peers: number; size: number; joined: boolean }) {
+        if (gone || generation !== run) return
+        count = info.peers
+        txt(
+          'count',
+          info.joined ? count + (count === 1 ? ' peer' : ' peers') : 'Joining…',
+        )
+        txt(
+          'floor',
+          !info.joined
+            ? 'Rejoining the public room…'
+            : info.size === 1
+              ? 'You’re first in this room. New traders will find your offers automatically.'
+              : count === 0
+                ? 'Found other traders. Connecting over WebRTC…'
+                : 'Live · ' +
+                  info.size +
+                  ' participants · ' +
+                  count +
+                  ' WebRTC link' +
+                  (count === 1 ? '' : 's'),
+        )
+      },
+      report(e: unknown) {
+        if (gone || generation !== run) return
+        txt('count', 'Offline')
+        txt('floor', 'Room unavailable. ' + error(e))
+      },
+      async receive(data: Uint8Array) {
+        if (gone || generation !== run) return
+        const { author, packet } = await call('read_offer', { data })
+        if (
+          author !== user &&
+          run === generation &&
+          /^[a-z][a-z0-9-]{0,23}$/.test(author)
+        )
+          await receive(author, bytes(packet), run)
+      },
+    })
   }
   click('leave', () => {
-    stop()
-    for (const n of peers.links.keys()) peers.drop(n)
+    if (submitting) return
+    paused = !paused
+    txt('leave', paused ? 'Join room' : 'Leave room')
+    if (paused) {
+      if (plan) stop()
+      generation++
+      activeRoom = ''
+      channel?.close()
+      channel = undefined
+      count = 0
+      book.clear()
+      txt('count', 'Offline')
+      txt('floor', 'You left the public order channel.')
+      renderBook()
+    } else joinMarket()
   })
-  function room() {
-    return el('room').value === 'local'
-      ? 'm-' + Math.min(base, quote) + '-' + Math.max(base, quote)
-      : 'lobby'
-  }
   let reading = false,
     lastPage = ''
   async function chat() {
@@ -218,12 +278,7 @@ async function boot() {
       for (const l of lines) {
         const p = document.createElement('p')
         p.append(
-          button(l.author, () => {
-            if (l.author !== user) {
-              el('person').value = l.author
-              el('person').focus()
-            }
-          }),
+          Object.assign(document.createElement('b'), { textContent: l.author }),
           document.createTextNode(' ' + l.text),
         )
         box.append(p)
@@ -319,9 +374,13 @@ async function boot() {
     if (!list.length) {
       const p = document.createElement('p')
       p.className = 'empty'
-      p.textContent = peers.open().length
-        ? 'Waiting for live quotes'
-        : 'Connect with a trader to see live quotes'
+      p.textContent = paused
+        ? 'Outside the public room'
+        : count
+          ? 'Waiting for live quotes'
+          : channel?.ready()
+            ? 'Waiting for traders to join'
+            : 'Looking for the public room…'
       box.append(p)
     }
     const sum = list.reduce((n, v) => n + v.quantity, 0n)
@@ -354,12 +413,12 @@ async function boot() {
     }
     txt('volume', sum + ' units')
   }
-  async function receive(author: string, packet: Uint8Array) {
+  async function receive(author: string, packet: Uint8Array, run: number) {
     const o: Offer = await call('inspect', { author, packet })
     const bid = o.sell === quote && o.buy === base
     if (
       gone ||
-      !peers.open().includes(author) ||
+      run !== generation ||
       (!bid && (o.sell !== base || o.buy !== quote)) ||
       o.until <= clock() ||
       o.issued > clock() + 1 ||
@@ -415,8 +474,8 @@ async function boot() {
           )
           return
         }
-        if (!peers.open().length) {
-          stop()
+        if (!channel?.ready()) {
+          notice('Waiting for the public room…')
           return
         }
         if (d.now + 6 >= p.until && d.now + 4 < p.end) {
@@ -443,13 +502,18 @@ async function boot() {
           )
           if (plan !== p || gone) return
           if (clock() >= until) throw Error('Signing took too long. Try again.')
-          const n = peers.send(packet)
+          const data = bytes(await call('public_offer', { packet }))
+          if (plan !== p || gone || !channel?.ready()) return
+          const n = await channel.publish(
+            data,
+            Math.max(1, until - clock()) * 1000,
+          )
+          if (plan !== p || gone) return
           p.until = until
           notice(
-            'Quote sent to ' +
-              n +
-              (n === 1 ? ' peer.' : ' peers.') +
-              ' Refreshing until filled or stopped.',
+            n
+              ? 'Live in the public room. Refreshing until filled or stopped.'
+              : 'Offer ready. New traders will receive it when they join.',
           )
         }
       } else {
@@ -515,8 +579,7 @@ async function boot() {
       await manage()
       return
     }
-    if (!peers.open().length)
-      throw Error('Connect with at least one trader first.')
+    if (paused) throw Error('Join the public room to trade.')
     if (plan || working || gone || submitting) return
     if (
       Number(el('base').value) !== base ||
@@ -569,9 +632,18 @@ async function boot() {
     const a = Number(units('base', 4294967295n)),
       b = Number(units('quote', 4294967295n))
     if (a === b) throw Error('Choose two different token IDs.')
+    if (a === quote && b === base) {
+      for (const v of book.values()) {
+        v.bid = !v.bid
+        ;[v.quantity, v.total] = [v.total, v.quantity]
+      }
+    } else if (a !== base || b !== quote) book.clear()
     base = a
     quote = b
-    book.clear()
+    sessionStorage.setItem(selection, base + '/' + quote)
+    joinMarket()
+    lastPage = ''
+    txt('lines', 'Opening Chat…')
     el('qty').value = ''
     el('limit').value = ''
     el('asset').replaceChildren(
@@ -597,7 +669,7 @@ async function boot() {
     localStorage.setItem('pit.child.' + user, s)
     sync(d)
     const descriptions = [
-      'Select Enable trading to create a child account.',
+      'You can browse quotes now. Enable trading to place an order.',
       'This account has another policy. Choose an unused child number.',
       'Choose an offer signing method.',
       'Active · Vault signing',
@@ -631,7 +703,7 @@ async function boot() {
     show('revoke', d.mode >= 3)
     status(
       d.mode >= 3
-        ? 'Signed in as ' + user + '. Connect with a peer to trade.'
+        ? 'Signed in as ' + user + '. Your trading account is active.'
         : 'Signed in as ' + user + '. ' + descriptions[d.mode],
     )
     update()
@@ -702,9 +774,18 @@ async function boot() {
       }
     })
   el('slot').value = slot
+  const last = sessionStorage.getItem(selection)?.split('/')
+  if (
+    last?.length === 2 &&
+    last[0] !== last[1] &&
+    last.every((x) => /^[1-9][0-9]{0,9}$/.test(x) && Number(x) <= 4294967295)
+  ) {
+    el('base').value = last[0]
+    el('quote').value = last[1]
+  }
   market()
   await refresh()
-  renderPeers()
+  joinMarket()
   setInterval(() => {
     if (!gone) {
       renderBook()
@@ -712,7 +793,7 @@ async function boot() {
     }
   }, 1000)
   setInterval(() => {
-    if (!document.hidden) chat()
+    if (!gone && !document.hidden) chat()
   }, 6500)
 }
 if (!onlyInHome())

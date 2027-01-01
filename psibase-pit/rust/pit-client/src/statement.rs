@@ -89,9 +89,7 @@ pub async fn verify_at(
         digest(version, payload),
         proof[4..].to_vec(),
     ));
-    let reply = Remote::new("contacts")
-        .call_raw("verify_app", args)
-        .await?;
+    let reply = Remote::new("contacts").call_raw("verify_app", args).await?;
     if host::chain() != chain {
         return Err(Error::new("Verification network changed"));
     }

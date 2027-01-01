@@ -1,5 +1,11 @@
 import { bytes } from './peer'
-type Seat = { child: string; auth: string; mode: number; chain: Uint8Array }
+type Seat = {
+  child: string
+  auth: string
+  mode: number
+  chain: Uint8Array
+  used: boolean
+}
 type Call = (m: string, args?: any) => Promise<any>
 const alg = { name: 'ECDSA', hash: 'SHA-256' }
 const ec = { name: 'ECDSA', namedCurve: 'P-256' }
@@ -12,11 +18,6 @@ function join(...parts: Uint8Array[]) {
     at += p.length
   }
   return v
-}
-function number(n: string) {
-  const b = new Uint8Array(8)
-  new DataView(b.buffer).setBigUint64(0, BigInt(n), true)
-  return b
 }
 const tag = (s: string) => new TextEncoder().encode(s + '\0')
 function store() {
@@ -101,27 +102,17 @@ async function verify(author: string, proof: Uint8Array, body: Uint8Array) {
   if (!(await crypto.subtle.verify(alg, pub, proof, body)))
     throw Error('Device signature did not verify')
 }
-const signalData = (s: Seat, payload: Uint8Array) =>
-  join(
-    tag('psibase/pit/rtc/v1'),
-    s.chain,
-    number(s.child),
-    number(s.auth),
-    payload,
-  )
 export function signedCalls(
   raw: Call,
   seat: () => Seat | undefined,
   user: string,
-  read: (n: string) => Promise<Seat>,
+  read: (n: string, family?: string, end?: number) => Promise<Seat>,
 ): Call {
   const issue = async (offer: any) =>
     join(
       tag('psibase/pit/offer/v1'),
       bytes(await raw('offer_payload', { offer })),
     )
-  const msg = async (signal: any) =>
-    bytes(await raw('signal_payload', { signal }))
   async function inspect(args: any) {
     const { offer, proof } = await raw('inspect', {
       author: args.author,
@@ -129,7 +120,8 @@ export function signedCalls(
     })
     const receipt = bytes(proof)
     const name = args.author + '+' + (BigInt(offer.maker) & 255n)
-    const remote = await read(name)
+    const remote = await read(name, String(offer.family), offer.end)
+    if (remote.used) throw Error('Offer already filled')
     if (
       String(offer.auth) !== remote.auth ||
       String(offer.maker) !== remote.child
@@ -156,33 +148,14 @@ export function signedCalls(
         : empty
       return raw(m, { ...rest, key })
     }
-    if (m === 'quote' || m === 'signal') {
+    if (m === 'quote') {
       if (!s || ![3, 4].includes(s.mode))
-        throw Error('Enable trading before connecting to peers.')
-      let proof = empty
-      if (s.mode === 4) {
-        const sk = await local(s, user)
-        proof =
-          m === 'quote'
-            ? await sign(sk, await issue(args.offer))
-            : join(
-                Uint8Array.of(Number(BigInt(s.child) & 255n)),
-                await sign(sk, signalData(s, await msg(args.signal))),
-              )
-      }
+        throw Error('Enable trading to publish offers.')
+      const proof =
+        s.mode === 4
+          ? await sign(await local(s, user), await issue(args.offer))
+          : empty
       return raw(m, { ...args, proof })
-    }
-    if (m === 'introduce') {
-      const { signal, proof } = await raw(m, args)
-      const sig = bytes(proof)
-      if (sig.length === 65) {
-        const name = args.author + '+' + sig[0],
-          remote = await read(name)
-        if (!sig[0] || remote.mode !== 4)
-          throw Error('Unknown peer signing key')
-        await verify(name, sig.slice(1), signalData(remote, await msg(signal)))
-      } else if (sig.length !== 68) throw Error('Invalid introduction')
-      return signal
     }
     if (m === 'inspect') return inspect(args)
     if (m === 'fill') await inspect(args)

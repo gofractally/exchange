@@ -6,7 +6,7 @@ The project includes the matching service, order index and query service. Use a 
 
 ## Pit review build
 
-[Run Pit in Home](docs/pit-psibase.md) with signed WebRTC offers and two atomic Tokens transfers. The [Pit SDK project](psibase-pit/) has its own service, plugin and UI. It uses development accounts and test tokens. The older `pit/` preview has a separate simulator.
+[Run Pit in Home](docs/pit-psibase.md) with automatic discovery in public Chat rooms, signed WebRTC offers and two atomic Tokens transfers. Install the [ChatRoomLink local package](https://github.com/gofractally/chat/blob/3e4565246c039fe2787cd61efd63acab9faa3b66/side-channels/PUBLIC.md) on the node for discovery. The [Pit SDK project](psibase-pit/) has its own service, plugin and UI. It uses development accounts and test tokens. The older `pit/` preview has a separate simulator.
 
 ## Work in PsiDE
 
