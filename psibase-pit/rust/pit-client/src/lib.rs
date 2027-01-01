@@ -1,6 +1,6 @@
 mod discovery;
 
-use discovery::{Join, Roster, Signal};
+use discovery::{Join, PeerUpdate, Signal};
 #[derive(Clone, Debug, PsszPack, PsszUnpack, ToPsszSchema, JsonText)]
 pub struct PublicOffer {
     pub author: String,
@@ -47,7 +47,7 @@ interface! {pub trait Api = "pit" {
  fn who()->String;
  fn room_open(join:Join)->Vec<u8>;
  fn room_signal(signal:Signal)->Vec<u8>;
- fn room_event(data:Vec<u8>)->Roster;
+ fn room_event(data:Vec<u8>)->PeerUpdate;
  fn public_offer(packet:Vec<u8>)->Vec<u8>;
  fn read_offer(data:Vec<u8>)->PublicOffer;
 
@@ -146,9 +146,9 @@ impl ApiHandler for Pit {
         own()?;
         Ok(to_pssz(&signal))
     }
-    async fn room_event(&self, data: Vec<u8>) -> Result<Roster> {
+    async fn room_event(&self, data: Vec<u8>) -> Result<PeerUpdate> {
         own()?;
-        if data.len() > 65536 {
+        if data.len() > 8192 {
             return Err(Error::new("Room event too large"));
         }
         psio::from_pssz(&data).map_err(|_| Error::new("Invalid room event"))

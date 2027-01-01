@@ -1,6 +1,6 @@
 // The host owns the authenticated caller, membership source and carrier.
 // Only the object returned by forApp() crosses the local permission boundary.
-import { judge, hash, join, hex, u64, rand } from './codec'
+import { judge, hash, join, hex, bytes, u64, rand, publicId } from './codec'
 
 const order = (a, b) =>
   a.at - b.at || a.tick - b.tick || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
@@ -30,11 +30,14 @@ function policyFor(p) {
 }
 const LIVE = 0,
   ASK = 1,
-  HISTORY = 2
+  HISTORY = 2,
+  INVENTORY = 3,
+  WANT = 4
 const nonzero = (id) => /^[1-9][0-9]{0,19}$/.test(id) && BigInt(id) < 1n << 64n
 export async function createHost({
   module,
   identity,
+  openGossip = false,
   chain,
   actor,
   member,
@@ -47,6 +50,8 @@ export async function createHost({
   if (!nonzero(actor) || typeof chain !== 'string' || !chain)
     throw Error('Missing channel identity')
   const core = identity ?? (await judge(module))
+  if (openGossip && actor !== (await publicId(bytes(core.key))))
+    throw Error('Session key does not match actor')
   const streams = new Map(),
     handles = new Set()
   let stopped = false
@@ -82,8 +87,9 @@ export async function createHost({
     for (const [id, e] of s.events)
       if (
         e.expires <= time ||
-        standing(e.author, s.ref)?.key !== e.key ||
-        standing(e.author, s.ref)?.version !== e.version
+        (!openGossip &&
+          (standing(e.author, s.ref)?.key !== e.key ||
+            standing(e.author, s.ref)?.version !== e.version))
       ) {
         s.events.delete(id)
         dirty = true
@@ -106,8 +112,8 @@ export async function createHost({
   function ordered(s) {
     return [...s.events.values()].sort(order)
   }
-  function insert(s, time, author, line, history, origin) {
-    const row = standing(author, s.ref)
+  function insert(s, time, author, line, history, origin, proof, wanted) {
+    const row = proof || standing(author, s.ref)
     if (
       !row ||
       line.length > 2500 ||
@@ -127,6 +133,7 @@ export async function createHost({
     )
     if (
       !result ||
+      (wanted && !wanted.has(result.id)) ||
       result.bytes.length > s.p.maxBytes ||
       s.seen.has(result.id) ||
       result.at > time + 2000
@@ -160,10 +167,73 @@ export async function createHost({
     s.events.set(e.id, e)
     if (s.events.size > s.p.keep) s.events.delete(ordered(s)[0].id)
     notify(s)
-    if (!history) send(null, join([LIVE], s.scope, u64(author), line), origin)
+    if (!history)
+      send(
+        null,
+        join([LIVE], s.scope, openGossip ? bytes(row.key) : u64(author), line),
+        origin,
+      )
+    if (openGossip && !s.gossipTimer) {
+      // Announce once per batch, even for repaired lines. A healed edge
+      // carries missed ids into the formerly disconnected component.
+      s.gossipTimer = setTimeout(() => {
+        s.gossipTimer = undefined
+        if (!stopped && [...handles].some((h) => h.s === s && permitted(h)))
+          inventory(s, null)
+      }, 1200)
+    }
     return e.id
   }
+  function inventory(s, peer) {
+    trim(s, now())
+    const ids = ordered(s)
+      .slice(-32)
+      .map((e) => bytes(e.id))
+    if (ids.length) send(peer, join([INVENTORY], s.scope, ...ids))
+  }
+  function exchange(s, peer, frame, time) {
+    const offer = frame[0] === INVENTORY
+    const offset = offer ? 33 : 45
+    const n = (frame.length - offset) / 16
+    if (!Number.isInteger(n) || n < 1 || n > 32) return false
+    const ids = new Set()
+    for (let i = offset; i < frame.length; i += 16)
+      ids.add(hex(frame.subarray(i, i + 16)))
+    if (offer) {
+      const a = s.asks.get(peer)
+      if (a && a.until > time && a.left > 0) return false
+      for (const id of ids) if (s.seen.has(id)) ids.delete(id)
+      if (!ids.size || s.asks.size >= 128) return false
+      const token = rand(12)
+      s.asks.set(peer, {
+        token: hex(token),
+        until: time + 3000,
+        left: ids.size,
+        ids,
+      })
+      send(peer, join([WANT], s.scope, token, ...Array.from(ids, bytes)))
+      return true
+    }
+    if (!budget(s.repair, peer, time, 1000, 1)) return false
+    trim(s, time)
+    for (const id of ids) {
+      const e = s.events.get(id)
+      if (e)
+        send(
+          peer,
+          join(
+            [HISTORY],
+            s.scope,
+            frame.subarray(33, 45),
+            bytes(e.key),
+            e.line,
+          ),
+        )
+    }
+    return true
+  }
   function request(s, peer) {
+    if (openGossip) return inventory(s, peer)
     if (!standing(peer, s.ref) || s.asks.size >= 128 || s.asks.has(peer)) return
     const token = rand(12)
     s.asks.set(peer, { token: hex(token), until: now() + 5000, left: 32 })
@@ -186,7 +256,10 @@ export async function createHost({
     )
       return false
     if (!budget(s.attempts, peer, time, 10, 48)) return false
+    if (openGossip && [INVENTORY, WANT].includes(frame[0]))
+      return exchange(s, peer, frame, time)
     if (frame[0] === ASK) {
+      if (openGossip) return false
       if (frame.length !== 45 || !budget(s.repair, peer, time, 2000, 1))
         return false
       trim(s, time)
@@ -212,6 +285,26 @@ export async function createHost({
       a.left--
     } else if (frame[0] !== LIVE) return false
     const off = history ? 45 : 33
+    if (openGossip) {
+      if (frame.length <= off + 33 || ![2, 3].includes(frame[off])) return false
+      const key = frame.slice(off, off + 33),
+        line = frame.slice(off + 33)
+      const wanted = history ? s.asks.get(peer).ids : undefined
+      // Check the key binding and signed line independently of the relay.
+      return publicId(key)
+        .then((author) => {
+          if (
+            stopped ||
+            !nonzero(author) ||
+            !standing(peer, s.ref) ||
+            ![...handles].some((h) => h.s === s && permitted(h))
+          )
+            return false
+          const row = { key: hex(key), version: 1 }
+          return !!insert(s, now(), author, line, history, peer, row, wanted)
+        })
+        .catch(() => false)
+    }
     const author = new DataView(frame.buffer, frame.byteOffset)
       .getBigUint64(off, true)
       .toString()
@@ -235,7 +328,7 @@ export async function createHost({
         const p = policyFor(policy(ref))
         const scope = await hash(
           JSON.stringify([
-            'chat/channel/v2',
+            openGossip ? 'chat/channel/open/v3' : 'chat/channel/v2',
             p.work || 0,
             chain,
             p.incarnation || '',
@@ -419,6 +512,7 @@ export async function createHost({
     close() {
       stopped = true
       for (const h of handles) h.close()
+      for (const s of streams.values()) clearTimeout(s.gossipTimer)
       streams.clear()
     },
   })

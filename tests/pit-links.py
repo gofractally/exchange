@@ -1,6 +1,6 @@
 """One-time setup on three disconnected disposable development nodes.
 
-The script exits before Pit runs. All service traffic uses the P2P links.
+The script exits before Pit runs. All three nodes host local clients and use P2P for inter-node traffic.
 Usage: python3 tests/pit-links.py EAST_SOCKET HUB_SOCKET WEST_SOCKET
 """
 import json
@@ -32,8 +32,7 @@ for i in range(3):
         sys.exit("Use three disconnected, disposable nodes with XIntro, XPeers, XTimer and ChatRoomLink installed")
 for i in range(3):
     op(i, "channels", "PUT", services=["roomlink"])
-    if i != 1:
-        op(i, "streams", "PUT", service="x-intro", services=["roomlink"])
+    op(i, "streams", "PUT", service="x-intro", services=["roomlink"])
 for i in (1, 0):
     op(i, "connect", "POST", url=paths[i+1])
 for _ in range(50):

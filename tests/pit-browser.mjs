@@ -104,3 +104,29 @@ export async function checkTrade(seller, buyer) {
     }
   }
 }
+
+// Run while Chat's 498 Chrome observers are connected to the same test market.
+// Record only the first handoff of each live line to the buyer's WebRTC links.
+// The carrier shares one Uint8Array across a publication's outgoing edges.
+export async function checkGossipTrade(seller, buyer) {
+  await buyer.addInitScript(() => {
+    if (!location.hostname.startsWith('pit.')) return
+    const original = RTCDataChannel.prototype.send
+    const seen = new WeakSet()
+    window.testPublicationTimes = []
+    RTCDataChannel.prototype.send = function (data) {
+      const stamp = performance.timeOrigin + performance.now()
+      const result = original.call(this, data)
+      if (data instanceof Uint8Array && data[0] === 0 && !seen.has(data)) {
+        seen.add(data)
+        window.testPublicationTimes.push(stamp)
+      }
+      return result
+    }
+  })
+  const transaction = await checkFederatedTrade(seller, buyer)
+  const frame = buyer.frames().find((f) => f.url().startsWith('https://pit.'))
+  const sent = await frame.evaluate(() => window.testPublicationTimes)
+  assert.ok(sent.length >= 2)
+  return { transaction, sent }
+}

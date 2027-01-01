@@ -1,0 +1,2065 @@
+{
+  "setup": "Three separate Psibase nodes and databases on a shared Mac, current development chain. Producer to transit to proof-verifying follower. P2P links over Unix sockets. Groups of 25 Chrome WebRTC actors per renderer with independent session keys and logged-in XIntro sockets. Ten instances of Chrome. The local driver replaces the Home transport on benchmark peers only. The data channels carry all probes directly.",
+  "protocol": {
+    "chat": "7f6c3e60db55dd579f960800c60a6ceb7e2365c5",
+    "psibase": "0304b6f03e2605ce9e15dbfc3c24bf6f6a4f553b",
+    "runtime": "63bfd99c43c6d39d95de3b43d87fa74569378be5",
+    "pit_release": "aa4f52ae5aadf65713a7d349cdecb9ff91f219e06dd86da04f66fd7b38729529",
+    "benchmarkCommit": "78b4a2957d106286b0f239c471f1333308a9de19",
+    "driverNotes": "Two test driver processes stayed open after measurements and browser shutdown. They were stopped manually. The last Chat commit changes test driver shutdown only. A 20-peer repeat exited cleanly with 57 of 57 deliveries."
+  },
+  "units": "Timing and degree arrays are median, p95, maximum. Time in ms. Sites and link counters in producer, transit, follower order. The test observer samples /channels approximately every 20 ms. Its lag estimates can be negative. Use acceptance.between_followers_ms for same-clock last-hop delays. First common height of each phase excluded.",
+  "timing": "The connected interval starts at first admission and includes a deliberate 145 ms pause per batch of five. Each phase lasts 32 seconds. The active phase has 24 central seconds at 2 probes per second, each 210 bytes signed by the ordinary channel host. Timing starts before signing and ends at recipient delivery after verification. remote counts receivers on other sites. Both placements ran on a single machine. This is a functional benchmark, not a saturation or WAN trial.",
+  "control": "west.quiet overlapped build and deployment of Pit. It is preserved but excluded from the comparison. east.quiet was a separate clean period with the same browser groups launched, before opening any subscription.",
+  "west": {
+    "launched": {
+      "event": "launched",
+      "ms": 5669,
+      "groups": 20,
+      "chrome": 10,
+      "total": 500,
+      "room": "m-2-12",
+      "sites": [
+        50,
+        50,
+        400
+      ]
+    },
+    "quiet": {
+      "event": "quiet",
+      "ms": 37673,
+      "seconds": 32,
+      "first": 21214,
+      "last": 21246,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.03,
+          65.42,
+          471.62
+        ],
+        [
+          0.66,
+          65.79,
+          471.89
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 0,
+        "countOut": 0,
+        "bytesIn": 0,
+        "bytesOut": 0,
+        "signals": 0,
+        "errors": 0
+      },
+      "acceptance": {
+        "matching_accepted_ids": 32,
+        "first": 21215,
+        "last": 21246,
+        "between_followers_ms": [
+          2,
+          5,
+          40
+        ],
+        "last_follower_interval_ms": [
+          997.5,
+          1088,
+          1438
+        ]
+      }
+    },
+    "connected": {
+      "event": "connected",
+      "ms": 53172,
+      "peers": 500,
+      "identities": 500,
+      "accounts": 500,
+      "connected": 500,
+      "component": 500,
+      "edges": 1015,
+      "cross": 24,
+      "missing": 0,
+      "degree": [
+        4,
+        6,
+        8
+      ],
+      "minDegree": 2,
+      "maxAssigned": 8,
+      "pending": 0,
+      "frames": {
+        "sent": 0,
+        "bytes": 0,
+        "live": 0,
+        "repaired": 0
+      },
+      "issues": [],
+      "joinMs": 15499,
+      "countIn": 6379,
+      "countOut": 2530,
+      "bytesIn": 1650708,
+      "bytesOut": 1394601,
+      "signals": 2030,
+      "errors": 0
+    },
+    "joining": {
+      "event": "joining",
+      "ms": 69701,
+      "seconds": 32,
+      "first": 21246,
+      "last": 21278,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.13,
+          21.67,
+          22.04
+        ],
+        [
+          6.96,
+          31.46,
+          61.67
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 20479,
+            "tx": 16777,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 15349,
+            "tx": 21720,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 16777,
+            "tx": 20479,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 21720,
+            "tx": 15349,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 6379,
+        "countOut": 2530,
+        "bytesIn": 1650708,
+        "bytesOut": 1394601,
+        "signals": 2030,
+        "errors": 0
+      },
+      "graph": {
+        "peers": 500,
+        "identities": 500,
+        "accounts": 500,
+        "connected": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "missing": 0,
+        "degree": [
+          4,
+          6,
+          8
+        ],
+        "minDegree": 2,
+        "maxAssigned": 8,
+        "pending": 0,
+        "frames": {
+          "sent": 0,
+          "bytes": 0,
+          "live": 0,
+          "repaired": 0
+        },
+        "issues": []
+      },
+      "rtc": {
+        "sent": 0,
+        "bytes": 0,
+        "live": 0,
+        "repaired": 0
+      },
+      "acceptance": {
+        "matching_accepted_ids": 32,
+        "first": 21247,
+        "last": 21278,
+        "between_followers_ms": [
+          2,
+          4,
+          43
+        ],
+        "last_follower_interval_ms": [
+          1000,
+          1043,
+          1063
+        ]
+      }
+    },
+    "idle": {
+      "event": "idle",
+      "ms": 101742,
+      "seconds": 32,
+      "first": 21278,
+      "last": 21310,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.2,
+          20.12,
+          20.26
+        ],
+        [
+          0.17,
+          22.35,
+          29.71
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 6061,
+            "tx": 3306,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 2755,
+            "tx": 6612,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 3306,
+            "tx": 6061,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 6612,
+            "tx": 2755,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 0,
+        "countOut": 0,
+        "bytesIn": 0,
+        "bytesOut": 0,
+        "signals": 0,
+        "errors": 0
+      },
+      "graph": {
+        "peers": 500,
+        "identities": 500,
+        "accounts": 500,
+        "connected": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "missing": 0,
+        "degree": [
+          4,
+          6,
+          8
+        ],
+        "minDegree": 2,
+        "maxAssigned": 8,
+        "pending": 0,
+        "frames": {
+          "sent": 0,
+          "bytes": 0,
+          "live": 0,
+          "repaired": 0
+        },
+        "issues": []
+      },
+      "rtc": {
+        "sent": 0,
+        "bytes": 0,
+        "live": 0,
+        "repaired": 0
+      },
+      "acceptance": {
+        "matching_accepted_ids": 32,
+        "first": 21279,
+        "last": 21310,
+        "between_followers_ms": [
+          2,
+          10,
+          11
+        ],
+        "last_follower_interval_ms": [
+          999,
+          1012,
+          1171
+        ]
+      }
+    },
+    "active": {
+      "event": "active",
+      "ms": 133779,
+      "seconds": 32,
+      "first": 21310,
+      "last": 21342,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.23,
+          20.85,
+          20.85
+        ],
+        [
+          0.15,
+          21.17,
+          21.85
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 5510,
+            "tx": 2755,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 2755,
+            "tx": 5510,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 2755,
+            "tx": 5510,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 5510,
+            "tx": 2755,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 0,
+        "countOut": 0,
+        "bytesIn": 0,
+        "bytesOut": 0,
+        "signals": 0,
+        "errors": 0
+      },
+      "graph": {
+        "peers": 500,
+        "identities": 500,
+        "accounts": 500,
+        "connected": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "missing": 0,
+        "degree": [
+          4,
+          6,
+          8
+        ],
+        "minDegree": 2,
+        "maxAssigned": 8,
+        "pending": 0,
+        "frames": {
+          "sent": 105968,
+          "bytes": 55684352,
+          "live": 73488,
+          "repaired": 0
+        },
+        "issues": []
+      },
+      "rtc": {
+        "sent": 105968,
+        "bytes": 55684352,
+        "live": 73488,
+        "repaired": 0
+      },
+      "acceptance": {
+        "matching_accepted_ids": 32,
+        "first": 21311,
+        "last": 21342,
+        "between_followers_ms": [
+          2,
+          3,
+          4
+        ],
+        "last_follower_interval_ms": [
+          1000,
+          1004,
+          1005
+        ]
+      }
+    },
+    "delivery": {
+      "event": "delivery",
+      "ms": 134062,
+      "probes": 48,
+      "expected": 23952,
+      "received": 23952,
+      "duplicates": 0,
+      "minimum": 499,
+      "latency": [
+        22.2,
+        45.4,
+        64.8
+      ],
+      "remote": [
+        32.9,
+        49.6,
+        64.8
+      ],
+      "summaries": [
+        {
+          "source": 9,
+          "received": 499,
+          "latency": [
+            30.8,
+            50,
+            53.6
+          ]
+        },
+        {
+          "source": 46,
+          "received": 499,
+          "latency": [
+            22.9,
+            45.2,
+            50.7
+          ]
+        },
+        {
+          "source": 83,
+          "received": 499,
+          "latency": [
+            21.9,
+            43.1,
+            49.1
+          ]
+        },
+        {
+          "source": 120,
+          "received": 499,
+          "latency": [
+            20.2,
+            37.3,
+            44.4
+          ]
+        },
+        {
+          "source": 157,
+          "received": 499,
+          "latency": [
+            20.5,
+            45.7,
+            50.9
+          ]
+        },
+        {
+          "source": 194,
+          "received": 499,
+          "latency": [
+            21.3,
+            48.2,
+            54.6
+          ]
+        },
+        {
+          "source": 231,
+          "received": 499,
+          "latency": [
+            19.9,
+            44.1,
+            50.4
+          ]
+        },
+        {
+          "source": 268,
+          "received": 499,
+          "latency": [
+            26,
+            46.2,
+            52.4
+          ]
+        },
+        {
+          "source": 305,
+          "received": 499,
+          "latency": [
+            21.4,
+            42.9,
+            49.8
+          ]
+        },
+        {
+          "source": 342,
+          "received": 499,
+          "latency": [
+            20.4,
+            40.1,
+            47
+          ]
+        },
+        {
+          "source": 379,
+          "received": 499,
+          "latency": [
+            24.2,
+            40.4,
+            46.3
+          ]
+        },
+        {
+          "source": 416,
+          "received": 499,
+          "latency": [
+            21.3,
+            51.2,
+            56.3
+          ]
+        },
+        {
+          "source": 453,
+          "received": 499,
+          "latency": [
+            22.5,
+            41,
+            49
+          ]
+        },
+        {
+          "source": 490,
+          "received": 499,
+          "latency": [
+            21.1,
+            45.8,
+            51.4
+          ]
+        },
+        {
+          "source": 27,
+          "received": 499,
+          "latency": [
+            20.7,
+            40.3,
+            47.3
+          ]
+        },
+        {
+          "source": 64,
+          "received": 499,
+          "latency": [
+            19.9,
+            39.5,
+            44.6
+          ]
+        },
+        {
+          "source": 101,
+          "received": 499,
+          "latency": [
+            20.8,
+            49.4,
+            54
+          ]
+        },
+        {
+          "source": 138,
+          "received": 499,
+          "latency": [
+            23.7,
+            42.4,
+            46.1
+          ]
+        },
+        {
+          "source": 175,
+          "received": 499,
+          "latency": [
+            21.6,
+            41,
+            46.4
+          ]
+        },
+        {
+          "source": 212,
+          "received": 499,
+          "latency": [
+            21.8,
+            47.4,
+            54
+          ]
+        },
+        {
+          "source": 249,
+          "received": 499,
+          "latency": [
+            30,
+            52.6,
+            64.8
+          ]
+        },
+        {
+          "source": 286,
+          "received": 499,
+          "latency": [
+            22,
+            45.5,
+            51.9
+          ]
+        },
+        {
+          "source": 323,
+          "received": 499,
+          "latency": [
+            22.5,
+            47.7,
+            53.1
+          ]
+        },
+        {
+          "source": 360,
+          "received": 499,
+          "latency": [
+            22.4,
+            48.4,
+            53.7
+          ]
+        },
+        {
+          "source": 397,
+          "received": 499,
+          "latency": [
+            20.8,
+            43.4,
+            50.6
+          ]
+        },
+        {
+          "source": 434,
+          "received": 499,
+          "latency": [
+            21.1,
+            45.5,
+            51.4
+          ]
+        },
+        {
+          "source": 471,
+          "received": 499,
+          "latency": [
+            21.9,
+            50.5,
+            55.4
+          ]
+        },
+        {
+          "source": 8,
+          "received": 499,
+          "latency": [
+            21.8,
+            37.9,
+            41
+          ]
+        },
+        {
+          "source": 45,
+          "received": 499,
+          "latency": [
+            20.6,
+            37.8,
+            42.3
+          ]
+        },
+        {
+          "source": 82,
+          "received": 499,
+          "latency": [
+            20.6,
+            43.9,
+            49
+          ]
+        },
+        {
+          "source": 119,
+          "received": 499,
+          "latency": [
+            24.1,
+            40.4,
+            44.6
+          ]
+        },
+        {
+          "source": 156,
+          "received": 499,
+          "latency": [
+            21.7,
+            45.4,
+            51
+          ]
+        },
+        {
+          "source": 193,
+          "received": 499,
+          "latency": [
+            21.3,
+            46.4,
+            51.6
+          ]
+        },
+        {
+          "source": 230,
+          "received": 499,
+          "latency": [
+            19.6,
+            43.4,
+            49.6
+          ]
+        },
+        {
+          "source": 267,
+          "received": 499,
+          "latency": [
+            20.4,
+            50.6,
+            56.7
+          ]
+        },
+        {
+          "source": 304,
+          "received": 499,
+          "latency": [
+            21.6,
+            44.7,
+            50.1
+          ]
+        },
+        {
+          "source": 341,
+          "received": 499,
+          "latency": [
+            22.1,
+            45.2,
+            51
+          ]
+        },
+        {
+          "source": 378,
+          "received": 499,
+          "latency": [
+            26.7,
+            44.1,
+            48.9
+          ]
+        },
+        {
+          "source": 415,
+          "received": 499,
+          "latency": [
+            22.3,
+            47,
+            52.5
+          ]
+        },
+        {
+          "source": 452,
+          "received": 499,
+          "latency": [
+            21.1,
+            46.5,
+            52.5
+          ]
+        },
+        {
+          "source": 489,
+          "received": 499,
+          "latency": [
+            26.9,
+            46.2,
+            53.3
+          ]
+        },
+        {
+          "source": 26,
+          "received": 499,
+          "latency": [
+            22,
+            42.3,
+            47.2
+          ]
+        },
+        {
+          "source": 63,
+          "received": 499,
+          "latency": [
+            21.7,
+            42.4,
+            48
+          ]
+        },
+        {
+          "source": 100,
+          "received": 499,
+          "latency": [
+            24.8,
+            51.5,
+            57
+          ]
+        },
+        {
+          "source": 137,
+          "received": 499,
+          "latency": [
+            22.2,
+            50.3,
+            55.7
+          ]
+        },
+        {
+          "source": 174,
+          "received": 499,
+          "latency": [
+            20.6,
+            38.5,
+            44.3
+          ]
+        },
+        {
+          "source": 211,
+          "received": 499,
+          "latency": [
+            22.3,
+            52.1,
+            61.3
+          ]
+        },
+        {
+          "source": 248,
+          "received": 499,
+          "latency": [
+            25.7,
+            45.1,
+            48.4
+          ]
+        }
+      ]
+    }
+  },
+  "east": {
+    "launched": {
+      "event": "launched",
+      "ms": 6131,
+      "groups": 20,
+      "chrome": 10,
+      "total": 500,
+      "room": "m-2-12",
+      "sites": [
+        400,
+        50,
+        50
+      ]
+    },
+    "quiet": {
+      "event": "quiet",
+      "ms": 38147,
+      "seconds": 32,
+      "first": 21371,
+      "last": 21403,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.12,
+          21.56,
+          21.98
+        ],
+        [
+          0.42,
+          22.27,
+          45.83
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 0,
+        "countOut": 0,
+        "bytesIn": 0,
+        "bytesOut": 0,
+        "signals": 0,
+        "errors": 0
+      },
+      "acceptance": {
+        "matching_accepted_ids": 32,
+        "first": 21372,
+        "last": 21403,
+        "between_followers_ms": [
+          3,
+          4,
+          10
+        ],
+        "last_follower_interval_ms": [
+          999,
+          1127,
+          1156
+        ]
+      }
+    },
+    "connected": {
+      "event": "connected",
+      "ms": 53459,
+      "peers": 500,
+      "identities": 500,
+      "accounts": 500,
+      "connected": 500,
+      "component": 500,
+      "edges": 1015,
+      "cross": 24,
+      "missing": 0,
+      "degree": [
+        4,
+        6,
+        8
+      ],
+      "minDegree": 2,
+      "maxAssigned": 8,
+      "pending": 0,
+      "frames": {
+        "sent": 0,
+        "bytes": 0,
+        "live": 0,
+        "repaired": 0
+      },
+      "issues": [],
+      "joinMs": 15312,
+      "countIn": 6380,
+      "countOut": 2530,
+      "bytesIn": 1650767,
+      "bytesOut": 1394587,
+      "signals": 2030,
+      "errors": 0
+    },
+    "joining": {
+      "event": "joining",
+      "ms": 70183,
+      "seconds": 32,
+      "first": 21403,
+      "last": 21435,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.13,
+          20.54,
+          20.74
+        ],
+        [
+          11.16,
+          24.26,
+          25.94
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 21715,
+            "tx": 15350,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 16778,
+            "tx": 20474,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 15350,
+            "tx": 21715,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 20474,
+            "tx": 16778,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 6380,
+        "countOut": 2530,
+        "bytesIn": 1650767,
+        "bytesOut": 1394587,
+        "signals": 2030,
+        "errors": 0
+      },
+      "graph": {
+        "peers": 500,
+        "identities": 500,
+        "accounts": 500,
+        "connected": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "missing": 0,
+        "degree": [
+          4,
+          6,
+          8
+        ],
+        "minDegree": 2,
+        "maxAssigned": 8,
+        "pending": 0,
+        "frames": {
+          "sent": 0,
+          "bytes": 0,
+          "live": 0,
+          "repaired": 0
+        },
+        "issues": []
+      },
+      "rtc": {
+        "sent": 0,
+        "bytes": 0,
+        "live": 0,
+        "repaired": 0
+      },
+      "acceptance": {
+        "matching_accepted_ids": 32,
+        "first": 21404,
+        "last": 21435,
+        "between_followers_ms": [
+          2,
+          5,
+          8
+        ],
+        "last_follower_interval_ms": [
+          1000,
+          1013,
+          1019
+        ]
+      }
+    },
+    "idle": {
+      "event": "idle",
+      "ms": 102231,
+      "seconds": 32,
+      "first": 21435,
+      "last": 21467,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.17,
+          20.93,
+          21.56
+        ],
+        [
+          0.39,
+          21.68,
+          21.96
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 5510,
+            "tx": 2755,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 2755,
+            "tx": 5510,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 2755,
+            "tx": 5510,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 5510,
+            "tx": 2755,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 0,
+        "countOut": 0,
+        "bytesIn": 0,
+        "bytesOut": 0,
+        "signals": 0,
+        "errors": 0
+      },
+      "graph": {
+        "peers": 500,
+        "identities": 500,
+        "accounts": 500,
+        "connected": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "missing": 0,
+        "degree": [
+          4,
+          6,
+          8
+        ],
+        "minDegree": 2,
+        "maxAssigned": 8,
+        "pending": 0,
+        "frames": {
+          "sent": 0,
+          "bytes": 0,
+          "live": 0,
+          "repaired": 0
+        },
+        "issues": []
+      },
+      "rtc": {
+        "sent": 0,
+        "bytes": 0,
+        "live": 0,
+        "repaired": 0
+      },
+      "acceptance": {
+        "matching_accepted_ids": 32,
+        "first": 21436,
+        "last": 21467,
+        "between_followers_ms": [
+          2.5,
+          5,
+          15
+        ],
+        "last_follower_interval_ms": [
+          1000.5,
+          1017,
+          1018
+        ]
+      }
+    },
+    "active": {
+      "event": "active",
+      "ms": 134280,
+      "seconds": 32,
+      "first": 21467,
+      "last": 21499,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.24,
+          20.55,
+          21.52
+        ],
+        [
+          0.05,
+          21.58,
+          21.66
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 5510,
+            "tx": 2755,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 2755,
+            "tx": 5510,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 2755,
+            "tx": 5510,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 5510,
+            "tx": 2755,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 0,
+        "countOut": 0,
+        "bytesIn": 0,
+        "bytesOut": 0,
+        "signals": 0,
+        "errors": 0
+      },
+      "graph": {
+        "peers": 500,
+        "identities": 500,
+        "accounts": 500,
+        "connected": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "missing": 0,
+        "degree": [
+          4,
+          6,
+          8
+        ],
+        "minDegree": 2,
+        "maxAssigned": 8,
+        "pending": 0,
+        "frames": {
+          "sent": 105968,
+          "bytes": 55684352,
+          "live": 73488,
+          "repaired": 0
+        },
+        "issues": []
+      },
+      "rtc": {
+        "sent": 105968,
+        "bytes": 55684352,
+        "live": 73488,
+        "repaired": 0
+      },
+      "acceptance": {
+        "matching_accepted_ids": 32,
+        "first": 21468,
+        "last": 21499,
+        "between_followers_ms": [
+          2,
+          5,
+          17
+        ],
+        "last_follower_interval_ms": [
+          1000,
+          1006,
+          1014
+        ]
+      }
+    },
+    "delivery": {
+      "event": "delivery",
+      "ms": 134551,
+      "probes": 48,
+      "expected": 23952,
+      "received": 23952,
+      "duplicates": 0,
+      "minimum": 499,
+      "latency": [
+        22.1,
+        43.9,
+        57.6
+      ],
+      "remote": [
+        32,
+        48.1,
+        57.6
+      ],
+      "summaries": [
+        {
+          "source": 9,
+          "received": 499,
+          "latency": [
+            28.1,
+            45,
+            55.5
+          ]
+        },
+        {
+          "source": 46,
+          "received": 499,
+          "latency": [
+            21.5,
+            42,
+            47.8
+          ]
+        },
+        {
+          "source": 83,
+          "received": 499,
+          "latency": [
+            20.8,
+            43,
+            48.9
+          ]
+        },
+        {
+          "source": 120,
+          "received": 499,
+          "latency": [
+            22.1,
+            42.5,
+            47.9
+          ]
+        },
+        {
+          "source": 157,
+          "received": 499,
+          "latency": [
+            22.3,
+            48.4,
+            53.4
+          ]
+        },
+        {
+          "source": 194,
+          "received": 499,
+          "latency": [
+            23.7,
+            49.8,
+            55
+          ]
+        },
+        {
+          "source": 231,
+          "received": 499,
+          "latency": [
+            19.9,
+            39.4,
+            46.6
+          ]
+        },
+        {
+          "source": 268,
+          "received": 499,
+          "latency": [
+            25.8,
+            43.3,
+            53.6
+          ]
+        },
+        {
+          "source": 305,
+          "received": 499,
+          "latency": [
+            22.7,
+            53,
+            57.6
+          ]
+        },
+        {
+          "source": 342,
+          "received": 499,
+          "latency": [
+            22.2,
+            46.3,
+            52.2
+          ]
+        },
+        {
+          "source": 379,
+          "received": 499,
+          "latency": [
+            23.1,
+            39.5,
+            47.3
+          ]
+        },
+        {
+          "source": 416,
+          "received": 499,
+          "latency": [
+            21.4,
+            49.3,
+            54.1
+          ]
+        },
+        {
+          "source": 453,
+          "received": 499,
+          "latency": [
+            21.5,
+            42.3,
+            47.6
+          ]
+        },
+        {
+          "source": 490,
+          "received": 499,
+          "latency": [
+            22.3,
+            43.6,
+            49.3
+          ]
+        },
+        {
+          "source": 27,
+          "received": 499,
+          "latency": [
+            22.6,
+            38.9,
+            44
+          ]
+        },
+        {
+          "source": 64,
+          "received": 499,
+          "latency": [
+            20.6,
+            38.6,
+            44
+          ]
+        },
+        {
+          "source": 101,
+          "received": 499,
+          "latency": [
+            20.8,
+            45.9,
+            52.6
+          ]
+        },
+        {
+          "source": 138,
+          "received": 499,
+          "latency": [
+            24,
+            41.7,
+            46.7
+          ]
+        },
+        {
+          "source": 175,
+          "received": 499,
+          "latency": [
+            19.3,
+            38.7,
+            45.3
+          ]
+        },
+        {
+          "source": 212,
+          "received": 499,
+          "latency": [
+            20.5,
+            46.3,
+            52.3
+          ]
+        },
+        {
+          "source": 249,
+          "received": 499,
+          "latency": [
+            25.8,
+            46.7,
+            50.4
+          ]
+        },
+        {
+          "source": 286,
+          "received": 499,
+          "latency": [
+            21.1,
+            43.4,
+            50.9
+          ]
+        },
+        {
+          "source": 323,
+          "received": 499,
+          "latency": [
+            21.6,
+            40.8,
+            47
+          ]
+        },
+        {
+          "source": 360,
+          "received": 499,
+          "latency": [
+            20.9,
+            47.3,
+            52
+          ]
+        },
+        {
+          "source": 397,
+          "received": 499,
+          "latency": [
+            21.2,
+            42.6,
+            48.2
+          ]
+        },
+        {
+          "source": 434,
+          "received": 499,
+          "latency": [
+            21.8,
+            42.5,
+            48.8
+          ]
+        },
+        {
+          "source": 471,
+          "received": 499,
+          "latency": [
+            21.5,
+            45.6,
+            50.4
+          ]
+        },
+        {
+          "source": 8,
+          "received": 499,
+          "latency": [
+            22,
+            38.3,
+            47.2
+          ]
+        },
+        {
+          "source": 45,
+          "received": 499,
+          "latency": [
+            21.8,
+            40.3,
+            48
+          ]
+        },
+        {
+          "source": 82,
+          "received": 499,
+          "latency": [
+            21.2,
+            45.2,
+            51.7
+          ]
+        },
+        {
+          "source": 119,
+          "received": 499,
+          "latency": [
+            22.6,
+            38.5,
+            43.8
+          ]
+        },
+        {
+          "source": 156,
+          "received": 499,
+          "latency": [
+            20.7,
+            41.2,
+            47.4
+          ]
+        },
+        {
+          "source": 193,
+          "received": 499,
+          "latency": [
+            21.1,
+            43.6,
+            49.1
+          ]
+        },
+        {
+          "source": 230,
+          "received": 499,
+          "latency": [
+            21.2,
+            43.5,
+            49.4
+          ]
+        },
+        {
+          "source": 267,
+          "received": 499,
+          "latency": [
+            21.5,
+            47,
+            52.4
+          ]
+        },
+        {
+          "source": 304,
+          "received": 499,
+          "latency": [
+            22.7,
+            46.6,
+            52.5
+          ]
+        },
+        {
+          "source": 341,
+          "received": 499,
+          "latency": [
+            21.4,
+            44.3,
+            50.6
+          ]
+        },
+        {
+          "source": 378,
+          "received": 499,
+          "latency": [
+            26.4,
+            46,
+            53.2
+          ]
+        },
+        {
+          "source": 415,
+          "received": 499,
+          "latency": [
+            22.5,
+            47.9,
+            53
+          ]
+        },
+        {
+          "source": 452,
+          "received": 499,
+          "latency": [
+            21.8,
+            44,
+            50.9
+          ]
+        },
+        {
+          "source": 489,
+          "received": 499,
+          "latency": [
+            24.3,
+            45.3,
+            51.3
+          ]
+        },
+        {
+          "source": 26,
+          "received": 499,
+          "latency": [
+            23.2,
+            40.8,
+            45.1
+          ]
+        },
+        {
+          "source": 63,
+          "received": 499,
+          "latency": [
+            20.9,
+            37.6,
+            42.9
+          ]
+        },
+        {
+          "source": 100,
+          "received": 499,
+          "latency": [
+            20.9,
+            41.6,
+            46.8
+          ]
+        },
+        {
+          "source": 137,
+          "received": 499,
+          "latency": [
+            22.5,
+            43.7,
+            49.6
+          ]
+        },
+        {
+          "source": 174,
+          "received": 499,
+          "latency": [
+            19.9,
+            40.9,
+            47.2
+          ]
+        },
+        {
+          "source": 211,
+          "received": 499,
+          "latency": [
+            23.2,
+            49.9,
+            55.8
+          ]
+        },
+        {
+          "source": 248,
+          "received": 499,
+          "latency": [
+            25.3,
+            44,
+            54.6
+          ]
+        }
+      ]
+    }
+  },
+  "trade": {
+    "launched": {
+      "event": "launched",
+      "ms": 6885,
+      "groups": 20,
+      "chrome": 10,
+      "total": 498,
+      "room": "m-2-11",
+      "sites": [
+        49,
+        49,
+        400
+      ]
+    },
+    "connected": {
+      "event": "connected",
+      "ms": 81069,
+      "peers": 498,
+      "identities": 498,
+      "accounts": 498,
+      "connected": 498,
+      "component": 498,
+      "edges": 1011,
+      "cross": 24,
+      "missing": 0,
+      "degree": [
+        4,
+        6,
+        8
+      ],
+      "minDegree": 2,
+      "maxAssigned": 8,
+      "pending": 0,
+      "frames": {
+        "sent": 0,
+        "bytes": 0,
+        "live": 0,
+        "repaired": 0
+      },
+      "issues": [],
+      "joinMs": 74184,
+      "countIn": 6410,
+      "countOut": 2538,
+      "bytesIn": 1659498,
+      "bytesOut": 1400958,
+      "signals": 2040,
+      "errors": 0
+    },
+    "observing": {
+      "event": "observing",
+      "ms": 81069,
+      "seconds": 52
+    },
+    "browser": {
+      "event": "browser",
+      "ms": 133115,
+      "seconds": 52,
+      "first": 21635,
+      "last": 21687,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.59,
+          20.76,
+          21.67
+        ],
+        [
+          0.78,
+          21.92,
+          28.56
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 9801,
+            "tx": 4842,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 4842,
+            "tx": 9801,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 4842,
+            "tx": 9801,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 9801,
+            "tx": 4842,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 12,
+        "countOut": 4,
+        "bytesIn": 3313,
+        "bytesOut": 2643,
+        "signals": 4,
+        "errors": 0
+      },
+      "graph": {
+        "peers": 498,
+        "identities": 498,
+        "accounts": 498,
+        "connected": 498,
+        "component": 498,
+        "edges": 1011,
+        "cross": 24,
+        "missing": 4,
+        "degree": [
+          4,
+          6,
+          8
+        ],
+        "minDegree": 2,
+        "maxAssigned": 8,
+        "pending": 0,
+        "frames": {
+          "sent": 7108,
+          "bytes": 2003444,
+          "live": 3056,
+          "repaired": 0
+        },
+        "issues": []
+      },
+      "rtc": {
+        "sent": 7108,
+        "bytes": 2003444,
+        "live": 3056,
+        "repaired": 0
+      },
+      "acceptance": {
+        "matching_accepted_ids": 52,
+        "first": 21636,
+        "last": 21687,
+        "between_followers_ms": [
+          3,
+          4,
+          17
+        ],
+        "last_follower_interval_ms": [
+          1000.5,
+          1029,
+          1113
+        ]
+      }
+    },
+    "application": {
+      "event": "application",
+      "ms": 133147,
+      "quotes": [
+        {
+          "peers": 498,
+          "observed": [
+            1798783514538.7,
+            1798783514568.3,
+            1798783514580.3
+          ],
+          "first": 1798783514513.2,
+          "last": 1798783514580.2998
+        },
+        {
+          "peers": 498,
+          "observed": [
+            1798783515898.5,
+            1798783515921.8,
+            1798783515929.6
+          ],
+          "first": 1798783515876,
+          "last": 1798783515929.5999
+        }
+      ]
+    }
+  },
+  "browser": {
+    "transaction": "3ef1dcdd0be841b4e0e02c7d1271fa6c81634363db235a134201ef35ee042a2e",
+    "sent": [
+      1798783514511.1,
+      1798783515875.5
+    ],
+    "distribution": [
+      [
+        27.6,
+        57.2,
+        69.2
+      ],
+      [
+        23,
+        46.3,
+        54.1
+      ]
+    ],
+    "description": "Two full Pit browsers joined 498 Chrome observers in the same market. The seller required at least 174 units for 100. The 173 bid left the seller waiting. At 175 the trade settled automatically and the buyer confirmed the on-chain fill. All 498 observers received both signed quotes. From first WebRTC send to verified Chat delivery, p95 was 57.2 ms for the first quote and 46.3 ms for the second.",
+    "notes": "The observer graph only instruments the 498 Chat actors. Its four unpaired endpoints at the end connect the two interactive Pit pages, each with two links. The traders switched out of the market during initial setup, then rejoined after the observer graph connected. Exclude this run's join time from comparisons. Quote sent and observed times use performance.timeOrigin + performance.now() in ms. Each distribution gives median, p95 and maximum across observers. The 52-second browser phase includes both quotes and submission."
+  }
+}
