@@ -70,10 +70,12 @@ export function publicRoom({
   ice,
   update,
   priority,
+  admit,
   receive,
   report,
   now,
 }) {
+  const application = admit !== undefined
   let alive = true,
     joined = false,
     me,
@@ -199,7 +201,7 @@ export function publicRoom({
     try {
       while (alive && stream && pendingLines.length) {
         const e = stream.read(pendingLines.shift())
-        if (!e || e.author === me) continue
+        if (!e || (application ? e.local : e.author === me)) continue
         try {
           await receive(e.bytes, e.author, e.expires)
         } catch {
@@ -301,6 +303,7 @@ export function publicRoom({
         actor: me,
         openGossip: true,
         priority,
+        admit,
         now,
         member: (n, r) => (r === ref.room ? members.get(n) : null),
         policy: () => policy,
@@ -332,7 +335,13 @@ export function publicRoom({
   }
   async function start() {
     try {
-      identity = await judge(await module)
+      if (application) {
+        // RoomLink still needs its 33-byte discovery identifier. No
+        // signing key, Chat judge or proof is used for application data.
+        const key = rand(33)
+        key[0] = 2 + (key[0] & 1)
+        identity = { key: hex(key), backend: 'application' }
+      } else identity = await judge(await module)
       iceServers = await ice()
       if (alive) connect()
     } catch (e) {

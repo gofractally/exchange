@@ -2,7 +2,7 @@
 // This bounded view reads provisional prices only. It cannot authorize fills.
 // read_offer, preview and maker verification remain the authority for trading.
 type Level = { give: bigint; want: bigint; until: number; expires: number }
-function level(
+export function level(
   data: Uint8Array,
   chain: Uint8Array,
   base: number,
@@ -49,7 +49,7 @@ function level(
     end - issued > 3600
   )
     return
-  return { sell, give, want, until, issued, expires }
+  return { sell, give, want, until, issued, expires, at }
 }
 
 // On either side a better maker gives more per unit wanted. Normalize to

@@ -41,7 +41,7 @@ pub struct Signed {
     pub offer: Offer,
     pub proof: Vec<u8>,
 }
-// One signed Chat line contains the PSSZ of Vec<PublicOffer>. The maker
+// One application message contains the PSSZ of Vec<PublicOffer>. The maker
 // proofs are left byte-for-byte intact for the existing single-fill action.
 #[derive(Clone, Debug, PsszPack, PsszUnpack, ToPsszSchema, JsonText)]
 pub struct Indication {

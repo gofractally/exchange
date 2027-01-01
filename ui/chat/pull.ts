@@ -21,7 +21,17 @@ const limit = (map, n) => {
 
 // kind, scope[32], four u8 counts (offers and requests, short then full),
 // one u8 line count, IDs, then (u16le line length, full ID, key, line)*.
-export function pack(scope, offers, wants, replies, effort = 1) {
+export function pack(
+  scope,
+  offers,
+  wants,
+  replies,
+  effort = 1,
+  application = false,
+) {
+  // Application-verified bodies carry only the ID. The scope selects
+  // the record format, never a flag supplied by the sending neighbor.
+  const prefix = application ? 16 : 49
   const lists = [[], [], [], []]
   for (const id of offers) lists[compact(id) ? 0 : 1].push(id)
   for (const id of wants) lists[compact(id) ? 2 : 3].push(id)
@@ -29,8 +39,8 @@ export function pack(scope, offers, wants, replies, effort = 1) {
   for (let k = 0; k < 4; ++k) size += lists[k].length * (k % 2 ? 16 : 8)
   let n = 0
   for (const e of replies) {
-    if (n === MAX_LINES || size + 51 + e.line.length > MAX_PACKET) break
-    size += 51 + e.line.length
+    if (n === MAX_LINES || size + 2 + prefix + e.line.length > MAX_PACKET) break
+    size += 2 + prefix + e.line.length
     ++n
   }
   const frame = new Uint8Array(size)
@@ -56,14 +66,15 @@ export function pack(scope, offers, wants, replies, effort = 1) {
     if (e.record) frame.set(e.record, offset)
     else {
       frame.set(bytes(e.id), offset)
-      frame.set(bytes(e.key), offset + 16)
-      frame.set(e.line, offset + 49)
+      if (!application) frame.set(bytes(e.key), offset + 16)
+      frame.set(e.line, offset + prefix)
     }
-    offset += 49 + len
+    offset += prefix + len
   }
   return frame
 }
-export function unpack(frame, anchored = false) {
+export function unpack(frame, anchored = false, application = false) {
+  const prefix = application ? 16 : 49
   const count = anchored ? frame[37] & 31 : frame[37]
   if (
     frame.length < HEADER ||
@@ -97,18 +108,18 @@ export function unpack(frame, anchored = false) {
     const len = frame[offset] | (frame[offset + 1] << 8)
     offset += 2
     if (
-      len < 6 ||
+      len < (application ? 1 : 6) ||
       len > 2500 ||
-      offset + 49 + len > frame.length ||
-      ![2, 3].includes(frame[offset + 16])
+      offset + prefix + len > frame.length ||
+      (!application && ![2, 3].includes(frame[offset + 16]))
     )
       return
     replies.push({
       hint: data.getBigUint64(offset),
       id: hex(frame.subarray(offset, offset + 16)),
-      record: frame.subarray(offset, offset + 49 + len),
+      record: frame.subarray(offset, offset + prefix + len),
     })
-    offset += 49 + len
+    offset += prefix + len
   }
   if (offset === frame.length) return { offers, wants, replies }
 }
@@ -330,7 +341,7 @@ export function pullStream(s, { now, send, allowed, admit }) {
   function receive(peer, frame) {
     const l = links.get(peer)
     if (!l) return false
-    const packet = unpack(frame, !!s.p.work)
+    const packet = unpack(frame, !!s.p.work, s.application)
     if (!packet) return false
     if (s.p.work) {
       l.work = (frame[37] >> 5) + 1
@@ -368,8 +379,8 @@ export function pullStream(s, { now, send, allowed, admit }) {
       inbox.set(id, {
         id: r.id,
         record,
-        key: record.subarray(16, 49),
-        line: record.subarray(49),
+        key: s.application ? undefined : record.subarray(16, 49),
+        line: record.subarray(s.application ? 16 : 49),
         token: id,
         m,
         peer,
@@ -478,6 +489,7 @@ export function pullStream(s, { now, send, allowed, admit }) {
         l.wants,
         replies,
         s.p.work ? s.work.bits() : 1,
+        s.application,
       )
       const sent = send(peer, frame)
       for (const id of l.wants) {

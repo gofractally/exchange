@@ -48,6 +48,7 @@ export async function createHost({
   module,
   identity,
   openGossip = false,
+  admit,
   priority,
   chain,
   actor,
@@ -60,6 +61,9 @@ export async function createHost({
   actor = String(actor)
   if (!nonzero(actor) || typeof chain !== 'string' || !chain)
     throw Error('Missing channel identity')
+  const application = admit !== undefined
+  if (application && (!openGossip || typeof admit !== 'function' || !identity))
+    throw Error('Application admission needs a public routing identity')
   const core = identity ?? (await judge(module))
   if (openGossip && actor !== (await publicId(bytes(core.key))))
     throw Error('Session key does not match actor')
@@ -116,6 +120,7 @@ export async function createHost({
     for (const map of [
       s.ingress,
       s.rates,
+      s.stamps,
       s.repair,
       s.asks,
       s.seen,
@@ -301,6 +306,124 @@ export async function createHost({
       bytes: line.subarray(line.length - result.bytes.length),
       line,
     }
+    return commit(s, e, origin, expected, result.bytes, history)
+  }
+  // The pull queue hands us an owned record. The app gets an independent
+  // snapshot and cannot modify the bytes retained or forwarded by Chat.
+  async function acceptApp(
+    s,
+    line,
+    origin,
+    expected,
+    publisher,
+    current,
+    ttlMs,
+  ) {
+    const p = s.p,
+      start = now()
+    const allowed = () =>
+      !stopped &&
+      streams.get(s.code) === s &&
+      (publisher ? permitted(publisher) && current() : expected.valid())
+    if (s.stamps.size >= 4096 || s.rates.size >= 4096) trim(s, start)
+    const ms = 1000 / p.perSecond,
+      burst = Math.min(p.perSecond, 8)
+    const capacity = () =>
+      s.seen.size < 8192 &&
+      (s.ingress.get('channel') ?? 0) <= now() + (burst - 1) * ms
+    if (!line.length || line.length > p.maxBytes || !allowed() || !capacity())
+      return
+    if (
+      s.pending >= 9 ||
+      (!publisher && !budget(s.attempts, 'app', start, ms / 2, 16))
+    ) {
+      s.drops.busy++
+      return
+    }
+    ++s.pending
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', join(s.scope, line))
+      const id = hex(new Uint8Array(digest, 0, 16))
+      if (
+        (expected && expected.id !== id) ||
+        s.seen.has(id) ||
+        !allowed() ||
+        !capacity()
+      )
+        return
+      let limited = false
+      const available = (identity, issuedAt) => {
+        if (
+          typeof identity !== 'string' ||
+          !identity.length ||
+          identity.length > 128 ||
+          !Number.isSafeInteger(issuedAt) ||
+          issuedAt < 0 ||
+          issuedAt > now() + 2000
+        )
+          return false
+        const last = s.stamps.get(identity)
+        if ((s.rates.get(identity) ?? 0) > now()) {
+          limited = true
+          return false
+        }
+        return (!last || issuedAt > last.at) && (!!last || s.stamps.size < 4096)
+      }
+      const body = line.slice()
+      const result = await admit(body, { ref: s.ref, available, now: start })
+      if (!result && limited && publisher) throw Error('Channel rate limit')
+      if (!result || !allowed() || s.seen.has(id) || !capacity()) return
+      const {
+        identity: author,
+        issuedAt: at,
+        expires: until,
+        every = p.every,
+      } = result
+      const time = now()
+      if (
+        !available(author, at) ||
+        !valid(every, 3600000) ||
+        every < p.every ||
+        !Number.isSafeInteger(until) ||
+        until <= at ||
+        until - at > p.ttl * 1000 ||
+        (s.rates.size >= 4096 && !s.rates.has(author))
+      )
+        return
+      const expires =
+        Math.min(until, publisher ? start + ttlMs : Infinity) -
+        (p.minRemainingMs || 0)
+      if (expires <= time) {
+        s.drops.stale++
+        return
+      }
+      if (!budget(s.ingress, 'channel', time, ms, burst)) return
+      // Commit quota and the signed watermark together, after all awaits.
+      // A different encoding or subset cannot buy another turn.
+      s.rates.set(author, time + every)
+      s.stamps.set(author, { at, until: at + p.ttl * 1000 })
+      return commit(
+        s,
+        {
+          id,
+          author,
+          at,
+          expires,
+          tick: 0,
+          bytes: line,
+          line,
+          local: !!publisher,
+        },
+        origin,
+        expected,
+        line.slice(),
+      )
+    } finally {
+      --s.pending
+    }
+  }
+  function commit(s, e, origin, expected, payload, history = false) {
+    const { expires } = e
     s.seen.set(e.id, expires)
     s.events.set(e.id, e)
     expireIdle(s, expires)
@@ -320,7 +443,7 @@ export async function createHost({
       // in independent memory. Never expose the retained forwarding buffer.
       if (priority && s.events.has(e.id)) {
         try {
-          const rank = priority(result.bytes, author, expires)
+          const rank = priority(payload, e.author, expires)
           if (typeof rank === 'function') e.priority = rank
         } catch {
           /* ordinary delivery remains available */
@@ -329,7 +452,8 @@ export async function createHost({
       s.pull.learned(e, origin)
       return e.id
     }
-    if (!history) send(null, join([LIVE], s.scope, u64(author), line), origin)
+    if (!history)
+      send(null, join([LIVE], s.scope, u64(e.author), e.line), origin)
     return e.id
   }
   function request(s, peer) {
@@ -414,13 +538,17 @@ export async function createHost({
           throw Error('Invalid channel')
         ref = Object.freeze({ room, protocolOwner, protocolName, major })
         const p = policyFor(policy(ref))
+        if (application && p.work)
+          throw Error('Application admission cannot use Chat work')
         const scope = await hash(
           JSON.stringify([
             // The format identifies anchored messages. The local floor,
             // ceiling, demand and neighbor hints never enter the scope.
-            ...(p.work
-              ? [openGossip ? 'chat/channel/open/v5' : 'chat/channel/v3']
-              : [openGossip ? 'chat/channel/open/v4' : 'chat/channel/v2', 0]),
+            ...(application
+              ? ['chat/channel/open/app/v1']
+              : p.work
+                ? [openGossip ? 'chat/channel/open/v5' : 'chat/channel/v3']
+                : [openGossip ? 'chat/channel/open/v4' : 'chat/channel/v2', 0]),
             chain,
             p.incarnation || '',
             room,
@@ -461,6 +589,8 @@ export async function createHost({
             p,
             ref,
             work: workMeter(p.work || 0, p.adaptive, now),
+            application,
+            stamps: new Map(),
             pending: 0,
             drops: { stale: 0, busy: 0 },
             generation: 0n,
@@ -482,6 +612,13 @@ export async function createHost({
                 !!standing(peer, s.ref) &&
                 [...handles].some((h) => h.s === s && permitted(h)),
               async admit({ key, peer, line, id, record, token }, valid) {
+                if (application)
+                  return acceptApp(s, line, peer, {
+                    id,
+                    valid,
+                    record,
+                    hint: token,
+                  })
                 const author = await publicId(key)
                 if (!nonzero(author) || !valid()) return
                 return insert(
@@ -570,6 +707,7 @@ export async function createHost({
             }
             return {
               author: e.author,
+              ...(application ? { local: e.local } : {}),
               bytes: e.bytes.slice(),
               expires: e.expires,
             }
@@ -619,6 +757,19 @@ export async function createHost({
               throw Error('Publish refused')
             const time = now()
             trim(s, time)
+            if (application) {
+              const id = await acceptApp(
+                s,
+                new Uint8Array(body),
+                null,
+                null,
+                h,
+                current,
+                ttlMs,
+              )
+              if (!id) throw Error('Application declined publication')
+              return id
+            }
             if ((s.rates.get(actor) || 0) > time)
               throw Error('Channel rate limit')
             const entries = ordered(s),

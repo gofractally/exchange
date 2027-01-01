@@ -1,8 +1,8 @@
-import loadJudge from './chat/module'
+import { orderAdmission } from './admission'
 import { signedCalls } from './device'
 import { clientPlugin, dock, onlyInHome } from '@psibase/common-lib'
 import { bytes, randomID } from './peer'
-import { batchPriority, orderPolicy, workStarts } from './batch'
+import { batchPriority, orderPolicy } from './batch'
 import { marketPriority } from './priority'
 import { publicRoom } from './chat/public'
 import { hex } from './chat/codec'
@@ -158,7 +158,6 @@ async function boot() {
     count = 0,
     paused = false,
     generation = 0
-  let judge: Promise<WebAssembly.Module> | undefined
   function shutdown() {
     gone = true
     plan = undefined
@@ -187,10 +186,16 @@ async function boot() {
     count = 0
     txt('count', 'Joining…')
     txt('floor', 'Looking for traders in ' + name + '…')
-    judge ??= loadJudge()
-    const start = workStarts(current.chain)
     channel = publicRoom({
-      module: judge,
+      admit: orderAdmission(
+        current.chain,
+        base,
+        quote,
+        clock,
+        async (author, packet) => {
+          await raw('inspect', { author, packet })
+        },
+      ),
       chain: hex(current.chain),
       priority: batchPriority(
         marketPriority(current.chain, base, quote, clock),
@@ -199,9 +204,9 @@ async function boot() {
         room: name,
         protocolOwner: 'pit',
         protocolName: 'orders',
-        major: 2,
+        major: 3,
       },
-      policy: orderPolicy(start),
+      policy: orderPolicy(),
       codec: {
         open: async (join: any) => bytes(await call('room_open', { join })),
         signal: async (signal: any) =>
@@ -275,7 +280,6 @@ async function boot() {
       count = 0
       book.clear()
       txt('count', 'Offline')
-      txt('work', '')
       txt('floor', 'You left the public order channel.')
       renderBook()
     } else joinMarket()
@@ -600,8 +604,8 @@ async function boot() {
           notice('Waiting for the public room…')
           return
         }
-        if (d.now + 6 >= p.until && d.now + 4 < p.end) {
-          const until = Math.min(d.now + 14, p.end)
+        if (d.now + 5 >= p.until && d.now + 4 < p.end) {
+          const until = Math.min(d.now + 15, p.end)
           const packets: Uint8Array[] = []
           notice(
             'Signing ' +
@@ -639,7 +643,7 @@ async function boot() {
           if (plan !== p || gone || !channel?.ready()) return
           if (clock() + 3 >= until)
             throw Error('Signing took too long. Try again.')
-          notice('Preparing proof of work…')
+          notice('Checking signed orders…')
           const n = await channel.publish(
             data,
             (until - clock()) * 1000,
@@ -715,6 +719,11 @@ async function boot() {
       }
     } catch (e) {
       if (plan !== p && !submitting) return
+      if (p.make && error(e).includes('Channel rate limit')) {
+        p.next = performance.now() + 1000
+        notice('Waiting for the next account update…')
+        return
+      }
       plan = undefined
       notice(error(e))
     } finally {
@@ -942,17 +951,6 @@ async function boot() {
   joinMarket()
   setInterval(() => {
     if (!gone) {
-      const work = channel?.workStatus()
-      txt(
-        'work',
-        work
-          ? 'Proof of work · ' +
-              work.bits +
-              ' bit' +
-              (work.bits === 1 ? '' : 's') +
-              ' required locally'
-          : '',
-      )
       renderBook()
       tick()
     }
