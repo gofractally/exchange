@@ -7,7 +7,7 @@ This is the review build in [psibase-pit](../psibase-pit/). Its SDK project is s
 1. Open Home on your development node. Sign in and enter `pit` under **Add an app** if it is missing. Open **pit**. The line above the book identifies the signed-in account.
 2. Select the same two token IDs in each browser and choose **View**. The local review fixture uses #11 and #2. If a new account has pending test PSI, first open Tokens, accept the token and claim it. Deposit fields use the decimal amount displayed in Tokens. Trade amounts and withdrawals use integer atoms. Check both issuers and precisions in Tokens.
 3. Choose **Enable trading** and an unused child number. Choose **This browser · P-256** on a fresh account. Enter a deposit and approve the request from Tokens. Leaving the amount empty allows setup without funding. On a node with the [Accounts update](https://github.com/gofractally/psibase/tree/codex/pit-trading-child/packages/system/Accounts/client-plugin), Accounts asks once before adding `newAccount`. Earlier clients can sign the one-time Accounts action shown under manual setup. The parent alone can create its child. The service and optional Tokens deposit are configured by the parent. Use **Check account** after a network change.
-4. Pit joins the public Chat order channel automatically when you view a market. Home’s private message permissions stay unchanged. **This market** and **Lobby** switch the text feed. The order channel follows the pair of IDs regardless of which text feed you read. **Leave room** stops discovery, refreshes and WebRTC. Viewing the book does not require a deposit. To see another trader’s order, someone has to publish a live quote on this node.
+4. Pit joins the public Chat order channel automatically when you view a market. Home’s private message permissions stay unchanged. **This market** and **Lobby** switch the text feed. The order channel follows the pair of IDs regardless of which text feed you read. **Leave room** stops discovery, refreshes and WebRTC. Viewing the book does not require a deposit. To see another trader’s order, someone has to publish a live quote on a connected node.
 5. To sell, select **Sell**, quantity and minimum total, then **Publish a firm offer**. On the other side choose **Buy**, the same quantity and an acceptable maximum total, then **Find match**. Pit searches for one exact size within the price limit. A user can stop the search up to submission. Stopping an advertisement leaves a short interval in which outstanding signatures can still be accepted. **Revoke all offers** invalidates that seat by advancing the child's `authSequence`.
 6. A running producer is required. Keep the maker’s browser session open to refresh its offers. Always check the confirmed result in Tokens. A disconnect or a failed request does not establish whether a previously submitted transaction executed.
 
@@ -38,11 +38,11 @@ psidk deploy "$RELEASE/pit" --account pit -a "$PIT_NODE" --apply --psibase "$PSI
 
 Use a fresh output directory. Deployment requires the `pit` account on the selected development chain. The account must have enough test fuel to publish its folder. If the local CLI still resolves a prior action schema, register the identical server and schema using `psibase deploy pit "$RELEASE/pit/server/pit.wasm" "$RELEASE/pit/server/pit.schema.json" --register-proxy -a "$PIT_NODE" --sign "$PIT_TEST_KEY"` and verify the exposed actions. The Accounts client plugin has its own build and deployment under the Accounts app maintainer. It is outside the Pit package. No Transact, Accounts service or Tokens consensus change is required.
 
-Install [ChatRoomLink](https://github.com/gofractally/chat/tree/3e4565246c039fe2787cd61efd63acab9faa3b66/side-channels) on the serving node. The review kit contains a folder named `roomlink` with an index and a local package. The operator installs it with `psibase install --local --package-source "$REVIEW/roomlink" ChatRoomLink -a "$PIT_NODE"`. It provides volatile room presence and WebRTC signaling only. It has no HTTP server and no privilege flags. Other nodes need their own installation. No federation between introducers is implemented.
+Install [ChatRoomLink](https://github.com/gofractally/chat/tree/632b9488f73e1b2462594e3436dfd36cb69d5423/side-channels) on the serving node. The review kit contains a folder named `roomlink` with an index and a local package. The operator installs it with `psibase install --local --package-source "$REVIEW/roomlink" ChatRoomLink -a "$PIT_NODE"`. It provides volatile room presence and WebRTC signaling only. Version 0.2 adds one operator HTTP route, with no privilege flags. Install it on each serving node and use [Chat’s federation instructions](https://github.com/gofractally/chat/blob/632b9488f73e1b2462594e3436dfd36cb69d5423/side-channels/FEDERATION.md) to connect operators. Pit uses exactly the same browser API for both cases.
 
 The local deployment uses the Accounts plugin from [214b740915](https://github.com/gofractally/psibase/commit/214b7409150e514dff5135980068f4be3cb378e5) and layers its child consent page over the existing compiled Accounts site. Rebuild Accounts from that source for a new deployment. You can also create the child manually, then let Pit configure and fund it.
 
-To sync the vendored Chat modules, use `CHAT_SOURCE=/path/to/chat sh tools/sync-chat.sh` with the Chat review branch at `3e4565246c039fe2787cd61efd63acab9faa3b66`. The SDK bundles the verifier module in the view.
+To sync the vendored Chat modules, use `CHAT_SOURCE=/path/to/chat sh tools/sync-chat.sh` with the Chat review branch at `632b9488f73e1b2462594e3436dfd36cb69d5423`. The SDK bundles the verifier module in the view.
 
 ## Integration test
 
@@ -53,6 +53,31 @@ On an isolated, disposable `pitnet.localhost` fixture, set `PIT_TEST_SOCKET` to 
 [The Playwright check](../tests/pit-browser.mjs) exports `checkTrade(sellerPage, buyerPage)`. It is a fixture helper. Supply two Pages from different contexts on the disposable HTTPS node at `home.pitnet.localhost:9173`. Use throwaway accounts named `desk` followed by six lowercase hexadecimal digits. Enable trading using the browser key, fund the seller with at least 100 atoms of #11 and the buyer with 175 atoms of #2, configure the market and keep Home's default privacy settings. The helper opens Pit, waits for automatic WebRTC discovery and spends those test amounts. It first checks that a 173 bid is displayed while the 174 minimum waits. It replaces the bid with 175 and checks for the transaction receipt and the maker’s on-chain fill. Stopping an offer only ends refreshes, so the first quote can still be used until expiry. Keep this test isolated.
 
 The local browser test with default privacy settings returned transaction `a282e0555d78867499c958739226280c42ba1f9a195222a964c51acb780d5fa1`. The other side reported the on-chain fill. A third account saw signed quotes before enabling trading. Flipping the pair inverted the displayed price and size. Switching to another pair excluded the original quotes. Leaving and rejoining restored the live book without a contact or individual invitation.
+
+## Public rooms across psinodes
+
+For the cross-node check use `checkFederatedTrade(sellerPage, buyerPage)`. One page must use `home.pitnet.localhost:9173` and the other `home.pitwest.localhost:9174`. The helper checks distinct contexts, the chain ID and block heights before the limit-order test. Use separate Psibase databases and connect their block peers. The nodes need their own ChatRoomLink installations, XIntro and working HTTPS for Home, Supervisor and browser workers. For fresh local signups provision XSignup and its own test inviter on each serving node. The two browser sessions use the same token IDs, with no manual contact or privacy changes.
+
+For a disposable local test, run the following from the Exchange checkout. Supply socket paths for separate instances with the above host names. The optional third node uses `pithub.localhost`. This helper runs the real Chat connectors over loopback TLS, generates a throwaway CA for that process and removes its files on normal shutdown. It needs Node 22 and OpenSSL 3 or newer. Stop with Ctrl-C before switching topologies.
+
+```sh
+node tests/pit-links.mjs "$CHAT_SOURCE" "$EAST_SOCKET" "$WEST_SOCKET"
+# Or use an intermediary without a trading session or a direct east-west discovery link.
+node tests/pit-links.mjs "$CHAT_SOURCE" "$EAST_SOCKET" "$WEST_SOCKET" "$HUB_SOCKET"
+```
+
+The pinned standalone nonproducing psinoder synced blocks but a transaction sent to that follower expired. To exercise signups and settlement there we used the node library's `run_embedded` and `forward_to_producers` hooks with proof verification enabled. The test-only [build helper](../tests/pit-follower.sh) needs the full source checkout with submodules and the Rust toolchain. It builds outside the checkout. Set `PSIBASE_SOURCE` to that pinned source, `PIT_FOLLOWER_OUT` to a new directory, and run `sh tests/pit-follower.sh`. Start the resulting executable with `TEST_UPSTREAM_SOCKET="$EAST_SOCKET"` and the same package prefix and follower arguments as psinoder. It forwards only signed submissions to `transact.pitnet.localhost` over the producer’s Unix socket. This is a local test fixture. A real nonproducing node needs its own submission path. No forwarding hook is needed for Chat discovery.
+
+### Results on the isolated test chain
+
+| Topology | Observed result | Test transaction |
+| --- | --- | --- |
+| Two psinodes, one outbound Chat link | A browsing user saw a signed quote before enabling trading, then submitted through the follower | `2e8ca8bed808829edfd0024f2c44a6c133d32d94c707b32db6f06838e51aab3e` |
+| Both nodes dial a third psinode | The seller waited at 174, then accepted the 175 bid | `d7f07389ebb3a1bcf13883b4194a0a771723833d09292f0413610db9ea3ad3b1` |
+| Follower restart, roles reversed | The mesh reconnected and the follower submitted the match | `c5a51cd46a909f45a8be49a478217eb2d9b4ecb5405b6ff35ef9121549f2438e` |
+| Three nodes with the disposable link launcher | Both sides reported the fill | `0d294dc136cba63712b3206b240af6401bdba5a2c8adb35d0a9f4d613f4e9d77` |
+
+After disconnecting the Chat links and reloading the pages, each account saw only itself after the 24-second presence window. The nodes kept syncing the same blocks. A different token pair received no quote. Rejoining the original pair recovered it. A rapid reload can temporarily count old sessions until they expire. These were separate processes and domains on one Mac. Internet NAT traversal, a network of independent operators and load at 500 simultaneous browsers remain untested.
 
 ## Limits of this build
 

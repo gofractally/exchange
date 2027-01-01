@@ -3,11 +3,13 @@
 // The test spends 100 and 175 atoms respectively on the test chain.
 import assert from 'node:assert/strict'
 
-const origin = 'https://home.pitnet.localhost:9173'
-const pit = 'https://pit.pitnet.localhost:9173'
+const east = 'https://home.pitnet.localhost:9173'
+const west = 'https://home.pitwest.localhost:9174'
 
 async function open(page) {
-  assert.equal(new URL(page.url()).origin, origin)
+  const origin = new URL(page.url()).origin
+  assert.ok([east, west].includes(origin), 'Only disposable local nodes')
+  const pit = origin.replace('home.', 'pit.')
   await page.goto(origin + '/@pit/')
   const frame = page.frameLocator('iframe[src^="' + pit + '/"]').first()
   const field = (id) => frame.locator('#' + id)
@@ -23,6 +25,31 @@ async function open(page) {
   const account = (await field('account').innerText()).split('+')[0]
   assert.match(account, /^desk[0-9a-f]{6}$/, 'Only disposable desk accounts')
   return { field, account }
+}
+
+export async function checkFederatedTrade(seller, buyer) {
+  const origins = [seller, buyer].map((p) => new URL(p.url()).origin)
+  assert.deepEqual(new Set(origins), new Set([east, west]))
+  const nodes = await Promise.all(
+    [seller, buyer].map(async (p) => {
+      const response = await p.request.get(
+        new URL('/common/chainid', p.url()).href,
+      )
+      assert.equal(response.status(), 200)
+      return {
+        block: Number(response.headers()['psibase-block']),
+        chain: await response.json(),
+      }
+    }),
+  )
+  assert.match(nodes[0].chain, /^[0-9a-f]{64}$/i)
+  assert.equal(nodes[0].chain, nodes[1].chain)
+  const blocks = nodes.map((node) => node.block)
+  assert.ok(
+    blocks.every((n) => n > 0) && Math.abs(blocks[0] - blocks[1]) < 5,
+    'Both local psinodes must be following the test chain',
+  )
+  return checkTrade(seller, buyer)
 }
 
 export async function checkTrade(seller, buyer) {
