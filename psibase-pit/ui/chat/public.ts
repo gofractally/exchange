@@ -1,6 +1,4 @@
-// Generic Chat public-room side channel. poll exchanges a typed Poll/Roster
-// using the embedding app's authenticated, same-origin service. No account
-// credentials, orders, room lines or conversations go through that endpoint.
+// Public Chat side channels over the dock's local subscription transport.
 import { bytes, hex, judge, rand } from './codec'
 import { createHost } from './host'
 import { carrier } from './webrtc'
@@ -39,12 +37,41 @@ async function gather(pc, answer) {
   if (!sdp || sdp.length > 3800) throw Error('No usable WebRTC description')
   return sdp
 }
+// The dock checks the sending frame and multiplexes authenticated local
+// services. No user name, app name or login token comes from this page.
+export function serviceStream(service, receive, lost) {
+  const id = hex(rand(16))
+  const target = new URL(location.origin)
+  target.hostname = 'home.' + target.hostname.slice(target.hostname.indexOf('.') + 1)
+  let closed = false
+  const post = (op, data) => {
+    if (!closed) parent.postMessage({ dock: 1, type: 'service-stream', service, id, op, data }, target.origin)
+  }
+  const message = (event) => {
+    if (closed || event.source !== parent || event.origin !== target.origin) return
+    const m = event.data
+    if (m?.dock !== 1 || m.id !== id) return
+    if (m.type === 'service-data' && m.data instanceof Uint8Array) receive(m.data)
+    if (m.type === 'service-end') lost(Error('Service stream ended: ' + m.reason))
+  }
+  window.addEventListener('message', message)
+  return {
+    open: (data) => post('open', data),
+    write: (data) => post('write', data),
+    close() {
+      window.removeEventListener('message', message)
+      post('close')
+      closed = true
+    }
+  }
+}
+
 export function publicRoom({
   module,
   chain,
   ref,
   policy,
-  poll,
+  codec,
   ice,
   update,
   receive,
@@ -58,16 +85,15 @@ export function publicRoom({
     stream,
     identity,
     timer,
-    running = false,
-    again = false
+    retry,
+    failures = 0,
+    subscription
   let members = new Map(),
     iceServers = [],
-    queue = [],
     draining = false,
     dirty = false
   const processed = new Map(),
-    links = new Map(),
-    session = rand(32)
+    links = new Map()
   const routes = carrier(refresh)
   function refresh() {
     if (alive)
@@ -77,21 +103,25 @@ export function publicRoom({
     const edge = links.get(id)
     if (edge) {
       links.delete(id)
+      clearTimeout(edge.timeout)
       routes.detach(id)
       edge.pc.close()
       refresh()
     }
   }
-  function schedule(delay) {
-    if (!alive) return
-    clearTimeout(timer)
-    timer = setTimeout(run, delay)
-  }
   function send(s) {
-    queue = queue.filter((v) => v.peer !== s.peer)
-    queue.push(s)
-    if (running) again = true
-    else schedule(0)
+    const source = subscription
+    if (source) codec.signal(s).then(source.write).catch(report)
+  }
+  function failed(id) {
+    drop(id)
+    if (!alive || !joined || retry) return
+    retry = setTimeout(() => {
+      retry = undefined
+      if (!alive || !joined) return
+      for (const peer of neighbors(members.keys(), me))
+        if (me < peer && !links.has(peer)) void link(peer)
+    }, 1200)
   }
   async function link(id, offer) {
     if (!alive || !host || links.has(id) || links.size >= 8) return
@@ -99,13 +129,15 @@ export function publicRoom({
     const edge = {
       pc,
       attempt: offer?.attempt ?? fresh(),
-      until: Date.now() + 16500,
+      timeout: setTimeout(() => {
+        if (current() && !routes.connected().includes(id)) failed(id)
+      }, 16500),
     }
     links.set(id, edge)
     const current = () => alive && links.get(id) === edge
     pc.onconnectionstatechange = () => {
       if (current() && ['failed', 'closed'].includes(pc.connectionState))
-        drop(id)
+        failed(id)
     }
     try {
       routes.attach(host, id, pc, !offer)
@@ -116,7 +148,7 @@ export function publicRoom({
       if (current())
         send({ peer: id, attempt: edge.attempt, answer: !!offer, description })
     } catch {
-      if (current()) drop(id)
+      if (current()) failed(id)
     }
   }
   async function signal(s, allowed) {
@@ -137,7 +169,7 @@ export function publicRoom({
           sdp: s.description,
         })
       } catch {
-        if (links.get(id) === edge) drop(id)
+        if (links.get(id) === edge) failed(id)
       }
     } else if (id < me) {
       if (
@@ -178,19 +210,10 @@ export function publicRoom({
       draining = false
     }
   }
-  function request(leave, send = []) {
-    return poll({
-      room: ref.room,
-      key: bytes(identity.key),
-      session,
-      leave,
-      send,
-    })
-  }
   function reset() {
     joined = false
     for (const id of [...links.keys()]) drop(id)
-    queue = []
+    me = undefined
     members.clear()
     stream?.close()
     host?.close()
@@ -199,34 +222,56 @@ export function publicRoom({
     processed.clear()
     refresh()
   }
-  async function run() {
+  function connect() {
     if (!alive) return
-    if (running) {
-      again = true
-      return
+    const source = serviceStream('roomlink', enqueue, fail)
+    subscription = source
+    let wait = Promise.resolve()
+    let pending = 0
+    const deadline = setTimeout(() => fail(Error('No snapshot from RoomLink')), 12000)
+    function fail(error) {
+      clearTimeout(deadline)
+      if (!alive || source !== subscription) return
+      source.close()
+      subscription = undefined
+      reset()
+      report(error)
+      timer = setTimeout(connect, Math.min(15000, 750 * (2 ** Math.min(failures++, 4))))
     }
-    running = true
-    let delay = 1800
-    try {
-      const result = await request(false, queue.splice(0, 8))
-      if (!alive) return
+    function enqueue(data) {
+      if (++pending > 128) return fail(Error('Room stream backlog'))
+      wait = wait.then(async () => {
+        if (source !== subscription) return
+        const event = await codec.read(data)
+        if (source !== subscription) return
+        await apply(event, source)
+        pending--
+        if (joined) {
+          clearTimeout(deadline)
+          failures = 0
+        }
+      }).catch(fail)
+    }
+    codec.open({room: ref.room, key: bytes(identity.key)}).then(source.open).catch(fail)
+  }
+  async function apply(result, source) {
       const id = String(result.id)
-      if ((me && id !== me) || result.members.length > 512)
-        throw Error('Chat room session changed')
-      me = id
-      members = new Map(
-        result.members.map((m) => [
-          String(m.id),
-          {
-            version: 1,
-            key: typeof m.key === 'string' ? m.key.toLowerCase() : hex(m.key),
-          },
-        ]),
-      )
+      if (id !== '0') {
+        if (me) throw Error('Duplicate Chat snapshot')
+        me = id
+        members.clear()
+      }
+      if (!me) throw Error('Missing Chat snapshot')
+      for (const n of result.left) members.delete(String(n))
+      for (const m of result.members) members.set(String(m.id), {
+        version: 1,
+        key: typeof m.key === 'string' ? m.key.toLowerCase() : hex(m.key),
+      })
+      if (members.size > 512) throw Error('Public room is full')
       if (members.get(me)?.key !== identity.key)
         throw Error('Chat room membership has expired')
       if (!host) {
-        host = await createHost({
+        const newHost = await createHost({
           identity,
           chain,
           actor: me,
@@ -241,11 +286,11 @@ export function publicRoom({
             requested.major === ref.major,
           send: routes.send,
         })
-        if (!alive) {
-          host.close()
-          return
-        }
-        stream = await host.forApp(ref.protocolOwner).open(ref, 'publish')
+        if (!alive || source !== subscription) return newHost.close()
+        const next = await newHost.forApp(ref.protocolOwner).open(ref, 'publish')
+        if (!alive || source !== subscription) return newHost.close()
+        host = newHost
+        stream = next
         stream.subscribe((reason) => {
           if (reason === 'changed' && alive) void drain()
         })
@@ -254,34 +299,16 @@ export function publicRoom({
       joined = true
       host.sweep()
       const ids = neighbors(members.keys(), me)
-      const open = routes.connected()
-      for (const [peer, edge] of links)
-        if (
-          !ids.includes(peer) ||
-          (!open.includes(peer) && edge.until < Date.now())
-        )
-          drop(peer)
+      for (const peer of links.keys()) if (!ids.includes(peer)) drop(peer)
       for (const s of result.inbox) void signal(s, ids)
       for (const peer of ids) if (me < peer && !links.has(peer)) void link(peer)
       refresh()
-      delay = ids.length && routes.connected().length < ids.length ? 650 : 3300
-    } catch (e) {
-      if (alive) {
-        reset()
-        report(e)
-        delay = 4400
-      }
-    } finally {
-      running = false
-      schedule(again ? 100 : delay)
-      again = false
-    }
   }
   async function start() {
     try {
       identity = await judge(await module)
       iceServers = await ice()
-      if (alive) await run()
+      if (alive) connect()
     } catch (e) {
       if (alive) report(e)
     }
@@ -302,7 +329,9 @@ export function publicRoom({
       routes.close()
       stream?.close()
       host?.close()
-      if (identity) void request(true).catch(() => {})
+      clearTimeout(retry)
+      subscription?.close()
+      subscription = undefined
     },
   }
 }

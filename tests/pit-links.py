@@ -18,9 +18,9 @@ if (len(stats) != 3 or not all(stat.S_ISSOCK(s.st_mode) for s in stats)
     sys.exit("Expected three distinct test node sockets")
 
 
-def op(node, endpoint, method="GET", **kwargs):
+def op(node, endpoint, method="GET", service="x-peers", **kwargs):
     args = ["curl", "-fsS", "--max-time", "10", "--unix-socket", paths[node],
-            "-X", method, f"http://x-peers.{hosts[node]}.localhost/{endpoint}"]
+            "-X", method, f"http://{service}.{hosts[node]}.localhost/{endpoint}"]
     if kwargs:
         args.extend(["-H", "Content-Type: application/json", "-d", json.dumps(kwargs)])
     raw = subprocess.check_output(args)
@@ -29,9 +29,11 @@ def op(node, endpoint, method="GET", **kwargs):
 
 for i in range(3):
     if op(i, "peers") or op(i, "channels"):
-        sys.exit("Use three disconnected, disposable nodes with XPeers and XTimer installed")
+        sys.exit("Use three disconnected, disposable nodes with XIntro, XPeers, XTimer and ChatRoomLink installed")
 for i in range(3):
     op(i, "channels", "PUT", services=["roomlink"])
+    if i != 1:
+        op(i, "streams", "PUT", service="x-intro", services=["roomlink"])
 for i in (1, 0):
     op(i, "connect", "POST", url=paths[i+1])
 for _ in range(50):

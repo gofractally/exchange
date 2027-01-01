@@ -192,7 +192,11 @@ async function boot() {
         every: 1000,
         perSecond: 100,
       },
-      poll: async (poll: any) => call('join_room', { poll }),
+      codec: {
+        open: async (join: any) => bytes(await call('room_open', { join })),
+        signal: async (signal: any) => bytes(await call('room_signal', { signal })),
+        read: (data: Uint8Array) => call('room_event', { data }),
+      },
       ice: async () => {
         try {
           const servers = await dock.peer.iceServers()

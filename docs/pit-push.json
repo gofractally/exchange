@@ -1,0 +1,991 @@
+{
+  "environment": "Three Psibase nodes on a single shared Mac. Two native P2P links using Unix domain sockets. Producer, transit, proof-verifying follower. No WAN, delta-only or saturation result.",
+  "versions": {
+    "psinode": "63bfd99c43c6d39d95de3b43d87fa74569378be5",
+    "Psibase": "0304b6f03e2605ce9e15dbfc3c24bf6f6a4f553b",
+    "Chat": "092d1267caf905c25400c2c8c3efb641de3d249c",
+    "Pit_release": "02d3db93eb9da63e0aa3aed0b751e6c0615a6b53fbbfe0379e494af01c923655"
+  },
+  "method": "500 distinct disposable local test accounts. One XIntro client per account, synthetic chatbench topic and 2,000-byte synthetic SDP. No browser wallets in load run. Each timed phase lasts 32 s. Active center is 24 s. Controls sample /channels approximately every 20 ms. Monitor traffic excluded from room counters. See Chat FEDERATION.md.",
+  "units": "Time arrays are median, p95, maximum in milliseconds. lag is time of first observation relative to producer. Links and lag arrays follow producer, transit, follower. Negative samples reflect observer ordering. Log intervals exclude initial height. Frame bytes exclude WebSocket framing.",
+  "setup_issue": "First producer-heavy attempt stopped during ticket creation with HTTP 500 and OS error 24. launchd default soft limit was 256. Only the producer test service was restarted with 4096 soft limit. Both final runs below completed.",
+  "prior": "pit-network.json contains historical polling observations. The earlier driver, host contention and timing differ. Compare descriptively only.",
+  "west_majority": {
+    "quiet": {
+      "event": "quiet",
+      "ms": 32009,
+      "seconds": 32,
+      "first": 18518,
+      "last": 18549,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.26,
+          20.12,
+          20.42
+        ],
+        [
+          0.31,
+          22,
+          34.63
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 0,
+        "countOut": 0,
+        "bytesIn": 0,
+        "bytesOut": 0,
+        "initial": 0,
+        "deltas": 0,
+        "signals": 0,
+        "read": 0,
+        "dup": 0,
+        "errors": 0
+      },
+      "acceptance_log_hub_to_west": {
+        "matching_accepted_ids": 31,
+        "first": 18519,
+        "last": 18549,
+        "between_followers_ms": [
+          2.0,
+          8.0,
+          8.0
+        ],
+        "last_follower_interval_ms": [
+          1000.0,
+          1038.0,
+          1079.0
+        ]
+      }
+    },
+    "joined": {
+      "event": "joined",
+      "ms": 42032,
+      "sessions": 500,
+      "accounts": 500,
+      "snapshots": 500,
+      "full": 500,
+      "sizes": [
+        500,
+        500,
+        500
+      ],
+      "errors": 0,
+      "sample": [],
+      "countIn": 16892,
+      "countOut": 500,
+      "bytesIn": 14431616,
+      "bytesOut": 54000,
+      "initial": 500,
+      "deltas": 15392,
+      "signals": 0,
+      "read": 0,
+      "dup": 0,
+      "joinMs": 10023,
+      "majority": "pitwest"
+    },
+    "idle": {
+      "event": "idle",
+      "ms": 74064,
+      "seconds": 32,
+      "first": 18560,
+      "last": 18592,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.16,
+          21.77,
+          21.8
+        ],
+        [
+          1.95,
+          22.01,
+          22.56
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 930,
+            "tx": 775,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 930,
+            "tx": 775,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 775,
+            "tx": 930,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 775,
+            "tx": 930,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 0,
+        "countOut": 0,
+        "bytesIn": 0,
+        "bytesOut": 0,
+        "initial": 0,
+        "deltas": 0,
+        "signals": 0,
+        "read": 0,
+        "dup": 0,
+        "errors": 0
+      },
+      "rosters": {
+        "sessions": 500,
+        "accounts": 500,
+        "snapshots": 500,
+        "full": 500,
+        "sizes": [
+          500,
+          500,
+          500
+        ],
+        "errors": 0,
+        "sample": []
+      },
+      "acceptance_log_hub_to_west": {
+        "matching_accepted_ids": 32,
+        "first": 18561,
+        "last": 18592,
+        "between_followers_ms": [
+          2.0,
+          3.0,
+          3.0
+        ],
+        "last_follower_interval_ms": [
+          1000.0,
+          1002.0,
+          1189.0
+        ]
+      }
+    },
+    "signaling": {
+      "event": "signaling",
+      "ms": 106070,
+      "seconds": 32,
+      "first": 18592,
+      "last": 18623,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.19,
+          41.59,
+          83.18
+        ],
+        [
+          0.08,
+          62.38,
+          83.23
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 515575,
+            "tx": 515575,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 515575,
+            "tx": 515575,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 515575,
+            "tx": 515575,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 515575,
+            "tx": 515575,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 960,
+        "countOut": 480,
+        "bytesIn": 1015680,
+        "bytesOut": 996000,
+        "initial": 0,
+        "deltas": 0,
+        "signals": 480,
+        "read": 480,
+        "dup": 0,
+        "errors": 0
+      },
+      "rosters": {
+        "sessions": 500,
+        "accounts": 500,
+        "snapshots": 500,
+        "full": 500,
+        "sizes": [
+          500,
+          500,
+          500
+        ],
+        "errors": 0,
+        "sample": []
+      },
+      "acceptance_log_hub_to_west": {
+        "matching_accepted_ids": 31,
+        "first": 18593,
+        "last": 18623,
+        "between_followers_ms": [
+          2.0,
+          4.0,
+          34.0
+        ],
+        "last_follower_interval_ms": [
+          1000.0,
+          1125.0,
+          1158.0
+        ]
+      }
+    },
+    "disconnect": {
+      "event": "disconnect",
+      "ms": 107316,
+      "removed": 499,
+      "delay": 1245,
+      "countIn": 18351,
+      "countOut": 980,
+      "bytesIn": 15487715,
+      "bytesOut": 1050000,
+      "initial": 500,
+      "deltas": 15891,
+      "signals": 480,
+      "read": 480,
+      "dup": 0,
+      "errors": 0
+    }
+  },
+  "east_majority": {
+    "quiet": {
+      "event": "quiet",
+      "ms": 32011,
+      "seconds": 32,
+      "first": 18709,
+      "last": 18741,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.15,
+          21.57,
+          21.86
+        ],
+        [
+          0.09,
+          21.76,
+          24.45
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 0,
+            "tx": 0,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 0,
+        "countOut": 0,
+        "bytesIn": 0,
+        "bytesOut": 0,
+        "initial": 0,
+        "deltas": 0,
+        "signals": 0,
+        "read": 0,
+        "dup": 0,
+        "errors": 0
+      },
+      "acceptance_log_hub_to_west": {
+        "matching_accepted_ids": 32,
+        "first": 18710,
+        "last": 18741,
+        "between_followers_ms": [
+          2.0,
+          3.0,
+          17.0
+        ],
+        "last_follower_interval_ms": [
+          1000.0,
+          1024.0,
+          1117.0
+        ]
+      }
+    },
+    "joined": {
+      "event": "joined",
+      "ms": 41193,
+      "sessions": 500,
+      "accounts": 500,
+      "snapshots": 500,
+      "full": 500,
+      "sizes": [
+        500,
+        500,
+        500
+      ],
+      "errors": 0,
+      "sample": [],
+      "countIn": 17665,
+      "countOut": 500,
+      "bytesIn": 14488045,
+      "bytesOut": 54000,
+      "initial": 500,
+      "deltas": 16165,
+      "signals": 0,
+      "read": 0,
+      "dup": 0,
+      "joinMs": 9182,
+      "majority": "pitnet"
+    },
+    "idle": {
+      "event": "idle",
+      "ms": 73207,
+      "seconds": 32,
+      "first": 18750,
+      "last": 18782,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.13,
+          21.53,
+          21.54
+        ],
+        [
+          0.16,
+          21.75,
+          28.07
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 775,
+            "tx": 775,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 775,
+            "tx": 775,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 775,
+            "tx": 775,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 775,
+            "tx": 775,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 0,
+        "countOut": 0,
+        "bytesIn": 0,
+        "bytesOut": 0,
+        "initial": 0,
+        "deltas": 0,
+        "signals": 0,
+        "read": 0,
+        "dup": 0,
+        "errors": 0
+      },
+      "rosters": {
+        "sessions": 500,
+        "accounts": 500,
+        "snapshots": 500,
+        "full": 500,
+        "sizes": [
+          500,
+          500,
+          500
+        ],
+        "errors": 0,
+        "sample": []
+      },
+      "acceptance_log_hub_to_west": {
+        "matching_accepted_ids": 32,
+        "first": 18751,
+        "last": 18782,
+        "between_followers_ms": [
+          2.0,
+          2.0,
+          21.0
+        ],
+        "last_follower_interval_ms": [
+          1000.0,
+          1003.0,
+          1095.0
+        ]
+      }
+    },
+    "signaling": {
+      "event": "signaling",
+      "ms": 105215,
+      "seconds": 32,
+      "first": 18782,
+      "last": 18814,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.17,
+          21.03,
+          21.18
+        ],
+        [
+          0.06,
+          21.52,
+          21.57
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 515575,
+            "tx": 515730,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 515575,
+            "tx": 515730,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 515730,
+            "tx": 515575,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 515730,
+            "tx": 515575,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 960,
+        "countOut": 480,
+        "bytesIn": 1015680,
+        "bytesOut": 996000,
+        "initial": 0,
+        "deltas": 0,
+        "signals": 480,
+        "read": 480,
+        "dup": 0,
+        "errors": 0
+      },
+      "rosters": {
+        "sessions": 500,
+        "accounts": 500,
+        "snapshots": 500,
+        "full": 500,
+        "sizes": [
+          500,
+          500,
+          500
+        ],
+        "errors": 0,
+        "sample": []
+      },
+      "acceptance_log_hub_to_west": {
+        "matching_accepted_ids": 32,
+        "first": 18783,
+        "last": 18814,
+        "between_followers_ms": [
+          2.0,
+          14.0,
+          18.0
+        ],
+        "last_follower_interval_ms": [
+          1000.0,
+          1132.0,
+          1158.0
+        ]
+      }
+    },
+    "disconnect": {
+      "event": "disconnect",
+      "ms": 106544,
+      "removed": 499,
+      "delay": 1329,
+      "countIn": 19124,
+      "countOut": 980,
+      "bytesIn": 15544144,
+      "bytesOut": 1050000,
+      "initial": 500,
+      "deltas": 16664,
+      "signals": 480,
+      "read": 480,
+      "dup": 0,
+      "errors": 0
+    }
+  },
+  "browser_trade": "af378e4d3b45d263c87a69f983d53ba9cab00202b9814247ee1bec6989ca561f",
+  "simultaneous": {
+    "method": "498 signed-in Pit test sockets (399 west, 99 producer) in m-2-12, and two independent Chrome contexts on opposite ends of m-2-11. Frame counters cover the 498 only. The two browsers remain connected throughout, including the quiet control. Trading began at 05:22:38.128 UTC during the signaling interval. Seller reported submission at 05:22:40.334, buyer observed the on-chain fill. Both still reported 2 participants and 1 WebRTC link.",
+    "browser_trade": "49a96e5005cd8f6188ea90ee8d1ea284900a7abb9e11fe409be6a1c32a7ca5ed",
+    "quiet": {
+      "event": "quiet",
+      "ms": 32019,
+      "seconds": 32,
+      "first": 19003,
+      "last": 19035,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.13,
+          20.76,
+          21.61
+        ],
+        [
+          2,
+          22.01,
+          42.01
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 930,
+            "tx": 930,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 930,
+            "tx": 930,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 930,
+            "tx": 930,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 930,
+            "tx": 930,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 0,
+        "countOut": 0,
+        "bytesIn": 0,
+        "bytesOut": 0,
+        "initial": 0,
+        "deltas": 0,
+        "signals": 0,
+        "read": 0,
+        "dup": 0,
+        "errors": 0
+      },
+      "acceptance_log_hub_to_west": {
+        "matching_accepted_ids": 32,
+        "first": 19004,
+        "last": 19035,
+        "between_followers_ms": [
+          2.0,
+          17.0,
+          22.0
+        ],
+        "last_follower_interval_ms": [
+          1000.0,
+          1064.0,
+          1128.0
+        ]
+      }
+    },
+    "joined": {
+      "event": "joined",
+      "ms": 40403,
+      "sessions": 498,
+      "accounts": 498,
+      "snapshots": 498,
+      "full": 498,
+      "sizes": [
+        498,
+        498,
+        498
+      ],
+      "errors": 0,
+      "sample": [],
+      "countIn": 16966,
+      "countOut": 498,
+      "bytesIn": 14331436,
+      "bytesOut": 52290,
+      "initial": 498,
+      "deltas": 15472,
+      "signals": 0,
+      "read": 0,
+      "dup": 0,
+      "joinMs": 8384,
+      "majority": "pitwest"
+    },
+    "idle": {
+      "event": "idle",
+      "ms": 72426,
+      "seconds": 32,
+      "first": 19044,
+      "last": 19076,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.15,
+          21.64,
+          21.69
+        ],
+        [
+          0.13,
+          22.06,
+          23.15
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 1705,
+            "tx": 1705,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 1705,
+            "tx": 1705,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 1705,
+            "tx": 1705,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 1705,
+            "tx": 1705,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 0,
+        "countOut": 0,
+        "bytesIn": 0,
+        "bytesOut": 0,
+        "initial": 0,
+        "deltas": 0,
+        "signals": 0,
+        "read": 0,
+        "dup": 0,
+        "errors": 0
+      },
+      "rosters": {
+        "sessions": 498,
+        "accounts": 498,
+        "snapshots": 498,
+        "full": 498,
+        "sizes": [
+          498,
+          498,
+          498
+        ],
+        "errors": 0,
+        "sample": []
+      },
+      "acceptance_log_hub_to_west": {
+        "matching_accepted_ids": 32,
+        "first": 19045,
+        "last": 19076,
+        "between_followers_ms": [
+          2.0,
+          3.0,
+          17.0
+        ],
+        "last_follower_interval_ms": [
+          1001.0,
+          1022.0,
+          1063.0
+        ]
+      }
+    },
+    "signaling": {
+      "event": "signaling",
+      "ms": 104444,
+      "seconds": 32,
+      "first": 19076,
+      "last": 19108,
+      "gaps": 0,
+      "bad": [],
+      "lag": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -0.2,
+          19.67,
+          21.26
+        ],
+        [
+          0.05,
+          21.89,
+          22.26
+        ]
+      ],
+      "links": [
+        [
+          {
+            "rx": 516505,
+            "tx": 516350,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 516505,
+            "tx": 516350,
+            "dropped": 0,
+            "txDropped": 0
+          },
+          {
+            "rx": 516350,
+            "tx": 516505,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ],
+        [
+          {
+            "rx": 516350,
+            "tx": 516505,
+            "dropped": 0,
+            "txDropped": 0
+          }
+        ]
+      ],
+      "frames": {
+        "countIn": 960,
+        "countOut": 480,
+        "bytesIn": 1015680,
+        "bytesOut": 996000,
+        "initial": 0,
+        "deltas": 0,
+        "signals": 480,
+        "read": 480,
+        "dup": 0,
+        "errors": 0
+      },
+      "rosters": {
+        "sessions": 498,
+        "accounts": 498,
+        "snapshots": 498,
+        "full": 498,
+        "sizes": [
+          498,
+          498,
+          498
+        ],
+        "errors": 0,
+        "sample": []
+      },
+      "acceptance_log_hub_to_west": {
+        "matching_accepted_ids": 32,
+        "first": 19077,
+        "last": 19108,
+        "between_followers_ms": [
+          2.0,
+          5.0,
+          15.0
+        ],
+        "last_follower_interval_ms": [
+          1000.0,
+          1013.0,
+          1019.0
+        ]
+      }
+    },
+    "disconnect": {
+      "event": "disconnect",
+      "ms": 105670,
+      "removed": 497,
+      "delay": 1225,
+      "countIn": 18423,
+      "countOut": 978,
+      "bytesIn": 15387373,
+      "bytesOut": 1048290,
+      "initial": 498,
+      "deltas": 15969,
+      "signals": 480,
+      "read": 480,
+      "dup": 0,
+      "errors": 0
+    }
+  }
+}
