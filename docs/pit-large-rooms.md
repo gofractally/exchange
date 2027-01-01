@@ -2,6 +2,8 @@
 
 ChatRoomLink 0.5 and Pit use bounded neighbor assignments for public topics. Managed rooms keep their existing membership rules. Neither XIntro nor XPeers knows how to interpret an order. See [the three-node benchmark](pit-webrtc.json) and [the network diagrams](pit-network.html).
 
+See the [verification and settlement measurements](pit-webcrypto.md) for the remaining-lifetime policy, CPU breakdown and trade delivery under load.
+
 ## What grows with the network
 
 A market is a topic scoped to a chain, app and canonical pair of asset IDs. Only subscribers need its traffic. One hundred thousand users spread across many markets is different from one hundred thousand subscribers in a single market. Under the earlier full-roster wire format, a member has an eight-byte ID and a 33-byte key. Ignoring framing, 100,000 of them cost 4.1 MB per browser and 410 GB for one round of snapshots. The new protocol sends a membership change only to the browsers whose direct neighbors change.

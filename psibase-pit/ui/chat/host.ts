@@ -22,6 +22,8 @@ function policyFor(p) {
     !valid(p.maxBytes, 960) ||
     !valid(p.ttl, 86400) ||
     !valid(p.keep, 2000) ||
+    (p.minRemainingMs !== undefined &&
+      !valid(p.minRemainingMs, p.ttl * 1000 - 1)) ||
     !valid(p.every, 3600000) ||
     !valid(p.perSecond, 1000)
   )
@@ -78,9 +80,9 @@ export async function createHost({
       grant(h.app, h.s.ref, h.access)
     )
   }
-  function notify(s) {
+  function notify(s, id) {
     s.generation++
-    for (const h of handles) if (h.s === s) h.signal('changed')
+    for (const h of handles) if (h.s === s) h.signal('changed', id)
   }
   function trim(s, time) {
     let dirty = false
@@ -105,6 +107,24 @@ export async function createHost({
       for (const [k, v] of map) if ((v.until ?? v) <= time) map.delete(k)
     if (dirty) notify(s)
   }
+  // Ephemeral channels must release payloads even when nobody sends or
+  // requests another line. Batch nearby cleanup work behind a single timer.
+  // Reads, inventory and repair always enforce the exact deadline themselves.
+  function expireIdle(s, deadline) {
+    if (!s.p.minRemainingMs || deadline >= (s.cleanupAt ?? Infinity)) return
+    clearTimeout(s.cleanup)
+    const delay = Math.max(100, deadline - now())
+    s.cleanupAt = deadline
+    s.cleanup = setTimeout(() => {
+      s.cleanupAt = undefined
+      if (stopped || streams.get(s.code) !== s) return
+      trim(s, now())
+      let next = Infinity
+      for (const expiry of s.seen.values()) next = Math.min(next, expiry)
+      expireIdle(s, next)
+    }, delay)
+    s.cleanup.unref?.()
+  }
   function sweep() {
     for (const h of handles) if (!permitted(h)) h.close()
     for (const s of streams.values()) trim(s, now())
@@ -112,28 +132,94 @@ export async function createHost({
   function ordered(s) {
     return [...s.events.values()].sort(order)
   }
-  function insert(s, time, author, line, history, origin, proof, wanted) {
-    const row = proof || standing(author, s.ref)
+  async function insert(
+    s,
+    time,
+    author,
+    line,
+    history,
+    origin,
+    proof,
+    request,
+    publisher,
+  ) {
+    const current = proof || standing(author, s.ref)
+    if (!current) return
+    if (s.pending >= (s.p.minRemainingMs && !publisher ? 8 : 64)) {
+      s.drops.busy++
+      return
+    }
+    const row = { ...current }
     if (
-      !row ||
       line.length > 2500 ||
       s.seen.size >= 8192 ||
       (s.rates.size >= 4096 && !s.rates.has(author))
     )
       return
-    const result = core.check(
-      s.scope,
-      author,
-      row,
-      time,
-      s.p,
-      s.rates.get(author) || 0,
-      history,
-      line,
-    )
+    // Each check owns its WASM result across the await. Reserve neither
+    // actor quota nor an event ID until the signature is authenticated.
+    let result
+    ++s.pending
+    try {
+      result = await core.verify(
+        s.scope,
+        author,
+        row,
+        time,
+        s.p,
+        s.rates.get(author) || 0,
+        history,
+        line,
+        () => s.drops.stale++,
+        (id, length, expiry) => {
+          // Read-only admission preview. Never charge another author's quota
+          // or reserve an ID on the authority of unauthenticated bytes.
+          if (stopped || length > s.p.maxBytes || s.seen.has(id)) return false
+          if (now() + (s.p.minRemainingMs || 0) >= expiry) {
+            s.drops.stale++
+            return false
+          }
+          if (history)
+            return (
+              !!request &&
+              request === s.asks.get(origin) &&
+              now() < request.until &&
+              (!request.ids || request.ids.has(id))
+            )
+          const ms = 1000 / s.p.perSecond
+          return (
+            time >= (s.rates.get(author) ?? 0) &&
+            (s.ingress.get('channel') ?? 0) <=
+              time + (Math.min(s.p.perSecond, 8) - 1) * ms
+          )
+        },
+      )
+    } finally {
+      --s.pending
+    }
+    if (!result || stopped || streams.get(s.code) !== s) return
+    const after = now()
+    const expires = result.expires - (s.p.minRemainingMs || 0)
+    if (after >= expires) {
+      s.drops.stale++
+      return
+    }
+    const active = proof || standing(author, s.ref)
     if (
-      !result ||
-      (wanted && !wanted.has(result.id)) ||
+      (publisher && !permitted(publisher)) ||
+      active?.key !== row.key ||
+      active.version !== row.version ||
+      !!active.admin !== !!row.admin ||
+      active.joined !== row.joined ||
+      (origin && !standing(origin, s.ref)) ||
+      ![...handles].some((h) => h.s === s && permitted(h)) ||
+      (history &&
+        (!request ||
+          request !== s.asks.get(origin) ||
+          after >= request.until)) ||
+      (request?.ids && !request.ids.has(result.id)) ||
+      s.seen.size >= 8192 ||
+      (s.rates.size >= 4096 && !s.rates.has(author)) ||
       result.bytes.length > s.p.maxBytes ||
       s.seen.has(result.id) ||
       result.at > time + 2000
@@ -158,15 +244,17 @@ export async function createHost({
     }
     const e = {
       ...result,
+      expires,
       author,
       key: row.key,
       version: row.version,
       line: line.slice(),
     }
-    s.seen.set(e.id, e.expires)
+    s.seen.set(e.id, expires)
     s.events.set(e.id, e)
+    expireIdle(s, expires)
     if (s.events.size > s.p.keep) s.events.delete(ordered(s)[0].id)
-    notify(s)
+    notify(s, e.id)
     if (!history)
       send(
         null,
@@ -272,8 +360,9 @@ export async function createHost({
       return true
     }
     const history = frame[0] === HISTORY
+    const request = history ? s.asks.get(peer) : undefined
     if (history) {
-      const a = s.asks.get(peer)
+      const a = request
       if (
         !a ||
         time >= a.until ||
@@ -289,10 +378,9 @@ export async function createHost({
       if (frame.length <= off + 33 || ![2, 3].includes(frame[off])) return false
       const key = frame.slice(off, off + 33),
         line = frame.slice(off + 33)
-      const wanted = history ? s.asks.get(peer).ids : undefined
       // Check the key binding and signed line independently of the relay.
       return publicId(key)
-        .then((author) => {
+        .then(async (author) => {
           if (
             stopped ||
             !nonzero(author) ||
@@ -301,7 +389,16 @@ export async function createHost({
           )
             return false
           const row = { key: hex(key), version: 1 }
-          return !!insert(s, now(), author, line, history, peer, row, wanted)
+          return !!(await insert(
+            s,
+            now(),
+            author,
+            line,
+            history,
+            peer,
+            row,
+            request,
+          ))
         })
         .catch(() => false)
     }
@@ -309,7 +406,16 @@ export async function createHost({
       .getBigUint64(off, true)
       .toString()
     if (!nonzero(author)) return false
-    return !!insert(s, time, author, frame.subarray(off + 8), history, peer)
+    return insert(
+      s,
+      time,
+      author,
+      frame.slice(off + 8),
+      history,
+      peer,
+      null,
+      request,
+    ).then(Boolean, () => false)
   }
   function forApp(app) {
     return Object.freeze({
@@ -367,6 +473,8 @@ export async function createHost({
             scope,
             p,
             ref,
+            pending: 0,
+            drops: { stale: 0, busy: 0 },
             generation: 0n,
             events: new Map(),
             seen: new Map(),
@@ -383,10 +491,11 @@ export async function createHost({
           app,
           s,
           access,
-          signal(reason) {
+          signal(reason, id) {
             for (const f of listeners)
               queueMicrotask(() => {
-                if (reason === 'closed' || listeners.has(f)) f(reason)
+                if (reason === 'closed') f(reason)
+                else if (listeners.has(f) && permitted(h)) f(reason, id)
               })
           },
           close() {
@@ -410,6 +519,30 @@ export async function createHost({
             check()
             listeners.add(f)
             return () => listeners.delete(f)
+          },
+          drops() {
+            check()
+            return { ...s.drops }
+          },
+          // Resolve a change notification against the current channel.
+          // Recheck access and retention, even after a slow app callback.
+          read(id) {
+            check()
+            const e = s.events.get(id)
+            if (!e) return
+            if (e.expires <= now()) {
+              s.drops.stale++
+              return
+            }
+            if (!openGossip) {
+              const row = standing(e.author, ref)
+              if (row?.key !== e.key || row.version !== e.version) return
+            }
+            return {
+              author: e.author,
+              bytes: e.bytes.slice(),
+              expires: e.expires,
+            }
           },
           async snapshot() {
             check()
@@ -481,7 +614,9 @@ export async function createHost({
               check,
             )
             check()
-            const id = line && insert(s, now(), actor, line, false, null)
+            const id =
+              line &&
+              (await insert(s, now(), actor, line, false, null, null, null, h))
             if (!id) throw Error('Channel rejected publication')
             return id
           },
@@ -512,7 +647,12 @@ export async function createHost({
     close() {
       stopped = true
       for (const h of handles) h.close()
-      for (const s of streams.values()) clearTimeout(s.gossipTimer)
+      for (const s of streams.values()) {
+        clearTimeout(s.gossipTimer)
+        clearTimeout(s.cleanup)
+        s.events.clear()
+        s.seen.clear()
+      }
       streams.clear()
     },
   })

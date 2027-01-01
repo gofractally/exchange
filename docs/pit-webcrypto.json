@@ -1,0 +1,4945 @@
+{
+  "chat": "ec3da54a81dc2dd3e9ccf6d098f51db9f755717c",
+  "psibaseReview": "0304b6f03e2605ce9e15dbfc3c24bf6f6a4f553b",
+  "pitSdkZipSha256": "ae9e18fd1814b423536fdfdc4627be7f2056f94fd80eff24216c3fbe7d9f7dc6",
+  "measures": "Times in milliseconds except timeToLastConfirmation in seconds. Latency arrays show median, p95 and maximum among successful observations. Block delta is acceptance on the second follower less the first. CPU numbers show mean cores in the sampled window. Per-second counts are grouped by scheduled issue time.",
+  "labels": {
+    "leftten": "10/s",
+    "left25": "25/s",
+    "leftlive": "100/s",
+    "leftworkers": "100/s \u00b7 worker trial",
+    "leftstage": "100/s \u00b7 pre-signed"
+  },
+  "runs": {
+    "leftten": {
+      "rate": 10,
+      "dur": 20,
+      "limit": 200,
+      "issued": 200,
+      "attempts": 200,
+      "finals": 200,
+      "failed": 0,
+      "expected": 99800,
+      "received": 99800,
+      "complete": 200,
+      "propagation": [
+        15.2,
+        43.4,
+        118.4
+      ],
+      "toTaker": [
+        11,
+        44.9,
+        94.7
+      ],
+      "remote": [
+        27.4,
+        49.9,
+        118.4
+      ],
+      "scheduledToEmit": [
+        1.28,
+        1.98,
+        12.88
+      ],
+      "tx_to_final": [
+        1564.96,
+        2020.89,
+        2110.59
+      ],
+      "schedule_to_final": [
+        1610.67,
+        2053.15,
+        2169.44
+      ],
+      "timeToLastConfirmation": 21.51,
+      "publishedDuringWindow": 200,
+      "allSettled": 9.3,
+      "graph": {
+        "webcrypto": 500,
+        "peers": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "accounts": 500,
+        "drops": {
+          "stale": 0,
+          "busy": 0,
+          "evicted": 0
+        }
+      },
+      "cpu": {
+        "load": {
+          "first": 0.987,
+          "last": 19.085,
+          "n": 16,
+          "by_process": {
+            "node_driver": 0.074,
+            "signer": 0.039,
+            "producer": 0.138,
+            "hub": 0.088,
+            "west": 0.093,
+            "chrome_renderer": 3.586,
+            "chrome_other": 1.755
+          },
+          "by_role": {
+            "chrome": 5.341,
+            "driver": 0.113,
+            "psinodes": 0.319
+          }
+        }
+      },
+      "rtc": {
+        "sent": 338815,
+        "bytes": 196848495,
+        "live": 306200,
+        "repaired": 0
+      },
+      "groups": 20,
+      "failureReasons": {},
+      "gaps": 0,
+      "matched": 31,
+      "heights": [
+        29767,
+        29797
+      ],
+      "blockDelta": [
+        23.0,
+        71.0,
+        74.0
+      ],
+      "idleDelta": [
+        3.0,
+        19.0,
+        19.0
+      ],
+      "perSecond": [
+        {
+          "second": 1,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            1.8
+          ],
+          "taker": [
+            11.9,
+            44.0,
+            44.0
+          ],
+          "queue": [
+            1.38,
+            1.78,
+            1.78
+          ],
+          "finalLatency": [
+            1604.69,
+            2058.02,
+            2058.02
+          ]
+        },
+        {
+          "second": 2,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            1001.2
+          ],
+          "taker": [
+            22.1,
+            47.8,
+            47.8
+          ],
+          "queue": [
+            1.43,
+            2.28,
+            2.28
+          ],
+          "finalLatency": [
+            1604.58,
+            2052.57,
+            2052.57
+          ]
+        },
+        {
+          "second": 3,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            2000.9
+          ],
+          "taker": [
+            10.65,
+            42.3,
+            42.3
+          ],
+          "queue": [
+            1.38,
+            2.08,
+            2.08
+          ],
+          "finalLatency": [
+            1600.7,
+            2047.44,
+            2047.44
+          ]
+        },
+        {
+          "second": 4,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            3001.3
+          ],
+          "taker": [
+            17.2,
+            94.7,
+            94.7
+          ],
+          "queue": [
+            1.13,
+            1.98,
+            1.98
+          ],
+          "finalLatency": [
+            1599.57,
+            2051.41,
+            2051.41
+          ]
+        },
+        {
+          "second": 5,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            4001.6
+          ],
+          "taker": [
+            8.65,
+            43.3,
+            43.3
+          ],
+          "queue": [
+            1.48,
+            1.88,
+            1.88
+          ],
+          "finalLatency": [
+            1596.45,
+            2042.86,
+            2042.86
+          ]
+        },
+        {
+          "second": 6,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            5001.4
+          ],
+          "taker": [
+            15.05,
+            49.9,
+            49.9
+          ],
+          "queue": [
+            1.08,
+            1.68,
+            1.68
+          ],
+          "finalLatency": [
+            1602.9,
+            2065.98,
+            2065.98
+          ]
+        },
+        {
+          "second": 7,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            6001.4
+          ],
+          "taker": [
+            11.0,
+            41.8,
+            41.8
+          ],
+          "queue": [
+            1.28,
+            2.08,
+            2.08
+          ],
+          "finalLatency": [
+            1607.38,
+            2048.94,
+            2048.94
+          ]
+        },
+        {
+          "second": 8,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            7001.3
+          ],
+          "taker": [
+            8.45,
+            40.0,
+            40.0
+          ],
+          "queue": [
+            1.38,
+            1.78,
+            1.78
+          ],
+          "finalLatency": [
+            1601.74,
+            2055.08,
+            2055.08
+          ]
+        },
+        {
+          "second": 9,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            8001.6
+          ],
+          "taker": [
+            13.3,
+            74.8,
+            74.8
+          ],
+          "queue": [
+            1.48,
+            1.88,
+            1.88
+          ],
+          "finalLatency": [
+            1594.09,
+            2034.23,
+            2034.23
+          ]
+        },
+        {
+          "second": 10,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            9002.0
+          ],
+          "taker": [
+            12.0,
+            36.3,
+            36.3
+          ],
+          "queue": [
+            1.23,
+            7.48,
+            7.48
+          ],
+          "finalLatency": [
+            1593.75,
+            2051.97,
+            2051.97
+          ]
+        },
+        {
+          "second": 11,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            10001.8
+          ],
+          "taker": [
+            4.9,
+            48.6,
+            48.6
+          ],
+          "queue": [
+            1.28,
+            1.78,
+            1.78
+          ],
+          "finalLatency": [
+            1619.46,
+            2088.65,
+            2088.65
+          ]
+        },
+        {
+          "second": 12,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            11001.2
+          ],
+          "taker": [
+            8.6,
+            44.9,
+            44.9
+          ],
+          "queue": [
+            1.28,
+            2.48,
+            2.48
+          ],
+          "finalLatency": [
+            1623.1,
+            2058.37,
+            2058.37
+          ]
+        },
+        {
+          "second": 13,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            12000.5
+          ],
+          "taker": [
+            17.2,
+            52.8,
+            52.8
+          ],
+          "queue": [
+            1.03,
+            1.58,
+            1.58
+          ],
+          "finalLatency": [
+            1605.9,
+            2051.9,
+            2051.9
+          ]
+        },
+        {
+          "second": 14,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            13001.0
+          ],
+          "taker": [
+            5.45,
+            44.9,
+            44.9
+          ],
+          "queue": [
+            1.38,
+            1.58,
+            1.58
+          ],
+          "finalLatency": [
+            1600.84,
+            2049.59,
+            2049.59
+          ]
+        },
+        {
+          "second": 15,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            14001.4
+          ],
+          "taker": [
+            13.15,
+            45,
+            45
+          ],
+          "queue": [
+            1.18,
+            12.88,
+            12.88
+          ],
+          "finalLatency": [
+            1599.23,
+            2049.05,
+            2049.05
+          ]
+        },
+        {
+          "second": 16,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            15000.4
+          ],
+          "taker": [
+            9.65,
+            47.1,
+            47.1
+          ],
+          "queue": [
+            1.28,
+            1.88,
+            1.88
+          ],
+          "finalLatency": [
+            1613.36,
+            2078.05,
+            2078.05
+          ]
+        },
+        {
+          "second": 17,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            16001.1
+          ],
+          "taker": [
+            12.25,
+            35.7,
+            35.7
+          ],
+          "queue": [
+            1.13,
+            1.78,
+            1.78
+          ],
+          "finalLatency": [
+            1610.95,
+            2043.74,
+            2043.74
+          ]
+        },
+        {
+          "second": 18,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            17001.1
+          ],
+          "taker": [
+            18.1,
+            37,
+            37
+          ],
+          "queue": [
+            1.03,
+            11.78,
+            11.78
+          ],
+          "finalLatency": [
+            1721.03,
+            2167.96,
+            2167.96
+          ]
+        },
+        {
+          "second": 19,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            18002.0
+          ],
+          "taker": [
+            10.25,
+            52.3,
+            52.3
+          ],
+          "queue": [
+            1.38,
+            1.98,
+            1.98
+          ],
+          "finalLatency": [
+            1589.07,
+            2011.37,
+            2011.37
+          ]
+        },
+        {
+          "second": 20,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            19000.6
+          ],
+          "taker": [
+            7.55,
+            46,
+            46
+          ],
+          "queue": [
+            1.28,
+            2.28,
+            2.28
+          ],
+          "finalLatency": [
+            1559.59,
+            2007.72,
+            2007.72
+          ]
+        }
+      ]
+    },
+    "left25": {
+      "rate": 25,
+      "dur": 20,
+      "limit": 500,
+      "issued": 499,
+      "attempts": 482,
+      "finals": 482,
+      "failed": 0,
+      "expected": 249500,
+      "received": 241313,
+      "complete": 138,
+      "propagation": [
+        2950.4,
+        6657.2,
+        8997.6
+      ],
+      "toTaker": [
+        3060.4,
+        7013.5,
+        8790.4
+      ],
+      "remote": [
+        3729.4,
+        7104.4,
+        8997.4
+      ],
+      "scheduledToEmit": [
+        2.16,
+        11.26,
+        173.96
+      ],
+      "tx_to_final": [
+        1543.35,
+        2013.36,
+        2232.01
+      ],
+      "schedule_to_final": [
+        4622.22,
+        8480.68,
+        10757.45
+      ],
+      "timeToLastConfirmation": 27.106,
+      "publishedDuringWindow": 499,
+      "allSettled": 17.78,
+      "graph": {
+        "webcrypto": 500,
+        "peers": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "accounts": 500,
+        "drops": {
+          "stale": 15245,
+          "busy": 0,
+          "evicted": 0
+        }
+      },
+      "cpu": {
+        "load": {
+          "first": 1.063,
+          "last": 18.703,
+          "n": 14,
+          "by_process": {
+            "node_driver": 0.108,
+            "signer": 0.094,
+            "producer": 0.231,
+            "hub": 0.132,
+            "west": 0.154,
+            "chrome_renderer": 6.157,
+            "chrome_other": 3.327
+          },
+          "by_role": {
+            "chrome": 9.484,
+            "driver": 0.202,
+            "psinodes": 0.518
+          }
+        }
+      },
+      "rtc": {
+        "sent": 722845,
+        "bytes": 431805923,
+        "live": 673623,
+        "repaired": 8824
+      },
+      "groups": 20,
+      "failureReasons": {
+        "No submission by the selected taker": 17,
+        "Channel rejected publication": 1
+      },
+      "gaps": 0,
+      "matched": 34,
+      "heights": [
+        29903,
+        29936
+      ],
+      "blockDelta": [
+        83.0,
+        167.0,
+        209.0
+      ],
+      "idleDelta": [
+        2.5,
+        3.0,
+        3.0
+      ],
+      "perSecond": [
+        {
+          "second": 1,
+          "issued": 25,
+          "final": 25,
+          "received": 12475,
+          "sent": [
+            1.9
+          ],
+          "taker": [
+            98.2,
+            306.2,
+            308.6
+          ],
+          "queue": [
+            4.46,
+            142.66,
+            173.96
+          ],
+          "finalLatency": [
+            1825.49,
+            2310.48,
+            2391.04
+          ]
+        },
+        {
+          "second": 2,
+          "issued": 25,
+          "final": 25,
+          "received": 12475,
+          "sent": [
+            1002.2
+          ],
+          "taker": [
+            415.2,
+            901.7,
+            1014.0
+          ],
+          "queue": [
+            2.36,
+            29.66,
+            38.76
+          ],
+          "finalLatency": [
+            2114.4,
+            2819.43,
+            2863.19
+          ]
+        },
+        {
+          "second": 3,
+          "issued": 25,
+          "final": 25,
+          "received": 12475,
+          "sent": [
+            2013.7
+          ],
+          "taker": [
+            784.8,
+            1410.9,
+            2196.4
+          ],
+          "queue": [
+            2.46,
+            8.46,
+            13.66
+          ],
+          "finalLatency": [
+            2362.53,
+            3278.29,
+            3435.69
+          ]
+        },
+        {
+          "second": 4,
+          "issued": 25,
+          "final": 25,
+          "received": 12475,
+          "sent": [
+            3002.3
+          ],
+          "taker": [
+            1304.1,
+            2572.8,
+            3060.5
+          ],
+          "queue": [
+            2.26,
+            11.26,
+            11.46
+          ],
+          "finalLatency": [
+            2718.95,
+            4469.55,
+            4599.49
+          ]
+        },
+        {
+          "second": 5,
+          "issued": 25,
+          "final": 25,
+          "received": 12465,
+          "sent": [
+            4003.7
+          ],
+          "taker": [
+            1640.3,
+            3964,
+            4560.0
+          ],
+          "queue": [
+            3.56,
+            98.66,
+            124.56
+          ],
+          "finalLatency": [
+            2949.42,
+            5311.12,
+            6364.23
+          ]
+        },
+        {
+          "second": 6,
+          "issued": 25,
+          "final": 25,
+          "received": 12448,
+          "sent": [
+            5001.3
+          ],
+          "taker": [
+            2501,
+            4856.8,
+            6026.8
+          ],
+          "queue": [
+            1.66,
+            2.96,
+            3.76
+          ],
+          "finalLatency": [
+            4116.5,
+            6208.45,
+            7259.21
+          ]
+        },
+        {
+          "second": 7,
+          "issued": 25,
+          "final": 25,
+          "received": 12429,
+          "sent": [
+            6002.1
+          ],
+          "taker": [
+            2711.7,
+            5931.2,
+            8617.5
+          ],
+          "queue": [
+            1.96,
+            15.56,
+            25.06
+          ],
+          "finalLatency": [
+            4210.06,
+            7430.01,
+            9854.97
+          ]
+        },
+        {
+          "second": 8,
+          "issued": 25,
+          "final": 24,
+          "received": 12325,
+          "sent": [
+            7001.6
+          ],
+          "taker": [
+            3340.05,
+            7015.6,
+            8125.1
+          ],
+          "queue": [
+            2.16,
+            4.46,
+            10.56
+          ],
+          "finalLatency": [
+            4805.8,
+            8692.22,
+            9610.41
+          ]
+        },
+        {
+          "second": 9,
+          "issued": 24,
+          "final": 23,
+          "received": 11706,
+          "sent": [
+            8001.7
+          ],
+          "taker": [
+            3087.8,
+            6033.9,
+            6124.8
+          ],
+          "queue": [
+            2.16,
+            7.86,
+            8.36
+          ],
+          "finalLatency": [
+            4619.45,
+            7108.53,
+            7847.27
+          ]
+        },
+        {
+          "second": 10,
+          "issued": 25,
+          "final": 24,
+          "received": 12027,
+          "sent": [
+            9001.3
+          ],
+          "taker": [
+            3331.85,
+            6171.8,
+            7444.1
+          ],
+          "queue": [
+            2.36,
+            8.56,
+            10.96
+          ],
+          "finalLatency": [
+            5130.28,
+            7489.35,
+            8604.79
+          ]
+        },
+        {
+          "second": 11,
+          "issued": 25,
+          "final": 25,
+          "received": 11905,
+          "sent": [
+            10001.5
+          ],
+          "taker": [
+            3424.1,
+            7046.6,
+            8005.1
+          ],
+          "queue": [
+            1.96,
+            4.06,
+            4.16
+          ],
+          "finalLatency": [
+            5175.31,
+            8459.44,
+            9522.44
+          ]
+        },
+        {
+          "second": 12,
+          "issued": 25,
+          "final": 22,
+          "received": 11843,
+          "sent": [
+            11001.4
+          ],
+          "taker": [
+            3478.2,
+            6556.5,
+            8482.8
+          ],
+          "queue": [
+            2.36,
+            3.16,
+            3.56
+          ],
+          "finalLatency": [
+            5113.36,
+            8062.11,
+            10290.06
+          ]
+        },
+        {
+          "second": 13,
+          "issued": 25,
+          "final": 22,
+          "received": 11786,
+          "sent": [
+            12001.0
+          ],
+          "taker": [
+            3584.9,
+            6420.3,
+            6448.9
+          ],
+          "queue": [
+            2.26,
+            3.56,
+            4.46
+          ],
+          "finalLatency": [
+            5247.98,
+            7719.73,
+            8298.86
+          ]
+        },
+        {
+          "second": 14,
+          "issued": 25,
+          "final": 25,
+          "received": 11716,
+          "sent": [
+            13001.2
+          ],
+          "taker": [
+            3613.4,
+            7015.9,
+            8011.7
+          ],
+          "queue": [
+            2.46,
+            5.16,
+            11.46
+          ],
+          "finalLatency": [
+            5260.29,
+            8207.97,
+            9683.82
+          ]
+        },
+        {
+          "second": 15,
+          "issued": 25,
+          "final": 24,
+          "received": 11701,
+          "sent": [
+            14001.2
+          ],
+          "taker": [
+            4345.35,
+            7739.1,
+            8790.4
+          ],
+          "queue": [
+            1.56,
+            6.66,
+            8.86
+          ],
+          "finalLatency": [
+            5963.12,
+            9198.64,
+            10752.29
+          ]
+        },
+        {
+          "second": 16,
+          "issued": 25,
+          "final": 22,
+          "received": 11589,
+          "sent": [
+            15002.1
+          ],
+          "taker": [
+            4512.5,
+            7580.6,
+            8360.7
+          ],
+          "queue": [
+            2.06,
+            7.16,
+            8.46
+          ],
+          "finalLatency": [
+            6017.63,
+            9516.93,
+            10315.48
+          ]
+        },
+        {
+          "second": 17,
+          "issued": 25,
+          "final": 25,
+          "received": 11836,
+          "sent": [
+            16001.3
+          ],
+          "taker": [
+            4330.9,
+            7949.6,
+            8136.8
+          ],
+          "queue": [
+            1.86,
+            3.26,
+            6.86
+          ],
+          "finalLatency": [
+            5931.95,
+            9516.96,
+            9717.06
+          ]
+        },
+        {
+          "second": 18,
+          "issued": 25,
+          "final": 23,
+          "received": 11481,
+          "sent": [
+            17001.5
+          ],
+          "taker": [
+            4608.7,
+            8048.2,
+            8085.3
+          ],
+          "queue": [
+            2.06,
+            2.96,
+            3.56
+          ],
+          "finalLatency": [
+            6319.95,
+            9864.04,
+            10064.1
+          ]
+        },
+        {
+          "second": 19,
+          "issued": 25,
+          "final": 25,
+          "received": 12040,
+          "sent": [
+            18001.6
+          ],
+          "taker": [
+            4146.2,
+            6689.5,
+            7538.5
+          ],
+          "queue": [
+            2.56,
+            4.26,
+            5.16
+          ],
+          "finalLatency": [
+            5755.68,
+            8423.66,
+            8782.4
+          ]
+        },
+        {
+          "second": 20,
+          "issued": 25,
+          "final": 23,
+          "received": 12116,
+          "sent": [
+            19001.4
+          ],
+          "taker": [
+            4627.7,
+            6027,
+            6292.8
+          ],
+          "queue": [
+            1.76,
+            3.86,
+            6.16
+          ],
+          "finalLatency": [
+            6117.09,
+            7743.71,
+            7983.08
+          ]
+        }
+      ]
+    },
+    "leftlive": {
+      "rate": 100,
+      "dur": 20,
+      "limit": 2000,
+      "issued": 1990,
+      "attempts": 698,
+      "finals": 698,
+      "failed": 0,
+      "expected": 998000,
+      "received": 348342,
+      "complete": 24,
+      "propagation": [
+        5857.9,
+        8723.1,
+        8999.9
+      ],
+      "toTaker": [
+        5528,
+        8706.3,
+        8995.3
+      ],
+      "remote": [
+        6278.6,
+        8813.7,
+        8999.8
+      ],
+      "scheduledToEmit": [
+        1.82,
+        4.82,
+        97.92
+      ],
+      "tx_to_final": [
+        1662.88,
+        2049.5,
+        2357.55
+      ],
+      "schedule_to_final": [
+        7207.08,
+        10484.4,
+        10858.41
+      ],
+      "timeToLastConfirmation": 30.229,
+      "publishedDuringWindow": 1990,
+      "allSettled": 23.09,
+      "graph": {
+        "webcrypto": 500,
+        "peers": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "accounts": 500,
+        "drops": {
+          "stale": 155023,
+          "busy": 0,
+          "evicted": 0
+        }
+      },
+      "cpu": {
+        "load": {
+          "first": 0.781,
+          "last": 19.783,
+          "n": 16,
+          "by_process": {
+            "node_driver": 0.172,
+            "signer": 0.268,
+            "producer": 0.314,
+            "hub": 0.137,
+            "west": 0.186,
+            "chrome_renderer": 6.115,
+            "chrome_other": 3.279
+          },
+          "by_role": {
+            "chrome": 9.394,
+            "driver": 0.44,
+            "psinodes": 0.637
+          }
+        }
+      },
+      "rtc": {
+        "sent": 872129,
+        "bytes": 519929279,
+        "live": 812358,
+        "repaired": 19389
+      },
+      "groups": 20,
+      "failureReasons": {
+        "No submission by the selected taker": 1292,
+        "Channel rejected publication": 10
+      },
+      "gaps": 0,
+      "matched": 37,
+      "heights": [
+        29624,
+        29660
+      ],
+      "blockDelta": [
+        100.0,
+        166.0,
+        407.0
+      ],
+      "idleDelta": null,
+      "perSecond": [
+        {
+          "second": 1,
+          "issued": 100,
+          "final": 90,
+          "received": 47354,
+          "sent": [
+            0.4
+          ],
+          "taker": [
+            1658.4,
+            5854.4,
+            8568.9
+          ],
+          "queue": [
+            1.97,
+            19.12,
+            43.22
+          ],
+          "finalLatency": [
+            3104.31,
+            7447.65,
+            10528.38
+          ]
+        },
+        {
+          "second": 2,
+          "issued": 100,
+          "final": 67,
+          "received": 35093,
+          "sent": [
+            1001.5
+          ],
+          "taker": [
+            3616.4,
+            8644.2,
+            8967.0
+          ],
+          "queue": [
+            1.92,
+            58.42,
+            97.92
+          ],
+          "finalLatency": [
+            5186.53,
+            10238.56,
+            10723.13
+          ]
+        },
+        {
+          "second": 3,
+          "issued": 100,
+          "final": 54,
+          "received": 22951,
+          "sent": [
+            2001.6
+          ],
+          "taker": [
+            4773.7,
+            8757.1,
+            8870
+          ],
+          "queue": [
+            1.97,
+            3.22,
+            4.62
+          ],
+          "finalLatency": [
+            6217.61,
+            10455.59,
+            10572.25
+          ]
+        },
+        {
+          "second": 4,
+          "issued": 99,
+          "final": 37,
+          "received": 19362,
+          "sent": [
+            3001.0
+          ],
+          "taker": [
+            6387.7,
+            8625.9,
+            8803.7
+          ],
+          "queue": [
+            1.62,
+            3.02,
+            4.82
+          ],
+          "finalLatency": [
+            8290.04,
+            10335.77,
+            10745.26
+          ]
+        },
+        {
+          "second": 5,
+          "issued": 99,
+          "final": 36,
+          "received": 16146,
+          "sent": [
+            4001.0
+          ],
+          "taker": [
+            6741.2,
+            8732.1,
+            8897.7
+          ],
+          "queue": [
+            1.87,
+            2.72,
+            3.32
+          ],
+          "finalLatency": [
+            8492.77,
+            10507.1,
+            10566.36
+          ]
+        },
+        {
+          "second": 6,
+          "issued": 100,
+          "final": 23,
+          "received": 12208,
+          "sent": [
+            5001.2
+          ],
+          "taker": [
+            5046.0,
+            8795.8,
+            8830.5
+          ],
+          "queue": [
+            1.62,
+            3.42,
+            3.92
+          ],
+          "finalLatency": [
+            6396.27,
+            10570.84,
+            10601.7
+          ]
+        },
+        {
+          "second": 7,
+          "issued": 98,
+          "final": 28,
+          "received": 12699,
+          "sent": [
+            6002.3
+          ],
+          "taker": [
+            7003.3,
+            8677.5,
+            8995.3
+          ],
+          "queue": [
+            1.62,
+            2.82,
+            6.22
+          ],
+          "finalLatency": [
+            8325.47,
+            10505.77,
+            10619.55
+          ]
+        },
+        {
+          "second": 8,
+          "issued": 99,
+          "final": 24,
+          "received": 12997,
+          "sent": [
+            7002.3
+          ],
+          "taker": [
+            5983.65,
+            8333.7,
+            8780.0
+          ],
+          "queue": [
+            1.72,
+            2.82,
+            7.22
+          ],
+          "finalLatency": [
+            7830.39,
+            10187.64,
+            10544.84
+          ]
+        },
+        {
+          "second": 9,
+          "issued": 100,
+          "final": 26,
+          "received": 10518,
+          "sent": [
+            8001.7
+          ],
+          "taker": [
+            7724.6,
+            8919.4,
+            8919.9
+          ],
+          "queue": [
+            1.77,
+            4.52,
+            16.32
+          ],
+          "finalLatency": [
+            9338.31,
+            10600.05,
+            10774.38
+          ]
+        },
+        {
+          "second": 10,
+          "issued": 99,
+          "final": 19,
+          "received": 12629,
+          "sent": [
+            9003.9
+          ],
+          "taker": [
+            5888.9,
+            8761.1,
+            8761.1
+          ],
+          "queue": [
+            1.62,
+            3.82,
+            7.72
+          ],
+          "finalLatency": [
+            7765.51,
+            10624.35,
+            10624.35
+          ]
+        },
+        {
+          "second": 11,
+          "issued": 100,
+          "final": 25,
+          "received": 11519,
+          "sent": [
+            10002.2
+          ],
+          "taker": [
+            6472.9,
+            8502.3,
+            8638.2
+          ],
+          "queue": [
+            2.02,
+            6.12,
+            22.72
+          ],
+          "finalLatency": [
+            8076.52,
+            10276.48,
+            10506.5
+          ]
+        },
+        {
+          "second": 12,
+          "issued": 98,
+          "final": 30,
+          "received": 12250,
+          "sent": [
+            11002.7
+          ],
+          "taker": [
+            6433.25,
+            8785.0,
+            8974.1
+          ],
+          "queue": [
+            1.97,
+            5.42,
+            8.72
+          ],
+          "finalLatency": [
+            7791.05,
+            10649.01,
+            10727.71
+          ]
+        },
+        {
+          "second": 13,
+          "issued": 100,
+          "final": 30,
+          "received": 13238,
+          "sent": [
+            12001.2
+          ],
+          "taker": [
+            6069.8,
+            8132.5,
+            8723.1
+          ],
+          "queue": [
+            1.82,
+            3.02,
+            5.32
+          ],
+          "finalLatency": [
+            7669.67,
+            10108.98,
+            10603.3
+          ]
+        },
+        {
+          "second": 14,
+          "issued": 100,
+          "final": 20,
+          "received": 12500,
+          "sent": [
+            13003.4
+          ],
+          "taker": [
+            6668.4,
+            8187.2,
+            8317.4
+          ],
+          "queue": [
+            1.72,
+            3.02,
+            4.12
+          ],
+          "finalLatency": [
+            8123.45,
+            9706.82,
+            10201.43
+          ]
+        },
+        {
+          "second": 15,
+          "issued": 100,
+          "final": 27,
+          "received": 14141,
+          "sent": [
+            14001.3
+          ],
+          "taker": [
+            6353.8,
+            8380.1,
+            8952.3
+          ],
+          "queue": [
+            2.02,
+            5.42,
+            9.52
+          ],
+          "finalLatency": [
+            8217.24,
+            10359.79,
+            10594.4
+          ]
+        },
+        {
+          "second": 16,
+          "issued": 99,
+          "final": 29,
+          "received": 12915,
+          "sent": [
+            15001.5
+          ],
+          "taker": [
+            7069.8,
+            8684.6,
+            8871.4
+          ],
+          "queue": [
+            1.72,
+            3.02,
+            4.82
+          ],
+          "finalLatency": [
+            8850.42,
+            10417.25,
+            10576.38
+          ]
+        },
+        {
+          "second": 17,
+          "issued": 99,
+          "final": 34,
+          "received": 14480,
+          "sent": [
+            16002.2
+          ],
+          "taker": [
+            5756.35,
+            8706.3,
+            8867.2
+          ],
+          "queue": [
+            1.72,
+            3.92,
+            7.72
+          ],
+          "finalLatency": [
+            7481.5,
+            10603.21,
+            10720.17
+          ]
+        },
+        {
+          "second": 18,
+          "issued": 100,
+          "final": 32,
+          "received": 15738,
+          "sent": [
+            17002.5
+          ],
+          "taker": [
+            5558.85,
+            8941.4,
+            8990.4
+          ],
+          "queue": [
+            1.92,
+            3.82,
+            8.62
+          ],
+          "finalLatency": [
+            7449.16,
+            10673.68,
+            10845.88
+          ]
+        },
+        {
+          "second": 19,
+          "issued": 100,
+          "final": 28,
+          "received": 17388,
+          "sent": [
+            18001.9
+          ],
+          "taker": [
+            6166.7,
+            8821.7,
+            8987.6
+          ],
+          "queue": [
+            2.07,
+            6.12,
+            21.92
+          ],
+          "finalLatency": [
+            8227.24,
+            10596.53,
+            10826.66
+          ]
+        },
+        {
+          "second": 20,
+          "issued": 100,
+          "final": 39,
+          "received": 22216,
+          "sent": [
+            19001.4
+          ],
+          "taker": [
+            7792.4,
+            8896.5,
+            8901.5
+          ],
+          "queue": [
+            1.72,
+            4.12,
+            7.02
+          ],
+          "finalLatency": [
+            9278.75,
+            10606.31,
+            10856.09
+          ]
+        }
+      ]
+    },
+    "leftworkers": {
+      "rate": 100,
+      "dur": 20,
+      "limit": 2000,
+      "issued": 1992,
+      "attempts": 668,
+      "finals": 221,
+      "failed": 447,
+      "expected": 998000,
+      "received": 329106,
+      "complete": 21,
+      "propagation": [
+        5638.5,
+        8474,
+        8999.6
+      ],
+      "toTaker": [
+        5445.4,
+        8682.7,
+        8992.5
+      ],
+      "remote": [
+        5949.6,
+        8661.1,
+        8999
+      ],
+      "scheduledToEmit": [
+        15.92,
+        291.42,
+        1504.52
+      ],
+      "tx_to_final": [
+        4398.97,
+        7715.99,
+        8377.58
+      ],
+      "schedule_to_final": [
+        10574.2,
+        12954.69,
+        14338.69
+      ],
+      "timeToLastConfirmation": 31.301,
+      "publishedDuringWindow": 1992,
+      "allSettled": 7.06,
+      "graph": {
+        "webcrypto": 500,
+        "peers": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "accounts": 500,
+        "drops": {
+          "stale": 148253,
+          "busy": 55124,
+          "evicted": 0
+        }
+      },
+      "cpu": {
+        "load": {
+          "first": 1.595,
+          "last": 18.504,
+          "n": 6,
+          "by_process": {
+            "node_driver": 0.117,
+            "signer": 0.247,
+            "producer": 0.166,
+            "hub": 0.065,
+            "west": 0.073,
+            "chrome_renderer": 6.941,
+            "chrome_other": 3.115
+          },
+          "by_role": {
+            "chrome": 10.056,
+            "driver": 0.364,
+            "psinodes": 0.304
+          }
+        }
+      },
+      "rtc": {
+        "sent": 865475,
+        "bytes": 514615795,
+        "live": 795758,
+        "repaired": 25808
+      },
+      "groups": 20,
+      "failureReasons": {
+        "transaction timed out": 9,
+        "\"expired\" block Some(\"The transaction expired before it was in a block.\")": 81,
+        "No submission by the selected taker": 1324,
+        "transaction has expired": 246,
+        "expired or wrong network": 111,
+        "Channel rejected publication": 8
+      },
+      "gaps": 0,
+      "matched": 37,
+      "heights": [
+        29827,
+        29863
+      ],
+      "blockDelta": [
+        36.0,
+        405.0,
+        531.0
+      ],
+      "idleDelta": null,
+      "perSecond": [
+        {
+          "second": 1,
+          "issued": 100,
+          "final": 79,
+          "received": 48427,
+          "sent": [
+            1.0
+          ],
+          "taker": [
+            1083.8,
+            5626.1,
+            8762.6
+          ],
+          "queue": [
+            148.57,
+            411.82,
+            474.22
+          ],
+          "finalLatency": [
+            3725.5,
+            10749.92,
+            13149.84
+          ]
+        },
+        {
+          "second": 2,
+          "issued": 100,
+          "final": 22,
+          "received": 29002,
+          "sent": [
+            1002.4
+          ],
+          "taker": [
+            5112.5,
+            7552.1,
+            8060.4
+          ],
+          "queue": [
+            29.97,
+            192.52,
+            228.72
+          ],
+          "finalLatency": [
+            9115.97,
+            11423.03,
+            12582.31
+          ]
+        },
+        {
+          "second": 3,
+          "issued": 100,
+          "final": 9,
+          "received": 23469,
+          "sent": [
+            2001.4
+          ],
+          "taker": [
+            4425.5,
+            7764.7,
+            8418.7
+          ],
+          "queue": [
+            2.92,
+            17.22,
+            40.32
+          ],
+          "finalLatency": [
+            8307.65,
+            14333.67,
+            14333.67
+          ]
+        },
+        {
+          "second": 4,
+          "issued": 100,
+          "final": 4,
+          "received": 18051,
+          "sent": [
+            3015.5
+          ],
+          "taker": [
+            6603.35,
+            8825.7,
+            8922.7
+          ],
+          "queue": [
+            5.82,
+            29.02,
+            48.12
+          ],
+          "finalLatency": [
+            7305.23,
+            10370.12,
+            10370.12
+          ]
+        },
+        {
+          "second": 5,
+          "issued": 100,
+          "final": 0,
+          "received": 13931,
+          "sent": [
+            4003.2
+          ],
+          "taker": [
+            6476.3,
+            7842.7,
+            8897.9
+          ],
+          "queue": [
+            6.22,
+            30.52,
+            65.72
+          ],
+          "finalLatency": []
+        },
+        {
+          "second": 6,
+          "issued": 98,
+          "final": 2,
+          "received": 8714,
+          "sent": [
+            5004.3
+          ],
+          "taker": [
+            5970.5,
+            7757.7,
+            7757.7
+          ],
+          "queue": [
+            4.97,
+            169.92,
+            201.72
+          ],
+          "finalLatency": [
+            11627.29,
+            11851.32,
+            11851.32
+          ]
+        },
+        {
+          "second": 7,
+          "issued": 99,
+          "final": 1,
+          "received": 12423,
+          "sent": [
+            6121.6
+          ],
+          "taker": [
+            6021.5,
+            8737.4,
+            8827.7
+          ],
+          "queue": [
+            8.32,
+            60.12,
+            121.62
+          ],
+          "finalLatency": [
+            10419.66,
+            10419.66,
+            10419.66
+          ]
+        },
+        {
+          "second": 8,
+          "issued": 99,
+          "final": 1,
+          "received": 9141,
+          "sent": [
+            7007.0
+          ],
+          "taker": [
+            5879.15,
+            8731.2,
+            8858.6
+          ],
+          "queue": [
+            22.72,
+            142.52,
+            163.42
+          ],
+          "finalLatency": [
+            9107.64,
+            9107.64,
+            9107.64
+          ]
+        },
+        {
+          "second": 9,
+          "issued": 100,
+          "final": 0,
+          "received": 9783,
+          "sent": [
+            8010.7
+          ],
+          "taker": [
+            6574.1,
+            7839.5,
+            7849.8
+          ],
+          "queue": [
+            10.32,
+            54.32,
+            83.62
+          ],
+          "finalLatency": []
+        },
+        {
+          "second": 10,
+          "issued": 100,
+          "final": 0,
+          "received": 12707,
+          "sent": [
+            9004.8
+          ],
+          "taker": [
+            6369.6,
+            8880.3,
+            8905.0
+          ],
+          "queue": [
+            50.47,
+            266.72,
+            306.22
+          ],
+          "finalLatency": []
+        },
+        {
+          "second": 11,
+          "issued": 100,
+          "final": 2,
+          "received": 13663,
+          "sent": [
+            10061.1
+          ],
+          "taker": [
+            6226.1,
+            8858.4,
+            8941.9
+          ],
+          "queue": [
+            73.27,
+            197.92,
+            405.62
+          ],
+          "finalLatency": [
+            11128.45,
+            12068.17,
+            12068.17
+          ]
+        },
+        {
+          "second": 12,
+          "issued": 100,
+          "final": 1,
+          "received": 12184,
+          "sent": [
+            11184.3
+          ],
+          "taker": [
+            5671.3,
+            7551.3,
+            8167.8
+          ],
+          "queue": [
+            102.32,
+            255.12,
+            1003.92
+          ],
+          "finalLatency": [
+            12779.93,
+            12779.93,
+            12779.93
+          ]
+        },
+        {
+          "second": 13,
+          "issued": 99,
+          "final": 1,
+          "received": 12068,
+          "sent": [
+            12209.7
+          ],
+          "taker": [
+            4859.2,
+            8437.3,
+            8922.3
+          ],
+          "queue": [
+            38.67,
+            535.62,
+            934.22
+          ],
+          "finalLatency": [
+            12591.95,
+            12591.95,
+            12591.95
+          ]
+        },
+        {
+          "second": 14,
+          "issued": 100,
+          "final": 1,
+          "received": 12690,
+          "sent": [
+            13003.1
+          ],
+          "taker": [
+            6721.1,
+            8761.5,
+            8860.5
+          ],
+          "queue": [
+            14.62,
+            95.82,
+            1504.52
+          ],
+          "finalLatency": [
+            13410.56,
+            13410.56,
+            13410.56
+          ]
+        },
+        {
+          "second": 15,
+          "issued": 100,
+          "final": 1,
+          "received": 11677,
+          "sent": [
+            15397.1
+          ],
+          "taker": [
+            6080.55,
+            8359.9,
+            8359.9
+          ],
+          "queue": [
+            265.42,
+            1243.42,
+            1397.12
+          ],
+          "finalLatency": [
+            11199.75,
+            11199.75,
+            11199.75
+          ]
+        },
+        {
+          "second": 16,
+          "issued": 100,
+          "final": 3,
+          "received": 12527,
+          "sent": [
+            15403.1
+          ],
+          "taker": [
+            5197.2,
+            8033.5,
+            8887.2
+          ],
+          "queue": [
+            31.52,
+            262.42,
+            403.12
+          ],
+          "finalLatency": [
+            12351.89,
+            12943.57,
+            12943.57
+          ]
+        },
+        {
+          "second": 17,
+          "issued": 100,
+          "final": 10,
+          "received": 13381,
+          "sent": [
+            16025.5
+          ],
+          "taker": [
+            6345.9,
+            8203.3,
+            8692.8
+          ],
+          "queue": [
+            7.72,
+            38.82,
+            83.62
+          ],
+          "finalLatency": [
+            12862.14,
+            13279.67,
+            13279.67
+          ]
+        },
+        {
+          "second": 18,
+          "issued": 99,
+          "final": 11,
+          "received": 11662,
+          "sent": [
+            17001.8
+          ],
+          "taker": [
+            5865.4,
+            7964.2,
+            7975.7
+          ],
+          "queue": [
+            14.92,
+            209.12,
+            255.52
+          ],
+          "finalLatency": [
+            12357.14,
+            12570.63,
+            12570.63
+          ]
+        },
+        {
+          "second": 19,
+          "issued": 99,
+          "final": 35,
+          "received": 20069,
+          "sent": [
+            18002.1
+          ],
+          "taker": [
+            6919.8,
+            8843.0,
+            8968.0
+          ],
+          "queue": [
+            11.27,
+            41.22,
+            72.32
+          ],
+          "finalLatency": [
+            11887.24,
+            13044.5,
+            13077.04
+          ]
+        },
+        {
+          "second": 20,
+          "issued": 99,
+          "final": 38,
+          "received": 23537,
+          "sent": [
+            19001.3
+          ],
+          "taker": [
+            7563.7,
+            8985.3,
+            8992.5
+          ],
+          "queue": [
+            10.72,
+            89.52,
+            165.62
+          ],
+          "finalLatency": [
+            11406.61,
+            12219.22,
+            12263.6
+          ]
+        }
+      ]
+    },
+    "leftstage": {
+      "rate": 100,
+      "dur": 8,
+      "limit": 800,
+      "issued": 776,
+      "attempts": 215,
+      "finals": 212,
+      "failed": 3,
+      "expected": 399200,
+      "received": 106880,
+      "complete": 24,
+      "propagation": [
+        2798.3,
+        5962.5,
+        7993.3
+      ],
+      "toTaker": [
+        2291.7,
+        5908.8,
+        7436.5
+      ],
+      "remote": [
+        3145.9,
+        6568.3,
+        7993.3
+      ],
+      "scheduledToEmit": [
+        -0.1,
+        0.9,
+        13.4
+      ],
+      "tx_to_final": [
+        1822.72,
+        2654.82,
+        2996.31
+      ],
+      "schedule_to_final": [
+        4284.07,
+        7544.83,
+        9295.43
+      ],
+      "timeToLastConfirmation": 9.806,
+      "publishedDuringWindow": 776,
+      "allSettled": 21.62,
+      "graph": {
+        "webcrypto": 500,
+        "peers": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "accounts": 500,
+        "drops": {
+          "stale": 62166,
+          "busy": 0,
+          "evicted": 0
+        }
+      },
+      "cpu": {
+        "load": {
+          "first": 1.109,
+          "last": 15.501,
+          "n": 13,
+          "by_process": {
+            "node_driver": 0.065,
+            "signer": 0.024,
+            "producer": 0.165,
+            "hub": 0.124,
+            "west": 0.14,
+            "chrome_renderer": 3.632,
+            "chrome_other": 2.068
+          },
+          "by_role": {
+            "chrome": 5.701,
+            "driver": 0.089,
+            "psinodes": 0.428
+          }
+        },
+        "idle": {
+          "first": -8.027,
+          "last": -3.618,
+          "n": 5,
+          "by_process": {
+            "node_driver": 0.041,
+            "signer": 0.0,
+            "producer": 0.054,
+            "hub": 0.091,
+            "west": 0.082,
+            "chrome_renderer": 0.145,
+            "chrome_other": 0.265
+          },
+          "by_role": {
+            "chrome": 0.411,
+            "driver": 0.041,
+            "psinodes": 0.227
+          }
+        }
+      },
+      "rtc": {
+        "sent": 322357,
+        "bytes": 192505129,
+        "live": 306128,
+        "repaired": 2968
+      },
+      "groups": 10,
+      "failureReasons": {
+        "transaction timed out": 3,
+        "No submission by the selected taker": 561,
+        "Channel rejected publication": 4,
+        "too late": 20
+      },
+      "gaps": 0,
+      "matched": 28,
+      "heights": [
+        29700,
+        29727
+      ],
+      "blockDelta": [
+        3.5,
+        178.0,
+        263.0
+      ],
+      "idleDelta": [
+        3.0,
+        4.0,
+        4.0
+      ],
+      "perSecond": [
+        {
+          "second": 1,
+          "issued": 100,
+          "final": 87,
+          "received": 46172,
+          "sent": [
+            1.3
+          ],
+          "taker": [
+            1504.6,
+            5952.7,
+            7436.5
+          ],
+          "queue": [
+            -0.2,
+            1.0,
+            3.7
+          ],
+          "finalLatency": [
+            3236.05,
+            7545.43,
+            9295.33
+          ]
+        },
+        {
+          "second": 2,
+          "issued": 100,
+          "final": 57,
+          "received": 30424,
+          "sent": [
+            1000.6
+          ],
+          "taker": [
+            3413.0,
+            6611.7,
+            6799.6
+          ],
+          "queue": [
+            0.0,
+            0.9,
+            1.2
+          ],
+          "finalLatency": [
+            5330.5,
+            8144.35,
+            8255.51
+          ]
+        },
+        {
+          "second": 3,
+          "issued": 100,
+          "final": 31,
+          "received": 15960,
+          "sent": [
+            1999.8
+          ],
+          "taker": [
+            3254.1,
+            5596.4,
+            5882.9
+          ],
+          "queue": [
+            -0.05,
+            0.9,
+            12.1
+          ],
+          "finalLatency": [
+            5655.08,
+            7093.68,
+            7735.63
+          ]
+        },
+        {
+          "second": 4,
+          "issued": 99,
+          "final": 17,
+          "received": 7658,
+          "sent": [
+            3000.3
+          ],
+          "taker": [
+            2466.2,
+            4340.6,
+            4340.6
+          ],
+          "queue": [
+            -0.1,
+            0.6,
+            8.7
+          ],
+          "finalLatency": [
+            4151.83,
+            5586.45,
+            5586.45
+          ]
+        },
+        {
+          "second": 5,
+          "issued": 97,
+          "final": 11,
+          "received": 3766,
+          "sent": [
+            4000.3
+          ],
+          "taker": [
+            2968.9,
+            3826.6,
+            3826.6
+          ],
+          "queue": [
+            -0.1,
+            0.7,
+            13.4
+          ],
+          "finalLatency": [
+            4314.03,
+            5715.01,
+            5715.01
+          ]
+        },
+        {
+          "second": 6,
+          "issued": 100,
+          "final": 2,
+          "received": 1792,
+          "sent": [
+            5000.3
+          ],
+          "taker": [
+            1602.45,
+            2223.3,
+            2223.3
+          ],
+          "queue": [
+            -0.1,
+            0.7,
+            11.5
+          ],
+          "finalLatency": [
+            3175.01,
+            3383.69,
+            3383.69
+          ]
+        },
+        {
+          "second": 7,
+          "issued": 100,
+          "final": 6,
+          "received": 806,
+          "sent": [
+            5999.7
+          ],
+          "taker": [
+            1101.1,
+            1982.2,
+            1982.2
+          ],
+          "queue": [
+            0.0,
+            0.9,
+            2.7
+          ],
+          "finalLatency": [
+            2749.47,
+            3374.95,
+            3374.95
+          ]
+        },
+        {
+          "second": 8,
+          "issued": 80,
+          "final": 1,
+          "received": 302,
+          "sent": [
+            7000.5
+          ],
+          "taker": [
+            727.8,
+            727.8,
+            727.8
+          ],
+          "queue": [
+            0.0,
+            0.8,
+            1.3
+          ],
+          "finalLatency": [
+            2375.09,
+            2375.09,
+            2375.09
+          ]
+        }
+      ]
+    }
+  },
+  "earlierRuns": {
+    "coupled": {
+      "rate": 100,
+      "dur": 20,
+      "limit": 2000,
+      "issued": 286,
+      "attempts": 286,
+      "finals": 15,
+      "failed": 271,
+      "expected": 998000,
+      "received": 142714,
+      "complete": 286,
+      "propagation": [
+        1804.8,
+        6601,
+        10472.2
+      ],
+      "toTaker": [
+        1647.2,
+        6679.4,
+        8806.4
+      ],
+      "remote": [
+        2108.1,
+        6433.1,
+        10392.7
+      ],
+      "scheduledToEmit": [
+        872.88,
+        2077.78,
+        2806.28
+      ],
+      "tx_to_final": [
+        7731.04,
+        10990.79,
+        10990.79
+      ],
+      "schedule_to_final": [
+        9628.83,
+        11567.89,
+        11567.89
+      ],
+      "timeToLastConfirmation": 20.778,
+      "publishedDuringWindow": 286,
+      "allSettled": 0.72,
+      "graph": {
+        "webcrypto": null,
+        "peers": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "accounts": 500,
+        "drops": null
+      },
+      "cpu": {},
+      "rtc": {
+        "sent": 458890,
+        "bytes": 275190084,
+        "live": 437861,
+        "repaired": 10
+      },
+      "groups": 20,
+      "failureReasons": {
+        "transaction has expired": 256,
+        "signer late": 1714,
+        "transaction timed out": 6,
+        "error sending request": 9
+      },
+      "gaps": 7,
+      "matched": 37,
+      "heights": [
+        27161,
+        27197
+      ],
+      "blockDelta": [
+        126.0,
+        2276.0,
+        2847.0
+      ],
+      "idleDelta": [
+        2.0,
+        3.0,
+        3.0
+      ],
+      "perSecond": [
+        {
+          "second": 1,
+          "issued": 100,
+          "final": 10,
+          "received": 49900,
+          "sent": [
+            1.8
+          ],
+          "taker": [
+            670.15,
+            4243.9,
+            5628.7
+          ],
+          "queue": [
+            1287.93,
+            1879.38,
+            2208.18
+          ],
+          "finalLatency": [
+            8091.3,
+            10087.53,
+            10087.53
+          ]
+        },
+        {
+          "second": 2,
+          "issued": 29,
+          "final": 2,
+          "received": 14471,
+          "sent": [
+            2022.0
+          ],
+          "taker": [
+            2467.3,
+            4592.4,
+            4763.6
+          ],
+          "queue": [
+            1797.88,
+            2610.58,
+            2650.38
+          ],
+          "finalLatency": [
+            7443.36,
+            8559.25,
+            8559.25
+          ]
+        },
+        {
+          "second": 3,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        },
+        {
+          "second": 4,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        },
+        {
+          "second": 5,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        },
+        {
+          "second": 6,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        },
+        {
+          "second": 7,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        },
+        {
+          "second": 8,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        },
+        {
+          "second": 9,
+          "issued": 14,
+          "final": 0,
+          "received": 6986,
+          "sent": [
+            8301.4
+          ],
+          "taker": [
+            101.05,
+            1396,
+            1396
+          ],
+          "queue": [
+            227.13,
+            1208.08,
+            1208.08
+          ],
+          "finalLatency": []
+        },
+        {
+          "second": 10,
+          "issued": 86,
+          "final": 3,
+          "received": 42914,
+          "sent": [
+            9141.0
+          ],
+          "taker": [
+            1696.5,
+            5211.1,
+            7478.7
+          ],
+          "queue": [
+            317.98,
+            1141.28,
+            1719.08
+          ],
+          "finalLatency": [
+            11433.77,
+            11435.51,
+            11435.51
+          ]
+        },
+        {
+          "second": 11,
+          "issued": 57,
+          "final": 0,
+          "received": 28443,
+          "sent": [
+            10106.7
+          ],
+          "taker": [
+            4906.5,
+            7610.0,
+            8806.4
+          ],
+          "queue": [
+            1142.78,
+            1704.08,
+            2806.28
+          ],
+          "finalLatency": []
+        },
+        {
+          "second": 12,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        },
+        {
+          "second": 13,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        },
+        {
+          "second": 14,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        },
+        {
+          "second": 15,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        },
+        {
+          "second": 16,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        },
+        {
+          "second": 17,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        },
+        {
+          "second": 18,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        },
+        {
+          "second": 19,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        },
+        {
+          "second": 20,
+          "issued": 0,
+          "final": 0,
+          "received": 0,
+          "sent": [],
+          "taker": [],
+          "queue": [],
+          "finalLatency": []
+        }
+      ]
+    },
+    "stage500": {
+      "rate": 100,
+      "dur": 8,
+      "limit": 800,
+      "issued": 800,
+      "attempts": 261,
+      "finals": 150,
+      "failed": 111,
+      "expected": 399200,
+      "received": 113791,
+      "complete": 84,
+      "propagation": [
+        6016.7,
+        14089.2,
+        14999.6
+      ],
+      "toTaker": [
+        5751.6,
+        14123.9,
+        14998.8
+      ],
+      "remote": [
+        5866.8,
+        14146.7,
+        14999.6
+      ],
+      "scheduledToEmit": [
+        1974.36,
+        3559.26,
+        4244.26
+      ],
+      "tx_to_final": [
+        2162.12,
+        2991.13,
+        4475.65
+      ],
+      "schedule_to_final": [
+        5695.08,
+        10122.36,
+        11878.28
+      ],
+      "timeToLastConfirmation": 12.648,
+      "publishedDuringWindow": 546,
+      "allSettled": 11.86,
+      "graph": {
+        "webcrypto": null,
+        "peers": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "accounts": 500,
+        "drops": null
+      },
+      "cpu": {},
+      "rtc": {
+        "sent": 404192,
+        "bytes": 241292708,
+        "live": 390158,
+        "repaired": 0
+      },
+      "groups": 10,
+      "failureReasons": {
+        "transaction timed out": 4,
+        "expired or wrong network": 107,
+        "No submission by the selected taker": 539
+      },
+      "gaps": 0,
+      "matched": 28,
+      "heights": [
+        27235,
+        27262
+      ],
+      "blockDelta": [
+        7.0,
+        528.0,
+        1280.0
+      ],
+      "idleDelta": null,
+      "perSecond": [
+        {
+          "second": 1,
+          "issued": 100,
+          "final": 90,
+          "received": 49412,
+          "sent": [
+            1.9
+          ],
+          "taker": [
+            1617.3,
+            10958.0,
+            14553.3
+          ],
+          "queue": [
+            166.41,
+            276.76,
+            370.76
+          ],
+          "finalLatency": [
+            4587.03,
+            9430.36,
+            11680.62
+          ]
+        },
+        {
+          "second": 2,
+          "issued": 100,
+          "final": 42,
+          "received": 31829,
+          "sent": [
+            1197.7
+          ],
+          "taker": [
+            7386.55,
+            13285,
+            14353.3
+          ],
+          "queue": [
+            507.76,
+            768.96,
+            959.06
+          ],
+          "finalLatency": [
+            6710.53,
+            10892.01,
+            11093.68
+          ]
+        },
+        {
+          "second": 3,
+          "issued": 100,
+          "final": 13,
+          "received": 13223,
+          "sent": [
+            2480.1
+          ],
+          "taker": [
+            10299.85,
+            14585.3,
+            14936.7
+          ],
+          "queue": [
+            1092.46,
+            1684.16,
+            1894.76
+          ],
+          "finalLatency": [
+            6648.45,
+            8572.13,
+            8572.13
+          ]
+        },
+        {
+          "second": 4,
+          "issued": 100,
+          "final": 5,
+          "received": 7149,
+          "sent": [
+            3845.9
+          ],
+          "taker": [
+            8883.35,
+            13156.5,
+            13156.5
+          ],
+          "queue": [
+            1810.81,
+            2278.46,
+            2417.86
+          ],
+          "finalLatency": [
+            7080.99,
+            7486.19,
+            7486.19
+          ]
+        },
+        {
+          "second": 5,
+          "issued": 100,
+          "final": 0,
+          "received": 4438,
+          "sent": [
+            5396.1
+          ],
+          "taker": [
+            8069.3,
+            14998.8,
+            14998.8
+          ],
+          "queue": [
+            2237.71,
+            2726.86,
+            2936.96
+          ],
+          "finalLatency": []
+        },
+        {
+          "second": 6,
+          "issued": 100,
+          "final": 0,
+          "received": 2847,
+          "sent": [
+            7006.4
+          ],
+          "taker": [
+            10685.7,
+            14862.2,
+            14862.2
+          ],
+          "queue": [
+            2630.86,
+            3159.26,
+            3269.36
+          ],
+          "finalLatency": []
+        },
+        {
+          "second": 7,
+          "issued": 100,
+          "final": 0,
+          "received": 2577,
+          "sent": [
+            8273.7
+          ],
+          "taker": [
+            10771.5,
+            13901.5,
+            13901.5
+          ],
+          "queue": [
+            2938.01,
+            3518.16,
+            3662.26
+          ],
+          "finalLatency": []
+        },
+        {
+          "second": 8,
+          "issued": 100,
+          "final": 0,
+          "received": 2316,
+          "sent": [
+            9417.2
+          ],
+          "taker": [
+            11503.7,
+            14340.8,
+            14340.8
+          ],
+          "queue": [
+            3373.96,
+            4073.66,
+            4244.26
+          ],
+          "finalLatency": []
+        }
+      ]
+    },
+    "ten500": {
+      "rate": 10,
+      "dur": 20,
+      "limit": 200,
+      "issued": 200,
+      "attempts": 200,
+      "finals": 200,
+      "failed": 0,
+      "expected": 99800,
+      "received": 99800,
+      "complete": 200,
+      "propagation": [
+        26,
+        50.7,
+        110.8
+      ],
+      "toTaker": [
+        22.6,
+        49.4,
+        93.2
+      ],
+      "remote": [
+        35.1,
+        55.7,
+        110.8
+      ],
+      "scheduledToEmit": [
+        1.18,
+        1.78,
+        2.48
+      ],
+      "tx_to_final": [
+        1564.89,
+        2011.52,
+        2046.24
+      ],
+      "schedule_to_final": [
+        1609.18,
+        2055.7,
+        2072.92
+      ],
+      "timeToLastConfirmation": 21.247,
+      "publishedDuringWindow": 200,
+      "allSettled": 9.41,
+      "graph": {
+        "webcrypto": null,
+        "peers": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "accounts": 500,
+        "drops": null
+      },
+      "cpu": {},
+      "rtc": {
+        "sent": 338680,
+        "bytes": 196580120,
+        "live": 306200,
+        "repaired": 0
+      },
+      "groups": 20,
+      "failureReasons": {},
+      "gaps": 0,
+      "matched": 32,
+      "heights": [
+        27332,
+        27363
+      ],
+      "blockDelta": [
+        15.0,
+        58.0,
+        76.0
+      ],
+      "idleDelta": null,
+      "perSecond": [
+        {
+          "second": 1,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            1.8
+          ],
+          "taker": [
+            14.7,
+            41.9,
+            41.9
+          ],
+          "queue": [
+            1.28,
+            1.78,
+            1.78
+          ],
+          "finalLatency": [
+            1603.64,
+            2053.23,
+            2053.23
+          ]
+        },
+        {
+          "second": 2,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            1001.4
+          ],
+          "taker": [
+            26.35,
+            51.8,
+            51.8
+          ],
+          "queue": [
+            1.38,
+            2.48,
+            2.48
+          ],
+          "finalLatency": [
+            1603.15,
+            2053.78,
+            2053.78
+          ]
+        },
+        {
+          "second": 3,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            2001.3
+          ],
+          "taker": [
+            21.05,
+            41.8,
+            41.8
+          ],
+          "queue": [
+            1.23,
+            1.78,
+            1.78
+          ],
+          "finalLatency": [
+            1604.9,
+            2054.32,
+            2054.32
+          ]
+        },
+        {
+          "second": 4,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            3001.6
+          ],
+          "taker": [
+            24.35,
+            93.2,
+            93.2
+          ],
+          "queue": [
+            1.38,
+            1.58,
+            1.58
+          ],
+          "finalLatency": [
+            1611.12,
+            2061.42,
+            2061.42
+          ]
+        },
+        {
+          "second": 5,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            4000.5
+          ],
+          "taker": [
+            14.2,
+            51.5,
+            51.5
+          ],
+          "queue": [
+            1.18,
+            1.58,
+            1.58
+          ],
+          "finalLatency": [
+            1609.68,
+            2059.14,
+            2059.14
+          ]
+        },
+        {
+          "second": 6,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            5001.5
+          ],
+          "taker": [
+            29.4,
+            50.8,
+            50.8
+          ],
+          "queue": [
+            1.38,
+            1.78,
+            1.78
+          ],
+          "finalLatency": [
+            1601.0,
+            2051.33,
+            2051.33
+          ]
+        },
+        {
+          "second": 7,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            6001.4
+          ],
+          "taker": [
+            18.3,
+            47.3,
+            47.3
+          ],
+          "queue": [
+            1.38,
+            1.98,
+            1.98
+          ],
+          "finalLatency": [
+            1599.46,
+            2048.74,
+            2048.74
+          ]
+        },
+        {
+          "second": 8,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            7001.6
+          ],
+          "taker": [
+            29.0,
+            50.4,
+            50.4
+          ],
+          "queue": [
+            1.03,
+            1.68,
+            1.68
+          ],
+          "finalLatency": [
+            1612.24,
+            2062.02,
+            2062.02
+          ]
+        },
+        {
+          "second": 9,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            8001.5
+          ],
+          "taker": [
+            17.2,
+            69.2,
+            69.2
+          ],
+          "queue": [
+            1.18,
+            1.68,
+            1.68
+          ],
+          "finalLatency": [
+            1621.3,
+            2071.85,
+            2071.85
+          ]
+        },
+        {
+          "second": 10,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            9000.6
+          ],
+          "taker": [
+            22.55,
+            46.4,
+            46.4
+          ],
+          "queue": [
+            1.08,
+            1.78,
+            1.78
+          ],
+          "finalLatency": [
+            1604.8,
+            2054.37,
+            2054.37
+          ]
+        },
+        {
+          "second": 11,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            10000.5
+          ],
+          "taker": [
+            16.1,
+            41.8,
+            41.8
+          ],
+          "queue": [
+            1.23,
+            1.88,
+            1.88
+          ],
+          "finalLatency": [
+            1600.29,
+            2049.53,
+            2049.53
+          ]
+        },
+        {
+          "second": 12,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            11000.9
+          ],
+          "taker": [
+            34.8,
+            48.7,
+            48.7
+          ],
+          "queue": [
+            1.08,
+            1.48,
+            1.48
+          ],
+          "finalLatency": [
+            1604.69,
+            2055.06,
+            2055.06
+          ]
+        },
+        {
+          "second": 13,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            12001.5
+          ],
+          "taker": [
+            27.4,
+            51.2,
+            51.2
+          ],
+          "queue": [
+            0.73,
+            1.48,
+            1.48
+          ],
+          "finalLatency": [
+            1606.2,
+            2057.1,
+            2057.1
+          ]
+        },
+        {
+          "second": 14,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            13000.8
+          ],
+          "taker": [
+            30.35,
+            47.2,
+            47.2
+          ],
+          "queue": [
+            0.93,
+            1.68,
+            1.68
+          ],
+          "finalLatency": [
+            1615.13,
+            2064.8,
+            2064.8
+          ]
+        },
+        {
+          "second": 15,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            14001.4
+          ],
+          "taker": [
+            27.45,
+            61.4,
+            61.4
+          ],
+          "queue": [
+            1.38,
+            1.78,
+            1.78
+          ],
+          "finalLatency": [
+            1608.47,
+            2057.1,
+            2057.1
+          ]
+        },
+        {
+          "second": 16,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            15000.6
+          ],
+          "taker": [
+            24.6,
+            59.0,
+            59.0
+          ],
+          "queue": [
+            0.93,
+            1.98,
+            1.98
+          ],
+          "finalLatency": [
+            1604.3,
+            2055.11,
+            2055.11
+          ]
+        },
+        {
+          "second": 17,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            16000.7
+          ],
+          "taker": [
+            16.15,
+            38.6,
+            38.6
+          ],
+          "queue": [
+            1.13,
+            1.58,
+            1.58
+          ],
+          "finalLatency": [
+            1615.04,
+            2064.81,
+            2064.81
+          ]
+        },
+        {
+          "second": 18,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            17001.1
+          ],
+          "taker": [
+            22.75,
+            41.4,
+            41.4
+          ],
+          "queue": [
+            1.08,
+            1.98,
+            1.98
+          ],
+          "finalLatency": [
+            1610.9,
+            2060.81,
+            2060.81
+          ]
+        },
+        {
+          "second": 19,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            18000.7
+          ],
+          "taker": [
+            22.9,
+            49.4,
+            49.4
+          ],
+          "queue": [
+            1.18,
+            1.58,
+            1.58
+          ],
+          "finalLatency": [
+            1594.73,
+            2045.63,
+            2045.63
+          ]
+        },
+        {
+          "second": 20,
+          "issued": 10,
+          "final": 10,
+          "received": 4990,
+          "sent": [
+            19001.2
+          ],
+          "taker": [
+            17.0,
+            58.2,
+            58.2
+          ],
+          "queue": [
+            0.78,
+            1.58,
+            1.58
+          ],
+          "finalLatency": [
+            1595.07,
+            2045.27,
+            2045.27
+          ]
+        }
+      ]
+    },
+    "matched500": {
+      "rate": 100,
+      "dur": 60,
+      "limit": 6000,
+      "issued": 0,
+      "attempts": 6000,
+      "finals": 6000,
+      "failed": 0,
+      "expected": 0,
+      "received": 0,
+      "complete": 0,
+      "propagation": [],
+      "toTaker": [],
+      "remote": [],
+      "scheduledToEmit": [],
+      "tx_to_final": [
+        1532.87,
+        1982.11,
+        2075.28
+      ],
+      "schedule_to_final": [
+        1536.81,
+        1985.23,
+        2078.0
+      ],
+      "timeToLastConfirmation": 61.498,
+      "publishedDuringWindow": null,
+      "allSettled": 97.56,
+      "graph": {
+        "webcrypto": null,
+        "peers": 500,
+        "component": 500,
+        "edges": 1015,
+        "cross": 24,
+        "accounts": 500,
+        "drops": null
+      },
+      "cpu": {
+        "load": {
+          "first": 5.882,
+          "last": 59.776,
+          "n": 50,
+          "by_process": {
+            "node_driver": 0.036,
+            "signer": 0.277,
+            "producer": 0.61,
+            "hub": 0.179,
+            "west": 0.204,
+            "chrome_renderer": 0.174,
+            "chrome_other": 0.28
+          },
+          "by_role": {
+            "chrome": 0.454,
+            "driver": 0.313,
+            "psinodes": 0.993
+          }
+        }
+      },
+      "rtc": {
+        "sent": 0,
+        "bytes": 0,
+        "live": 0,
+        "repaired": 0
+      },
+      "groups": 20,
+      "failureReasons": {},
+      "gaps": 0,
+      "matched": 68,
+      "heights": [
+        27402,
+        27469
+      ],
+      "blockDelta": [
+        130.5,
+        187.0,
+        231.0
+      ],
+      "idleDelta": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "perSecond": [
+        {
+          "second": 1,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            0.7
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1528.21,
+            1975.9,
+            2024.25
+          ]
+        },
+        {
+          "second": 2,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            1000.6
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1523.06,
+            1971.36,
+            2021.76
+          ]
+        },
+        {
+          "second": 3,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            2000.3
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1528.07,
+            1977.14,
+            2021.48
+          ]
+        },
+        {
+          "second": 4,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            3000.4
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1533.79,
+            1979.1,
+            2028.37
+          ]
+        },
+        {
+          "second": 5,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            4000.2
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1533.51,
+            1970.39,
+            2021.32
+          ]
+        },
+        {
+          "second": 6,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            5000.3
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1528.36,
+            1972.88,
+            2026.66
+          ]
+        },
+        {
+          "second": 7,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            6000.3
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1542.0,
+            1980.53,
+            2035.34
+          ]
+        },
+        {
+          "second": 8,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            7000.9
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1531.98,
+            1979.39,
+            2025.52
+          ]
+        },
+        {
+          "second": 9,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            8000.8
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1529.84,
+            1976.5,
+            2027.84
+          ]
+        },
+        {
+          "second": 10,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            9000.8
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1527.59,
+            1971.86,
+            2024.76
+          ]
+        },
+        {
+          "second": 11,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            10000.8
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1528.94,
+            1974.18,
+            2023.13
+          ]
+        },
+        {
+          "second": 12,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            11000.8
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1533.95,
+            1982.31,
+            2026.71
+          ]
+        },
+        {
+          "second": 13,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            12000.5
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1529.75,
+            1977.34,
+            2023.91
+          ]
+        },
+        {
+          "second": 14,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            13000.8
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1533.68,
+            1975.68,
+            2029.68
+          ]
+        },
+        {
+          "second": 15,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            14000.0
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1532.45,
+            1978.35,
+            2030.32
+          ]
+        },
+        {
+          "second": 16,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            14999.9
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1532.08,
+            1976.62,
+            2023.28
+          ]
+        },
+        {
+          "second": 17,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            16000.6
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1533.1,
+            1981.21,
+            2032.97
+          ]
+        },
+        {
+          "second": 18,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            17000.8
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1544.08,
+            1989.18,
+            2042.8
+          ]
+        },
+        {
+          "second": 19,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            18000.3
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1580.84,
+            2024.29,
+            2077.78
+          ]
+        },
+        {
+          "second": 20,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            19000.0
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1548.25,
+            1982.1,
+            2037.45
+          ]
+        },
+        {
+          "second": 21,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            20000.1
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1530.91,
+            1977.68,
+            2029.31
+          ]
+        },
+        {
+          "second": 22,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            21000.6
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1529.49,
+            1976.24,
+            2028.51
+          ]
+        },
+        {
+          "second": 23,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            22000.6
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1531.33,
+            1979.2,
+            2028.76
+          ]
+        },
+        {
+          "second": 24,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            23000.1
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1533.98,
+            1979.78,
+            2028.12
+          ]
+        },
+        {
+          "second": 25,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            24000.1
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1534.45,
+            1973.45,
+            2024.37
+          ]
+        },
+        {
+          "second": 26,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            24999.9
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1534.48,
+            1984.02,
+            2025.38
+          ]
+        },
+        {
+          "second": 27,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            26000.4
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1528.71,
+            1979.3,
+            2021.89
+          ]
+        },
+        {
+          "second": 28,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            27000.2
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1528.53,
+            1978.01,
+            2025.18
+          ]
+        },
+        {
+          "second": 29,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            27999.8
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1531.08,
+            1975.28,
+            2026.2
+          ]
+        },
+        {
+          "second": 30,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            29000.8
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1546.24,
+            1989.18,
+            2043.37
+          ]
+        },
+        {
+          "second": 31,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            30000.3
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1529.84,
+            1973.93,
+            2023.01
+          ]
+        },
+        {
+          "second": 32,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            31000.4
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1531.01,
+            1975.21,
+            2027.29
+          ]
+        },
+        {
+          "second": 33,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            31999.9
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1544.79,
+            1990.33,
+            2041.89
+          ]
+        },
+        {
+          "second": 34,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            33000.1
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1535.43,
+            1982.66,
+            2026.2
+          ]
+        },
+        {
+          "second": 35,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            34000.1
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1543.51,
+            1982.37,
+            2041.63
+          ]
+        },
+        {
+          "second": 36,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            35000.6
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1538.23,
+            1982.46,
+            2026.12
+          ]
+        },
+        {
+          "second": 37,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            36000.0
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1534.97,
+            1982.82,
+            2031.59
+          ]
+        },
+        {
+          "second": 38,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            37000.8
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1547.55,
+            1988.34,
+            2044.27
+          ]
+        },
+        {
+          "second": 39,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            38000.8
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1537.02,
+            1979.75,
+            2030.16
+          ]
+        },
+        {
+          "second": 40,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            39000.9
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1543.93,
+            1986.88,
+            2034.46
+          ]
+        },
+        {
+          "second": 41,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            40000.4
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1537.59,
+            1975.19,
+            2033.71
+          ]
+        },
+        {
+          "second": 42,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            41000.8
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1537.83,
+            1987.05,
+            2035.57
+          ]
+        },
+        {
+          "second": 43,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            42000.6
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1534.5,
+            1978.38,
+            2027.25
+          ]
+        },
+        {
+          "second": 44,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            43000.9
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1539.65,
+            1982.18,
+            2028.55
+          ]
+        },
+        {
+          "second": 45,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            44000.5
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1539.28,
+            1985.69,
+            2034.85
+          ]
+        },
+        {
+          "second": 46,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            45000.7
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1534.09,
+            1980.98,
+            2030.81
+          ]
+        },
+        {
+          "second": 47,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            46000.7
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1534.19,
+            1978.78,
+            2024.97
+          ]
+        },
+        {
+          "second": 48,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            47000.4
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1534.37,
+            1978.31,
+            2027.4
+          ]
+        },
+        {
+          "second": 49,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            48000.1
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1534.92,
+            1983.9,
+            2027.96
+          ]
+        },
+        {
+          "second": 50,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            49000.8
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1530.24,
+            1974.69,
+            2024.96
+          ]
+        },
+        {
+          "second": 51,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            49999.9
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1546.6,
+            1998.0,
+            2046.13
+          ]
+        },
+        {
+          "second": 52,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            51001.6
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1534.78,
+            1981.48,
+            2028.84
+          ]
+        },
+        {
+          "second": 53,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            51999.8
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1538.29,
+            1977.6,
+            2028.55
+          ]
+        },
+        {
+          "second": 54,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            53000.1
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1534.2,
+            1985.2,
+            2034.0
+          ]
+        },
+        {
+          "second": 55,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            54000.5
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1538.85,
+            1989.83,
+            2033.04
+          ]
+        },
+        {
+          "second": 56,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            55000.5
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1540.48,
+            1981.34,
+            2027.27
+          ]
+        },
+        {
+          "second": 57,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            56000.5
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1539.39,
+            1981.59,
+            2034.4
+          ]
+        },
+        {
+          "second": 58,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            57000.1
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1540.88,
+            1982.63,
+            2038.0
+          ]
+        },
+        {
+          "second": 59,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            58000.3
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1529.52,
+            1972.02,
+            2026.97
+          ]
+        },
+        {
+          "second": 60,
+          "issued": 0,
+          "final": 100,
+          "received": 0,
+          "sent": [
+            59000.6
+          ],
+          "taker": [],
+          "queue": [],
+          "finalLatency": [
+            1519.83,
+            1964.27,
+            2012.95
+          ]
+        }
+      ]
+    }
+  },
+  "verifier": {
+    "chrome": "159.0.8154.113",
+    "concurrency": 16,
+    "workerCountPerRound": 3000,
+    "workerRounds": {
+      "0": [
+        194.20000004768372,
+        190.39999997615814,
+        190.29999995231628,
+        188.39999997615814,
+        194.89999997615814,
+        195.70000004768372
+      ],
+      "1": [
+        214,
+        216.39999997615814,
+        214.10000002384186,
+        218.60000002384186,
+        229.20000004768372,
+        218.60000002384186
+      ],
+      "4": [
+        64.39999997615814,
+        62.10000002384186,
+        65.20000004768372,
+        60.199999928474426,
+        63.89999997615814,
+        62.89999997615814
+      ]
+    },
+    "count": 1000,
+    "keys": 32,
+    "body": 206,
+    "roundMs": {
+      "webcrypto": [
+        64.10000002384186,
+        63.89999997615814,
+        63.39999997615814,
+        63.299999952316284,
+        63.299999952316284
+      ],
+      "wasm": [
+        609.8999999761581,
+        596.3999999761581,
+        590.7000000476837,
+        587.5,
+        591.3000000715256
+      ]
+    },
+    "wasmMs": 0.5913000000715256,
+    "webcryptoMs": 0.06339999997615814,
+    "speedup": 9.326498427348369
+  },
+  "workerMedianMs": {
+    "0": 192.3,
+    "1": 217.5,
+    "4": 63.4
+  },
+  "longQuote": {
+    "issued": 1798791470,
+    "until": 1798791515,
+    "tx": "5eb060956b7fc89d07cafa00a89da4e22256a0263483ea486fa9ba9a64ef3db1",
+    "height": 29600,
+    "bid": "000073a08bdd9c62bae6e1aa649eb5d3a96d203bf89e868dc17a4443ad993cd9",
+    "at": 1798791476140.821,
+    "final": 1798791478003.319
+  }
+}
