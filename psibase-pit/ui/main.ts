@@ -105,6 +105,8 @@ async function boot() {
       .forEach((e) => e.setAttribute('disabled', ''))
     txt('rows', 'Sign in to discover public quotes.')
     txt('lines', 'Sign in to open Chat.')
+    txt('floor', 'Sign in to Home to join this market automatically.')
+    show('leave', false)
     txt('start', 'Sign in through Home')
     status('Sign in through Home, then open Pit to join the floor.')
     return
