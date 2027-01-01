@@ -398,4 +398,4 @@ impl ApiHandler for Pit {
         .await
     }
 }
-psibase_client_plugin::export! {contract:4, interfaces:[api::Tag],tables:[],dispatch: |m:psibase_client_plugin::Incoming|async move {api_dispatch(&Pit,&m.method,&m.body).await},}
+psibase_client_plugin::export! {contract:6, interfaces:[api::Tag],tables:[],dispatch: |m:psibase_client_plugin::Incoming|async move {api_dispatch(&Pit,&m.method,&m.body).await},}

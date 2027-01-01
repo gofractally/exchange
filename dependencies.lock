@@ -19,7 +19,7 @@
       ]
     },
     "transact": {
-      "sha256": "e1d13e9398b4e07e24daa4c9e7bddb4180279bbed613dc9eb1a4c8de5cd53309",
+      "sha256": "6bd0db7c03f7c0dd5220d5905b573d00117c7cc2eb6150e7a5b6fcef6e67e387",
       "methods": [
         "runAs"
       ]
@@ -55,7 +55,11 @@
     },
     "deps/accounts": {
       "publisher": "accounts",
-      "handle": "bafybeifdlbrcjzqfjicboxamlaflulfdv7wquzvf7wf5emlkgcoeslvjqa"
+      "handle": "bafybeibpf7r24q7ylfvwonttqtt2epz4qydq3ldjrh63bectt74lomrebq",
+      "revision": "fc4362a45b636aa684bd12a02534e6c01d653c6c",
+      "locations": [
+        "https://github.com/gofractally/accounts/tree/fc4362a45b636aa684bd12a02534e6c01d653c6c/deps/accounts"
+      ]
     },
     "deps/tokens": {
       "publisher": "tokens",
@@ -67,11 +71,19 @@
     },
     "deps/transact": {
       "publisher": "transact",
-      "handle": "bafybeicevnqxmqbqtgs544qawededyfpv42lcslc3txlyck3yeaplnx7ni"
+      "handle": "bafybeigk5pry5jyakhb4twj2hnz35dflgsmreoeqrk5xk23bpcaxcy4qoe",
+      "revision": "cd70bc1b53f18698d7d786fffcf5058c7f6a9f29",
+      "locations": [
+        "https://github.com/gofractally/psinet/tree/cd70bc1b53f18698d7d786fffcf5058c7f6a9f29/deps/transact"
+      ]
     },
     "deps/verify-r1": {
       "publisher": "verify-r1",
-      "handle": "bafybeihjpcw2xxaqw6mjimwycslhrcig3kppkwbwyyq7wiaizebudijq3u"
+      "handle": "bafybeihjpcw2xxaqw6mjimwycslhrcig3kppkwbwyyq7wiaizebudijq3u",
+      "revision": "cd70bc1b53f18698d7d786fffcf5058c7f6a9f29",
+      "locations": [
+        "https://github.com/gofractally/psinet/tree/cd70bc1b53f18698d7d786fffcf5058c7f6a9f29/deps/verify-r1"
+      ]
     },
     "libraries/tokens-service": {
       "publisher": "tokens",
