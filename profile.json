@@ -1,0 +1,8 @@
+{
+  "name": "Pit",
+  "summary": "Trade tokens from isolated accounts with short-lived signed offers.",
+  "category": "money",
+  "links": {
+    "source": "https://github.com/gofractally/exchange/tree/codex/pit-markets/psibase-pit"
+  }
+}

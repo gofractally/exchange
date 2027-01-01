@@ -1,0 +1,15 @@
+[package]
+name = "pit-client"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+psibase_client_plugin = "*"
+psio = "*"
+psibase = "*"
+tokens-client-api = { path = "../../libraries/tokens-client-api", version = "=0.29.0" }
