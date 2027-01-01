@@ -2,7 +2,7 @@
 
 ChatRoomLink 0.5 and Pit use bounded neighbor assignments for public topics. Managed rooms keep their existing membership rules. Neither XIntro nor XPeers knows how to interpret an order. See [the three-node benchmark](pit-webrtc.json) and [the network diagrams](pit-network.html).
 
-See the [verification and settlement measurements](pit-webcrypto.md) for the remaining-lifetime policy, CPU breakdown and trade delivery under load.
+See the [current WebRTC transport report](pit-pull.md) for 500 real peers, and the [verification and settlement measurements](pit-webcrypto.md) for the remaining-lifetime policy, CPU breakdown and trade delivery under load.
 
 ## What grows with the network
 
@@ -15,7 +15,7 @@ A bounded graph needs connectivity, alternate paths and repair. Eight links per 
 1. **Discover a topic.** A node holds its own local sockets. It gossips the first eight bridge endpoints for each active topic across its existing XPeers links. Changes to other local positions do not require a new advertisement. Each advertisement expires. Sequence numbers suppress duplicates and the eight-hop limit bounds propagation. There are no roster pages.
 2. **Assign edges.** Locally, a binary tree plus a second set of deterministic edges bounds the number of neighbors. Sites form a ring with additional links across larger gaps. Each browser receives only its own ID and changes to at most eight direct neighbors. The last local slot fills a vacancy. This avoids reshuffling an entire room after one departure. The UI reports open links, since a browser cannot know the exact population.
 3. **Verify the author.** A live line carries its original public session key. The receiver derives a short routing ID from the key and verifies the scope-bound signature under the full key. It can accept an author it has never connected to. This public identity has no spending authority. Pit checks the maker's own authorization separately. The managed-room host still consults its supplied membership source.
-4. **Propagate and repair.** Verified, unexpired messages are forwarded to other neighbors. Receivers suppress duplicate application delivery. A bounded inventory announces up to 32 recent IDs when a link opens or activity occurs. A peer asks only for missing IDs. Responses are correlated with a nonce and checked against the requested IDs. This supports recent gap repair. It does not guarantee every subscriber can reconstruct a complete order book after a long partition.
+4. **Advertise and request.** Chat batches 64-bit ID prefixes over each public data channel. The receiver requests each missing line from one supplier, remembering alternate neighbors. A reply includes its full ID, originating public key and signed line. Setup and repair can advertise up to 32 recent full IDs. The host rechecks signatures, limits and deadlines. Queues send newer eligible lines first and stop at WebRTC's high-water mark. A recovering edge resumes from a low-buffer event. Repair remains best effort.
 
 ## What is still proposed
 

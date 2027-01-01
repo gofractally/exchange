@@ -1,0 +1,3841 @@
+{
+  "chat": "442b13839162219bfdadf30dba84cf04343ad218",
+  "psibase": "0304b6f03e2605ce9e15dbfc3c24bf6f6a4f553b",
+  "pitArchiveSha256": "51577ed581ae03fbf1a7e22762cf4b11394f7031658b7137f698c3270af1cfd9",
+  "labels": {
+    "leftlive": "Flood \u00b7 20 pages",
+    "pullmain": "Pull \u00b7 20 pages",
+    "pull84": "Pull \u00b7 6 pages",
+    "left25": "Flood \u00b7 25/s",
+    "pullcontrol": "Pull \u00b7 25/s",
+    "pullseq": "Pull \u00b7 sequenced"
+  },
+  "diagnostics": {
+    "pull90": "Tuning \u00b7 90 ms",
+    "pull145": "Tuning \u00b7 145 ms",
+    "pullbg": "Control \u00b7 nice 10",
+    "pull50": "Control \u00b7 10 pages",
+    "pullfair": "Control \u00b7 background"
+  },
+  "units": "Durations and last finality in seconds. Timing arrays give median, p95 and maximum in ms except quoteHeadAgeSec. Received copies exclude the publisher. Bytes are application data passed to WebRTC. CPU rates estimate cores during publication. Block delta is the follower acceptance timestamp difference. Head samples can miss heights under load. Matched is from complete follower logs.",
+  "runs": {
+    "leftlive": {
+      "rate": 100,
+      "duration": 20,
+      "pages": 20,
+      "browsers": 10,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "edges": 1015,
+      "cross": 24,
+      "webcrypto": 500,
+      "scheduled": 2000,
+      "issued": 1990,
+      "attempts": 698,
+      "final": 698,
+      "lateAtSigner": 0,
+      "noRequest": 1292,
+      "failed": 0,
+      "errors": {
+        "Channel rejected publication": 10
+      },
+      "copies": 348342,
+      "expected": 998000,
+      "coverage": 34.904,
+      "latency": [
+        5857.9,
+        8723.1,
+        8999.9
+      ],
+      "toTaker": [
+        5528,
+        8706.3,
+        8995.3
+      ],
+      "confirmation": [
+        1662.88,
+        2049.5,
+        2357.55
+      ],
+      "untilLast": 30.229,
+      "receiptPerBody": 41.881,
+      "bytesPerReceipt": 1492.6,
+      "bodies": 831747,
+      "rtc": {
+        "sent": 872129,
+        "bytes": 519929279,
+        "live": 812358,
+        "repaired": 19389
+      },
+      "drops": {
+        "stale": 155023,
+        "busy": 0,
+        "evicted": 0
+      },
+      "duplicateDelivery": 0,
+      "rawHeadSampleGaps": 0,
+      "blockDelta": [
+        100.0,
+        166.0,
+        407.0
+      ],
+      "blockSpacing": [
+        999.0,
+        1173.0,
+        1463.0
+      ],
+      "heights": [
+        29624,
+        29660
+      ],
+      "matched": 37,
+      "extraTx": 0,
+      "idle": null,
+      "cpu": {
+        "first": 0.781,
+        "last": 19.783,
+        "n": 16,
+        "by_process": {
+          "node_driver": 0.172,
+          "signer": 0.268,
+          "producer": 0.314,
+          "hub": 0.137,
+          "west": 0.186,
+          "chrome_renderer": 6.115,
+          "chrome_other": 3.279
+        },
+        "by_role": {
+          "chrome": 9.394,
+          "driver": 0.44,
+          "psinodes": 0.637
+        }
+      },
+      "perSecond": [
+        {
+          "second": 1,
+          "published": 100,
+          "received": 47354,
+          "attempted": 90,
+          "final": 90,
+          "quoteHeadAgeSec": [
+            2.622,
+            3.067,
+            3.117
+          ]
+        },
+        {
+          "second": 2,
+          "published": 100,
+          "received": 35093,
+          "attempted": 67,
+          "final": 67,
+          "quoteHeadAgeSec": [
+            2.572,
+            3.017,
+            3.067
+          ]
+        },
+        {
+          "second": 3,
+          "published": 100,
+          "received": 22951,
+          "attempted": 54,
+          "final": 54,
+          "quoteHeadAgeSec": [
+            2.822,
+            3.267,
+            3.317
+          ]
+        },
+        {
+          "second": 4,
+          "published": 99,
+          "received": 19362,
+          "attempted": 37,
+          "final": 37,
+          "quoteHeadAgeSec": [
+            2.522,
+            2.967,
+            3.017
+          ]
+        },
+        {
+          "second": 5,
+          "published": 99,
+          "received": 16146,
+          "attempted": 36,
+          "final": 36,
+          "quoteHeadAgeSec": [
+            2.682,
+            3.127,
+            3.177
+          ]
+        },
+        {
+          "second": 6,
+          "published": 100,
+          "received": 12208,
+          "attempted": 23,
+          "final": 23,
+          "quoteHeadAgeSec": [
+            2.612,
+            3.057,
+            3.107
+          ]
+        },
+        {
+          "second": 7,
+          "published": 98,
+          "received": 12699,
+          "attempted": 28,
+          "final": 28,
+          "quoteHeadAgeSec": [
+            2.532,
+            2.977,
+            3.027
+          ]
+        },
+        {
+          "second": 8,
+          "published": 99,
+          "received": 12997,
+          "attempted": 24,
+          "final": 24,
+          "quoteHeadAgeSec": [
+            2.692,
+            3.137,
+            3.187
+          ]
+        },
+        {
+          "second": 9,
+          "published": 100,
+          "received": 10518,
+          "attempted": 26,
+          "final": 26,
+          "quoteHeadAgeSec": [
+            2.622,
+            3.067,
+            3.117
+          ]
+        },
+        {
+          "second": 10,
+          "published": 99,
+          "received": 12629,
+          "attempted": 19,
+          "final": 19,
+          "quoteHeadAgeSec": [
+            2.782,
+            3.227,
+            3.277
+          ]
+        },
+        {
+          "second": 11,
+          "published": 100,
+          "received": 11519,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.702,
+            3.147,
+            3.197
+          ]
+        },
+        {
+          "second": 12,
+          "published": 98,
+          "received": 12250,
+          "attempted": 30,
+          "final": 30,
+          "quoteHeadAgeSec": [
+            2.912,
+            3.357,
+            3.407
+          ]
+        },
+        {
+          "second": 13,
+          "published": 100,
+          "received": 13238,
+          "attempted": 30,
+          "final": 30,
+          "quoteHeadAgeSec": [
+            2.622,
+            3.067,
+            3.117
+          ]
+        },
+        {
+          "second": 14,
+          "published": 100,
+          "received": 12500,
+          "attempted": 20,
+          "final": 20,
+          "quoteHeadAgeSec": [
+            2.812,
+            3.257,
+            3.307
+          ]
+        },
+        {
+          "second": 15,
+          "published": 100,
+          "received": 14141,
+          "attempted": 27,
+          "final": 27,
+          "quoteHeadAgeSec": [
+            2.762,
+            3.207,
+            3.257
+          ]
+        },
+        {
+          "second": 16,
+          "published": 99,
+          "received": 12915,
+          "attempted": 29,
+          "final": 29,
+          "quoteHeadAgeSec": [
+            2.732,
+            3.177,
+            3.227
+          ]
+        },
+        {
+          "second": 17,
+          "published": 99,
+          "received": 14480,
+          "attempted": 34,
+          "final": 34,
+          "quoteHeadAgeSec": [
+            2.762,
+            3.207,
+            3.257
+          ]
+        },
+        {
+          "second": 18,
+          "published": 100,
+          "received": 15738,
+          "attempted": 32,
+          "final": 32,
+          "quoteHeadAgeSec": [
+            2.692,
+            3.137,
+            3.187
+          ]
+        },
+        {
+          "second": 19,
+          "published": 100,
+          "received": 17388,
+          "attempted": 28,
+          "final": 28,
+          "quoteHeadAgeSec": [
+            2.622,
+            3.067,
+            3.117
+          ]
+        },
+        {
+          "second": 20,
+          "published": 100,
+          "received": 22216,
+          "attempted": 39,
+          "final": 39,
+          "quoteHeadAgeSec": [
+            2.612,
+            3.057,
+            3.107
+          ]
+        }
+      ]
+    },
+    "pullmain": {
+      "rate": 100,
+      "duration": 20,
+      "pages": 20,
+      "browsers": 10,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "edges": 1015,
+      "cross": 24,
+      "webcrypto": 500,
+      "scheduled": 2000,
+      "issued": 1842,
+      "attempts": 1579,
+      "final": 435,
+      "lateAtSigner": 0,
+      "noRequest": 263,
+      "failed": 1144,
+      "errors": {
+        "expired before it was in a block": 68,
+        "transaction has expired": 1068,
+        "transaction timed out": 8,
+        "too late": 158
+      },
+      "copies": 777859,
+      "expected": 998000,
+      "coverage": 77.942,
+      "latency": [
+        2081,
+        3903.6,
+        6995.9
+      ],
+      "toTaker": [
+        2003.1,
+        4107.3,
+        5516.2
+      ],
+      "confirmation": [
+        4629.78,
+        7023.96,
+        8168.75
+      ],
+      "untilLast": 26.135,
+      "receiptPerBody": 99.029,
+      "bytesPerReceipt": 638.4,
+      "bodies": 785487,
+      "rtc": {
+        "sent": 299276,
+        "bytes": 496604612,
+        "live": 0,
+        "repaired": 0,
+        "short": 1677846,
+        "full": 310462,
+        "wants": 825645,
+        "bodies": 785487
+      },
+      "drops": {
+        "stale": 7620,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 0,
+        "backpressure": 0
+      },
+      "duplicateDelivery": 0,
+      "rawHeadSampleGaps": 12,
+      "blockDelta": [
+        17.5,
+        512.0,
+        591.0
+      ],
+      "blockSpacing": [
+        1000.0,
+        2196.0,
+        2240.0
+      ],
+      "heights": [
+        30885,
+        30920
+      ],
+      "matched": 36,
+      "extraTx": 0,
+      "idle": [
+        3.0,
+        4.0,
+        4.0
+      ],
+      "cpu": {
+        "first": 0.8,
+        "last": 18.312,
+        "n": 9,
+        "by_process": {
+          "node_driver": 0.153,
+          "signer": 0.286,
+          "producer": 0.176,
+          "hub": 0.071,
+          "west": 0.08,
+          "chrome_renderer": 8.096,
+          "chrome_other": 2.649
+        },
+        "by_role": {
+          "chrome": 10.745,
+          "driver": 0.439,
+          "psinodes": 0.327
+        }
+      },
+      "perSecond": [
+        {
+          "second": 1,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 67,
+          "quoteHeadAgeSec": [
+            2.717,
+            3.162,
+            3.212
+          ]
+        },
+        {
+          "second": 2,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 4,
+          "quoteHeadAgeSec": [
+            2.637,
+            3.082,
+            3.132
+          ]
+        },
+        {
+          "second": 3,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            2.557,
+            3.002,
+            3.052
+          ]
+        },
+        {
+          "second": 4,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.367,
+            3.812,
+            3.862
+          ]
+        },
+        {
+          "second": 5,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.407,
+            3.852,
+            3.902
+          ]
+        },
+        {
+          "second": 6,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            4.367,
+            4.812,
+            4.862
+          ]
+        },
+        {
+          "second": 7,
+          "published": 100,
+          "received": 49888,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            5.367,
+            5.812,
+            5.862
+          ]
+        },
+        {
+          "second": 8,
+          "published": 100,
+          "received": 47897,
+          "attempted": 93,
+          "final": 1,
+          "quoteHeadAgeSec": [
+            6.367,
+            6.812,
+            6.862
+          ]
+        },
+        {
+          "second": 9,
+          "published": 100,
+          "received": 38431,
+          "attempted": 76,
+          "final": 5,
+          "quoteHeadAgeSec": [
+            7.367,
+            7.812,
+            7.862
+          ]
+        },
+        {
+          "second": 10,
+          "published": 100,
+          "received": 18000,
+          "attempted": 50,
+          "final": 12,
+          "quoteHeadAgeSec": [
+            8.367,
+            8.812,
+            8.862
+          ]
+        },
+        {
+          "second": 11,
+          "published": 100,
+          "received": 5807,
+          "attempted": 22,
+          "final": 7,
+          "quoteHeadAgeSec": [
+            9.367,
+            9.812,
+            9.862
+          ]
+        },
+        {
+          "second": 12,
+          "published": 100,
+          "received": 1039,
+          "attempted": 2,
+          "final": 2,
+          "quoteHeadAgeSec": [
+            10.367,
+            10.812,
+            10.862
+          ]
+        },
+        {
+          "second": 13,
+          "published": 6,
+          "received": 33,
+          "attempted": 0,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            11.367,
+            11.812,
+            11.862
+          ]
+        },
+        {
+          "second": 14,
+          "published": 36,
+          "received": 17964,
+          "attempted": 36,
+          "final": 13,
+          "quoteHeadAgeSec": [
+            12.007,
+            12.452,
+            12.502
+          ]
+        },
+        {
+          "second": 15,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 40,
+          "quoteHeadAgeSec": [
+            2.597,
+            3.042,
+            3.092
+          ]
+        },
+        {
+          "second": 16,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 22,
+          "quoteHeadAgeSec": [
+            2.507,
+            2.952,
+            3.002
+          ]
+        },
+        {
+          "second": 17,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 58,
+          "quoteHeadAgeSec": [
+            2.677,
+            3.122,
+            3.172
+          ]
+        },
+        {
+          "second": 18,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 85,
+          "quoteHeadAgeSec": [
+            3.367,
+            3.812,
+            3.862
+          ]
+        },
+        {
+          "second": 19,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 71,
+          "quoteHeadAgeSec": [
+            4.367,
+            4.812,
+            4.862
+          ]
+        },
+        {
+          "second": 20,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 48,
+          "quoteHeadAgeSec": [
+            3.737,
+            5.182,
+            5.232
+          ]
+        }
+      ]
+    },
+    "pull84": {
+      "rate": 100,
+      "duration": 20,
+      "pages": 6,
+      "browsers": 3,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "edges": 1015,
+      "cross": 24,
+      "webcrypto": 500,
+      "scheduled": 2000,
+      "issued": 2000,
+      "attempts": 1508,
+      "final": 399,
+      "lateAtSigner": 0,
+      "noRequest": 492,
+      "failed": 1109,
+      "errors": {
+        "expired before it was in a block": 42,
+        "transaction has expired": 1061,
+        "transaction timed out": 6
+      },
+      "copies": 737198,
+      "expected": 998000,
+      "coverage": 73.868,
+      "latency": [
+        2626.8,
+        5506,
+        8999.5
+      ],
+      "toTaker": [
+        2497.8,
+        5623.2,
+        8979.1
+      ],
+      "confirmation": [
+        2280.98,
+        6210.96,
+        8523.5
+      ],
+      "untilLast": 25.405,
+      "receiptPerBody": 97.163,
+      "bytesPerReceipt": 655.0,
+      "bodies": 758720,
+      "rtc": {
+        "sent": 313907,
+        "bytes": 482871378,
+        "live": 0,
+        "repaired": 0,
+        "short": 1670924,
+        "full": 293287,
+        "wants": 835242,
+        "bodies": 758720
+      },
+      "drops": {
+        "stale": 19728,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 1367,
+        "backpressure": 129
+      },
+      "duplicateDelivery": 0,
+      "rawHeadSampleGaps": 12,
+      "blockDelta": [
+        10.0,
+        247.0,
+        481.0
+      ],
+      "blockSpacing": [
+        1000.0,
+        1632.0,
+        1795.0
+      ],
+      "heights": [
+        30960,
+        30996
+      ],
+      "matched": 37,
+      "extraTx": 0,
+      "idle": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "cpu": {
+        "first": 0.492,
+        "last": 19.63,
+        "n": 12,
+        "by_process": {
+          "node_driver": 0.157,
+          "signer": 0.28,
+          "producer": 0.168,
+          "hub": 0.067,
+          "west": 0.1,
+          "chrome_renderer": 7.568,
+          "chrome_other": 2.458
+        },
+        "by_role": {
+          "chrome": 10.027,
+          "driver": 0.437,
+          "psinodes": 0.335
+        }
+      },
+      "perSecond": [
+        {
+          "second": 1,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 65,
+          "quoteHeadAgeSec": [
+            2.674,
+            3.119,
+            3.169
+          ]
+        },
+        {
+          "second": 2,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 8,
+          "quoteHeadAgeSec": [
+            2.594,
+            3.039,
+            3.089
+          ]
+        },
+        {
+          "second": 3,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            2.794,
+            3.239,
+            3.289
+          ]
+        },
+        {
+          "second": 4,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.104,
+            3.549,
+            3.599
+          ]
+        },
+        {
+          "second": 5,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            4.104,
+            4.549,
+            4.599
+          ]
+        },
+        {
+          "second": 6,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 2,
+          "quoteHeadAgeSec": [
+            3.214,
+            4.659,
+            4.709
+          ]
+        },
+        {
+          "second": 7,
+          "published": 100,
+          "received": 49832,
+          "attempted": 100,
+          "final": 1,
+          "quoteHeadAgeSec": [
+            4.104,
+            4.549,
+            4.599
+          ]
+        },
+        {
+          "second": 8,
+          "published": 100,
+          "received": 47706,
+          "attempted": 94,
+          "final": 4,
+          "quoteHeadAgeSec": [
+            5.104,
+            5.549,
+            5.599
+          ]
+        },
+        {
+          "second": 9,
+          "published": 100,
+          "received": 40449,
+          "attempted": 76,
+          "final": 3,
+          "quoteHeadAgeSec": [
+            6.104,
+            6.549,
+            6.599
+          ]
+        },
+        {
+          "second": 10,
+          "published": 100,
+          "received": 26938,
+          "attempted": 57,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            7.104,
+            7.549,
+            7.599
+          ]
+        },
+        {
+          "second": 11,
+          "published": 100,
+          "received": 13237,
+          "attempted": 35,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            8.104,
+            8.549,
+            8.599
+          ]
+        },
+        {
+          "second": 12,
+          "published": 100,
+          "received": 22451,
+          "attempted": 58,
+          "final": 16,
+          "quoteHeadAgeSec": [
+            3.244,
+            8.969,
+            9.019
+          ]
+        },
+        {
+          "second": 13,
+          "published": 100,
+          "received": 40556,
+          "attempted": 77,
+          "final": 28,
+          "quoteHeadAgeSec": [
+            3.104,
+            3.549,
+            3.599
+          ]
+        },
+        {
+          "second": 14,
+          "published": 100,
+          "received": 43053,
+          "attempted": 86,
+          "final": 37,
+          "quoteHeadAgeSec": [
+            4.104,
+            4.549,
+            4.599
+          ]
+        },
+        {
+          "second": 15,
+          "published": 100,
+          "received": 38087,
+          "attempted": 78,
+          "final": 29,
+          "quoteHeadAgeSec": [
+            5.104,
+            5.549,
+            5.599
+          ]
+        },
+        {
+          "second": 16,
+          "published": 100,
+          "received": 36520,
+          "attempted": 77,
+          "final": 42,
+          "quoteHeadAgeSec": [
+            6.104,
+            6.549,
+            6.599
+          ]
+        },
+        {
+          "second": 17,
+          "published": 100,
+          "received": 16462,
+          "attempted": 40,
+          "final": 34,
+          "quoteHeadAgeSec": [
+            7.104,
+            7.549,
+            7.599
+          ]
+        },
+        {
+          "second": 18,
+          "published": 100,
+          "received": 4388,
+          "attempted": 13,
+          "final": 13,
+          "quoteHeadAgeSec": [
+            8.104,
+            8.549,
+            8.599
+          ]
+        },
+        {
+          "second": 19,
+          "published": 100,
+          "received": 8222,
+          "attempted": 17,
+          "final": 17,
+          "quoteHeadAgeSec": [
+            8.974,
+            9.419,
+            9.469
+          ]
+        },
+        {
+          "second": 20,
+          "published": 100,
+          "received": 49897,
+          "attempted": 100,
+          "final": 100,
+          "quoteHeadAgeSec": [
+            3.104,
+            3.549,
+            3.599
+          ]
+        }
+      ]
+    },
+    "left25": {
+      "rate": 25,
+      "duration": 20,
+      "pages": 20,
+      "browsers": 10,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "edges": 1015,
+      "cross": 24,
+      "webcrypto": 500,
+      "scheduled": 500,
+      "issued": 499,
+      "attempts": 482,
+      "final": 482,
+      "lateAtSigner": 0,
+      "noRequest": 17,
+      "failed": 0,
+      "errors": {
+        "Channel rejected publication": 1
+      },
+      "copies": 241313,
+      "expected": 249500,
+      "coverage": 96.719,
+      "latency": [
+        2950.4,
+        6657.2,
+        8997.6
+      ],
+      "toTaker": [
+        3060.4,
+        7013.5,
+        8790.4
+      ],
+      "confirmation": [
+        1543.35,
+        2013.36,
+        2232.01
+      ],
+      "untilLast": 27.106,
+      "receiptPerBody": 35.36,
+      "bytesPerReceipt": 1789.4,
+      "bodies": 682447,
+      "rtc": {
+        "sent": 722845,
+        "bytes": 431805923,
+        "live": 673623,
+        "repaired": 8824
+      },
+      "drops": {
+        "stale": 15245,
+        "busy": 0,
+        "evicted": 0
+      },
+      "duplicateDelivery": 0,
+      "rawHeadSampleGaps": 0,
+      "blockDelta": [
+        83.0,
+        167.0,
+        209.0
+      ],
+      "blockSpacing": [
+        1000.5,
+        1142.0,
+        1228.0
+      ],
+      "heights": [
+        29903,
+        29936
+      ],
+      "matched": 34,
+      "extraTx": 0,
+      "idle": [
+        2.5,
+        3.0,
+        3.0
+      ],
+      "cpu": {
+        "first": 1.063,
+        "last": 18.703,
+        "n": 14,
+        "by_process": {
+          "node_driver": 0.108,
+          "signer": 0.094,
+          "producer": 0.231,
+          "hub": 0.132,
+          "west": 0.154,
+          "chrome_renderer": 6.157,
+          "chrome_other": 3.327
+        },
+        "by_role": {
+          "chrome": 9.484,
+          "driver": 0.202,
+          "psinodes": 0.518
+        }
+      },
+      "perSecond": [
+        {
+          "second": 1,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.499,
+            2.939,
+            2.979
+          ]
+        },
+        {
+          "second": 2,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.699,
+            3.139,
+            3.179
+          ]
+        },
+        {
+          "second": 3,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.659,
+            3.099,
+            3.139
+          ]
+        },
+        {
+          "second": 4,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.579,
+            3.019,
+            3.059
+          ]
+        },
+        {
+          "second": 5,
+          "published": 25,
+          "received": 12465,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.779,
+            3.219,
+            3.259
+          ]
+        },
+        {
+          "second": 6,
+          "published": 25,
+          "received": 12448,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.859,
+            3.299,
+            3.339
+          ]
+        },
+        {
+          "second": 7,
+          "published": 25,
+          "received": 12429,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.579,
+            3.019,
+            3.059
+          ]
+        },
+        {
+          "second": 8,
+          "published": 25,
+          "received": 12325,
+          "attempted": 24,
+          "final": 24,
+          "quoteHeadAgeSec": [
+            2.739,
+            3.179,
+            3.219
+          ]
+        },
+        {
+          "second": 9,
+          "published": 24,
+          "received": 11706,
+          "attempted": 23,
+          "final": 23,
+          "quoteHeadAgeSec": [
+            2.659,
+            3.099,
+            3.139
+          ]
+        },
+        {
+          "second": 10,
+          "published": 25,
+          "received": 12027,
+          "attempted": 24,
+          "final": 24,
+          "quoteHeadAgeSec": [
+            2.659,
+            3.099,
+            3.139
+          ]
+        },
+        {
+          "second": 11,
+          "published": 25,
+          "received": 11905,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.819,
+            3.259,
+            3.299
+          ]
+        },
+        {
+          "second": 12,
+          "published": 25,
+          "received": 11843,
+          "attempted": 22,
+          "final": 22,
+          "quoteHeadAgeSec": [
+            2.779,
+            3.219,
+            3.259
+          ]
+        },
+        {
+          "second": 13,
+          "published": 25,
+          "received": 11786,
+          "attempted": 22,
+          "final": 22,
+          "quoteHeadAgeSec": [
+            2.739,
+            3.179,
+            3.219
+          ]
+        },
+        {
+          "second": 14,
+          "published": 25,
+          "received": 11716,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.659,
+            3.099,
+            3.139
+          ]
+        },
+        {
+          "second": 15,
+          "published": 25,
+          "received": 11701,
+          "attempted": 24,
+          "final": 24,
+          "quoteHeadAgeSec": [
+            2.659,
+            3.099,
+            3.139
+          ]
+        },
+        {
+          "second": 16,
+          "published": 25,
+          "received": 11589,
+          "attempted": 22,
+          "final": 22,
+          "quoteHeadAgeSec": [
+            2.659,
+            3.099,
+            3.139
+          ]
+        },
+        {
+          "second": 17,
+          "published": 25,
+          "received": 11836,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.579,
+            3.019,
+            3.059
+          ]
+        },
+        {
+          "second": 18,
+          "published": 25,
+          "received": 11481,
+          "attempted": 23,
+          "final": 23,
+          "quoteHeadAgeSec": [
+            2.739,
+            3.179,
+            3.219
+          ]
+        },
+        {
+          "second": 19,
+          "published": 25,
+          "received": 12040,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.699,
+            3.139,
+            3.179
+          ]
+        },
+        {
+          "second": 20,
+          "published": 25,
+          "received": 12116,
+          "attempted": 23,
+          "final": 23,
+          "quoteHeadAgeSec": [
+            2.619,
+            3.059,
+            3.099
+          ]
+        }
+      ]
+    },
+    "pullcontrol": {
+      "rate": 25,
+      "duration": 20,
+      "pages": 20,
+      "browsers": 10,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "edges": 1015,
+      "cross": 24,
+      "webcrypto": 500,
+      "scheduled": 500,
+      "issued": 500,
+      "attempts": 500,
+      "final": 500,
+      "lateAtSigner": 0,
+      "noRequest": 0,
+      "failed": 0,
+      "errors": {},
+      "copies": 249500,
+      "expected": 249500,
+      "coverage": 100.0,
+      "latency": [
+        1126,
+        1723.3,
+        2446.5
+      ],
+      "toTaker": [
+        1038.9,
+        1809.4,
+        2367
+      ],
+      "confirmation": [
+        1557.05,
+        1993.63,
+        2108.48
+      ],
+      "untilLast": 22.925,
+      "receiptPerBody": 100.0,
+      "bytesPerReceipt": 669.7,
+      "bodies": 249500,
+      "rtc": {
+        "sent": 292223,
+        "bytes": 167084226,
+        "live": 0,
+        "repaired": 0,
+        "short": 500687,
+        "full": 203723,
+        "wants": 249500,
+        "bodies": 249500
+      },
+      "drops": {
+        "stale": 0,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 0,
+        "backpressure": 0
+      },
+      "duplicateDelivery": 0,
+      "rawHeadSampleGaps": 0,
+      "blockDelta": [
+        54.0,
+        112.0,
+        404.0
+      ],
+      "blockSpacing": [
+        1000.5,
+        1148.0,
+        1395.0
+      ],
+      "heights": [
+        31121,
+        31154
+      ],
+      "matched": 34,
+      "extraTx": 0,
+      "idle": [
+        2.0,
+        3.0,
+        3.0
+      ],
+      "cpu": {
+        "first": 1.171,
+        "last": 19.507,
+        "n": 16,
+        "by_process": {
+          "node_driver": 0.095,
+          "signer": 0.086,
+          "producer": 0.207,
+          "hub": 0.119,
+          "west": 0.136,
+          "chrome_renderer": 4.313,
+          "chrome_other": 1.643
+        },
+        "by_role": {
+          "chrome": 5.956,
+          "driver": 0.181,
+          "psinodes": 0.463
+        }
+      },
+      "perSecond": [
+        {
+          "second": 1,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.685,
+            3.125,
+            3.165
+          ]
+        },
+        {
+          "second": 2,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.605,
+            3.045,
+            3.085
+          ]
+        },
+        {
+          "second": 3,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.565,
+            3.005,
+            3.045
+          ]
+        },
+        {
+          "second": 4,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.685,
+            3.125,
+            3.165
+          ]
+        },
+        {
+          "second": 5,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.685,
+            3.125,
+            3.165
+          ]
+        },
+        {
+          "second": 6,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.645,
+            3.085,
+            3.125
+          ]
+        },
+        {
+          "second": 7,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.605,
+            3.045,
+            3.085
+          ]
+        },
+        {
+          "second": 8,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.565,
+            3.005,
+            3.045
+          ]
+        },
+        {
+          "second": 9,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.725,
+            3.165,
+            3.205
+          ]
+        },
+        {
+          "second": 10,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.645,
+            3.085,
+            3.125
+          ]
+        },
+        {
+          "second": 11,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.565,
+            3.005,
+            3.045
+          ]
+        },
+        {
+          "second": 12,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.765,
+            3.205,
+            3.245
+          ]
+        },
+        {
+          "second": 13,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.645,
+            3.085,
+            3.125
+          ]
+        },
+        {
+          "second": 14,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.605,
+            3.045,
+            3.085
+          ]
+        },
+        {
+          "second": 15,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.765,
+            3.205,
+            3.245
+          ]
+        },
+        {
+          "second": 16,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.685,
+            3.125,
+            3.165
+          ]
+        },
+        {
+          "second": 17,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.565,
+            3.005,
+            3.085
+          ]
+        },
+        {
+          "second": 18,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.565,
+            3.005,
+            3.045
+          ]
+        },
+        {
+          "second": 19,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.685,
+            3.125,
+            3.165
+          ]
+        },
+        {
+          "second": 20,
+          "published": 25,
+          "received": 12475,
+          "attempted": 25,
+          "final": 25,
+          "quoteHeadAgeSec": [
+            2.565,
+            3.005,
+            3.045
+          ]
+        }
+      ]
+    },
+    "pullseq": {
+      "rate": 100,
+      "duration": 20,
+      "pages": 20,
+      "browsers": 10,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "edges": 1015,
+      "cross": 24,
+      "webcrypto": 500,
+      "scheduled": 2000,
+      "issued": 1932,
+      "attempts": 1435,
+      "final": 571,
+      "lateAtSigner": 9,
+      "noRequest": 497,
+      "failed": 864,
+      "errors": {
+        "transaction timed out": 3,
+        "expired or wrong network": 861,
+        "signer late": 67,
+        "Channel rate limit": 1
+      },
+      "copies": 713000,
+      "expected": 998000,
+      "coverage": 71.443,
+      "latency": [
+        2554,
+        4937.9,
+        7972.7
+      ],
+      "toTaker": [
+        2352.1,
+        5146.3,
+        6932.6
+      ],
+      "confirmation": [
+        6474.94,
+        10086.66,
+        12194.91
+      ],
+      "untilLast": 24.288,
+      "receiptPerBody": 98.105,
+      "bytesPerReceipt": 647.3,
+      "bodies": 726774,
+      "rtc": {
+        "sent": 295399,
+        "bytes": 461532178,
+        "live": 0,
+        "repaired": 0,
+        "short": 1611204,
+        "full": 233411,
+        "wants": 795378,
+        "bodies": 726774
+      },
+      "drops": {
+        "stale": 13598,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 17,
+        "backpressure": 59
+      },
+      "duplicateDelivery": 0,
+      "rawHeadSampleGaps": 10,
+      "blockDelta": [
+        10.5,
+        930.0,
+        1128.0
+      ],
+      "blockSpacing": [
+        998.5,
+        2114.0,
+        2275.0
+      ],
+      "heights": [
+        31195,
+        31230
+      ],
+      "matched": 36,
+      "extraTx": 0,
+      "idle": [
+        3.0,
+        17.0,
+        17.0
+      ],
+      "cpu": {
+        "first": 1.058,
+        "last": 19.959,
+        "n": 4,
+        "by_process": {
+          "node_driver": 0.12,
+          "signer": 0.0,
+          "producer": 0.221,
+          "hub": 0.062,
+          "west": 0.069,
+          "chrome_renderer": 8.9,
+          "chrome_other": 3.185
+        },
+        "by_role": {
+          "chrome": 12.085,
+          "driver": 0.12,
+          "psinodes": 0.352
+        }
+      },
+      "perSecond": [
+        {
+          "second": 1,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 93,
+          "quoteHeadAgeSec": [
+            2.586,
+            3.031,
+            3.081
+          ]
+        },
+        {
+          "second": 2,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 49,
+          "quoteHeadAgeSec": [
+            2.746,
+            3.191,
+            3.241
+          ]
+        },
+        {
+          "second": 3,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 10,
+          "quoteHeadAgeSec": [
+            3.236,
+            3.681,
+            3.731
+          ]
+        },
+        {
+          "second": 4,
+          "published": 100,
+          "received": 49900,
+          "attempted": 99,
+          "final": 3,
+          "quoteHeadAgeSec": [
+            3.456,
+            3.901,
+            3.951
+          ]
+        },
+        {
+          "second": 5,
+          "published": 100,
+          "received": 49719,
+          "attempted": 96,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            4.236,
+            4.681,
+            4.731
+          ]
+        },
+        {
+          "second": 6,
+          "published": 100,
+          "received": 49753,
+          "attempted": 94,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.676,
+            5.121,
+            5.171
+          ]
+        },
+        {
+          "second": 7,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            4.236,
+            4.681,
+            4.731
+          ]
+        },
+        {
+          "second": 8,
+          "published": 100,
+          "received": 49863,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            5.236,
+            5.681,
+            5.731
+          ]
+        },
+        {
+          "second": 9,
+          "published": 100,
+          "received": 43963,
+          "attempted": 80,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            6.236,
+            6.681,
+            6.731
+          ]
+        },
+        {
+          "second": 10,
+          "published": 53,
+          "received": 24796,
+          "attempted": 49,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.256,
+            3.701,
+            6.751
+          ]
+        },
+        {
+          "second": 11,
+          "published": 82,
+          "received": 35902,
+          "attempted": 74,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            4.196,
+            4.641,
+            4.691
+          ]
+        },
+        {
+          "second": 12,
+          "published": 98,
+          "received": 42597,
+          "attempted": 85,
+          "final": 60,
+          "quoteHeadAgeSec": [
+            4.516,
+            5.161,
+            5.211
+          ]
+        },
+        {
+          "second": 13,
+          "published": 100,
+          "received": 42717,
+          "attempted": 87,
+          "final": 86,
+          "quoteHeadAgeSec": [
+            5.236,
+            5.681,
+            5.731
+          ]
+        },
+        {
+          "second": 14,
+          "published": 100,
+          "received": 43847,
+          "attempted": 86,
+          "final": 85,
+          "quoteHeadAgeSec": [
+            4.356,
+            5.801,
+            5.851
+          ]
+        },
+        {
+          "second": 15,
+          "published": 99,
+          "received": 36063,
+          "attempted": 71,
+          "final": 71,
+          "quoteHeadAgeSec": [
+            5.236,
+            5.681,
+            5.731
+          ]
+        },
+        {
+          "second": 16,
+          "published": 100,
+          "received": 24457,
+          "attempted": 58,
+          "final": 58,
+          "quoteHeadAgeSec": [
+            6.236,
+            6.681,
+            6.731
+          ]
+        },
+        {
+          "second": 17,
+          "published": 100,
+          "received": 11897,
+          "attempted": 33,
+          "final": 33,
+          "quoteHeadAgeSec": [
+            7.236,
+            7.681,
+            7.731
+          ]
+        },
+        {
+          "second": 18,
+          "published": 100,
+          "received": 5303,
+          "attempted": 15,
+          "final": 15,
+          "quoteHeadAgeSec": [
+            8.236,
+            8.681,
+            8.731
+          ]
+        },
+        {
+          "second": 19,
+          "published": 100,
+          "received": 2078,
+          "attempted": 5,
+          "final": 5,
+          "quoteHeadAgeSec": [
+            9.236,
+            9.681,
+            9.731
+          ]
+        },
+        {
+          "second": 20,
+          "published": 100,
+          "received": 545,
+          "attempted": 3,
+          "final": 3,
+          "quoteHeadAgeSec": [
+            10.236,
+            10.681,
+            10.731
+          ]
+        }
+      ]
+    },
+    "pull90": {
+      "rate": 100,
+      "duration": 20,
+      "pages": 20,
+      "browsers": 10,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "edges": 1015,
+      "cross": 24,
+      "webcrypto": 500,
+      "scheduled": 2000,
+      "issued": 1985,
+      "attempts": 910,
+      "final": 664,
+      "lateAtSigner": 0,
+      "noRequest": 1075,
+      "failed": 246,
+      "errors": {
+        "transaction timed out": 3,
+        "transaction has expired": 198,
+        "expired before it was in a block": 45,
+        "Channel rejected publication": 15
+      },
+      "copies": 437436,
+      "expected": 998000,
+      "coverage": 43.831,
+      "latency": [
+        3695.4,
+        8513,
+        8999.7
+      ],
+      "toTaker": [
+        3437.6,
+        8399.2,
+        8997.5
+      ],
+      "confirmation": [
+        1956.24,
+        6867.85,
+        7425.45
+      ],
+      "untilLast": 30.248,
+      "receiptPerBody": 64.422,
+      "bytesPerReceipt": 1016.3,
+      "bodies": 679013,
+      "rtc": {
+        "sent": 419408,
+        "bytes": 444573268,
+        "live": 0,
+        "repaired": 0,
+        "short": 1150121,
+        "full": 814965,
+        "wants": 865842,
+        "bodies": 679013
+      },
+      "drops": {
+        "stale": 22707,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 2994,
+        "backpressure": 36851
+      },
+      "duplicateDelivery": 0,
+      "rawHeadSampleGaps": 0,
+      "blockDelta": [
+        94.0,
+        407.0,
+        713.0
+      ],
+      "blockSpacing": [
+        964.0,
+        2072.0,
+        2508.0
+      ],
+      "heights": [
+        30480,
+        30516
+      ],
+      "matched": 37,
+      "extraTx": 0,
+      "idle": [
+        2.0,
+        19.0,
+        19.0
+      ],
+      "cpu": {
+        "first": 3.463,
+        "last": 19.017,
+        "n": 10,
+        "by_process": {
+          "node_driver": 0.158,
+          "signer": 0.282,
+          "producer": 0.309,
+          "hub": 0.128,
+          "west": 0.142,
+          "chrome_renderer": 6.754,
+          "chrome_other": 3.169
+        },
+        "by_role": {
+          "chrome": 9.923,
+          "driver": 0.44,
+          "psinodes": 0.579
+        }
+      },
+      "perSecond": [
+        {
+          "second": 1,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 84,
+          "quoteHeadAgeSec": [
+            2.595,
+            3.04,
+            3.09
+          ]
+        },
+        {
+          "second": 2,
+          "published": 100,
+          "received": 49898,
+          "attempted": 100,
+          "final": 11,
+          "quoteHeadAgeSec": [
+            2.505,
+            2.95,
+            3.0
+          ]
+        },
+        {
+          "second": 3,
+          "published": 98,
+          "received": 47480,
+          "attempted": 96,
+          "final": 11,
+          "quoteHeadAgeSec": [
+            3.205,
+            3.65,
+            3.7
+          ]
+        },
+        {
+          "second": 4,
+          "published": 98,
+          "received": 41834,
+          "attempted": 77,
+          "final": 31,
+          "quoteHeadAgeSec": [
+            2.715,
+            3.16,
+            3.21
+          ]
+        },
+        {
+          "second": 5,
+          "published": 100,
+          "received": 32104,
+          "attempted": 60,
+          "final": 51,
+          "quoteHeadAgeSec": [
+            2.745,
+            3.19,
+            3.24
+          ]
+        },
+        {
+          "second": 6,
+          "published": 100,
+          "received": 19831,
+          "attempted": 37,
+          "final": 37,
+          "quoteHeadAgeSec": [
+            3.255,
+            3.7,
+            3.75
+          ]
+        },
+        {
+          "second": 7,
+          "published": 100,
+          "received": 12040,
+          "attempted": 30,
+          "final": 30,
+          "quoteHeadAgeSec": [
+            4.255,
+            4.7,
+            4.75
+          ]
+        },
+        {
+          "second": 8,
+          "published": 99,
+          "received": 13698,
+          "attempted": 32,
+          "final": 32,
+          "quoteHeadAgeSec": [
+            2.725,
+            4.94,
+            4.99
+          ]
+        },
+        {
+          "second": 9,
+          "published": 100,
+          "received": 13544,
+          "attempted": 30,
+          "final": 30,
+          "quoteHeadAgeSec": [
+            3.025,
+            3.47,
+            3.52
+          ]
+        },
+        {
+          "second": 10,
+          "published": 98,
+          "received": 9542,
+          "attempted": 23,
+          "final": 23,
+          "quoteHeadAgeSec": [
+            3.255,
+            3.7,
+            3.75
+          ]
+        },
+        {
+          "second": 11,
+          "published": 99,
+          "received": 11127,
+          "attempted": 28,
+          "final": 27,
+          "quoteHeadAgeSec": [
+            3.165,
+            3.9,
+            3.95
+          ]
+        },
+        {
+          "second": 12,
+          "published": 97,
+          "received": 11508,
+          "attempted": 27,
+          "final": 27,
+          "quoteHeadAgeSec": [
+            3.025,
+            3.47,
+            3.52
+          ]
+        },
+        {
+          "second": 13,
+          "published": 98,
+          "received": 12777,
+          "attempted": 26,
+          "final": 26,
+          "quoteHeadAgeSec": [
+            2.585,
+            3.03,
+            3.08
+          ]
+        },
+        {
+          "second": 14,
+          "published": 99,
+          "received": 12941,
+          "attempted": 26,
+          "final": 26,
+          "quoteHeadAgeSec": [
+            2.555,
+            3.0,
+            3.05
+          ]
+        },
+        {
+          "second": 15,
+          "published": 100,
+          "received": 11318,
+          "attempted": 26,
+          "final": 26,
+          "quoteHeadAgeSec": [
+            2.715,
+            3.16,
+            3.21
+          ]
+        },
+        {
+          "second": 16,
+          "published": 100,
+          "received": 11258,
+          "attempted": 28,
+          "final": 28,
+          "quoteHeadAgeSec": [
+            2.635,
+            3.08,
+            3.13
+          ]
+        },
+        {
+          "second": 17,
+          "published": 100,
+          "received": 12082,
+          "attempted": 31,
+          "final": 31,
+          "quoteHeadAgeSec": [
+            3.035,
+            3.48,
+            3.53
+          ]
+        },
+        {
+          "second": 18,
+          "published": 100,
+          "received": 15040,
+          "attempted": 34,
+          "final": 34,
+          "quoteHeadAgeSec": [
+            2.885,
+            3.33,
+            3.38
+          ]
+        },
+        {
+          "second": 19,
+          "published": 99,
+          "received": 19996,
+          "attempted": 41,
+          "final": 41,
+          "quoteHeadAgeSec": [
+            2.595,
+            3.04,
+            3.09
+          ]
+        },
+        {
+          "second": 20,
+          "published": 100,
+          "received": 29518,
+          "attempted": 58,
+          "final": 58,
+          "quoteHeadAgeSec": [
+            2.565,
+            3.01,
+            3.06
+          ]
+        }
+      ]
+    },
+    "pull145": {
+      "rate": 100,
+      "duration": 20,
+      "pages": 20,
+      "browsers": 10,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "edges": 1015,
+      "cross": 24,
+      "webcrypto": 500,
+      "scheduled": 2000,
+      "issued": 1893,
+      "attempts": 1684,
+      "final": 730,
+      "lateAtSigner": 0,
+      "noRequest": 209,
+      "failed": 954,
+      "errors": {
+        "transaction has expired": 846,
+        "transaction timed out": 7,
+        "expired before it was in a block": 101,
+        "Channel rejected publication": 107
+      },
+      "copies": 836251,
+      "expected": 998000,
+      "coverage": 83.793,
+      "latency": [
+        2370.9,
+        4560.3,
+        8927.6
+      ],
+      "toTaker": [
+        2237.7,
+        4755.3,
+        7317.4
+      ],
+      "confirmation": [
+        2695.18,
+        4805.0,
+        8442.77
+      ],
+      "untilLast": 25.416,
+      "receiptPerBody": 97.85,
+      "bytesPerReceipt": 644.4,
+      "bodies": 854626,
+      "rtc": {
+        "sent": 314094,
+        "bytes": 538889940,
+        "live": 0,
+        "repaired": 0,
+        "short": 1811233,
+        "full": 219371,
+        "wants": 888552,
+        "bodies": 854626
+      },
+      "drops": {
+        "stale": 6988,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 0,
+        "backpressure": 16
+      },
+      "duplicateDelivery": 0,
+      "rawHeadSampleGaps": 5,
+      "blockDelta": [
+        13.5,
+        367.0,
+        459.0
+      ],
+      "blockSpacing": [
+        1001.5,
+        1649.0,
+        1848.0
+      ],
+      "heights": [
+        30569,
+        30604
+      ],
+      "matched": 36,
+      "extraTx": 0,
+      "idle": [
+        2.0,
+        3.0,
+        3.0
+      ],
+      "cpu": {
+        "first": 0.807,
+        "last": 18.689,
+        "n": 11,
+        "by_process": {
+          "node_driver": 0.17,
+          "signer": 0.304,
+          "producer": 0.268,
+          "hub": 0.09,
+          "west": 0.095,
+          "chrome_renderer": 8.877,
+          "chrome_other": 2.896
+        },
+        "by_role": {
+          "chrome": 11.773,
+          "driver": 0.474,
+          "psinodes": 0.453
+        }
+      },
+      "perSecond": [
+        {
+          "second": 1,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 91,
+          "quoteHeadAgeSec": [
+            2.678,
+            3.123,
+            3.173
+          ]
+        },
+        {
+          "second": 2,
+          "published": 98,
+          "received": 48902,
+          "attempted": 98,
+          "final": 54,
+          "quoteHeadAgeSec": [
+            2.588,
+            3.033,
+            3.083
+          ]
+        },
+        {
+          "second": 3,
+          "published": 93,
+          "received": 46407,
+          "attempted": 93,
+          "final": 7,
+          "quoteHeadAgeSec": [
+            2.518,
+            2.963,
+            3.013
+          ]
+        },
+        {
+          "second": 4,
+          "published": 91,
+          "received": 45409,
+          "attempted": 91,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.098,
+            3.543,
+            3.593
+          ]
+        },
+        {
+          "second": 5,
+          "published": 90,
+          "received": 44910,
+          "attempted": 90,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.148,
+            3.593,
+            3.643
+          ]
+        },
+        {
+          "second": 6,
+          "published": 98,
+          "received": 48902,
+          "attempted": 98,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.918,
+            4.363,
+            4.413
+          ]
+        },
+        {
+          "second": 7,
+          "published": 96,
+          "received": 47904,
+          "attempted": 96,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            4.048,
+            4.493,
+            4.543
+          ]
+        },
+        {
+          "second": 8,
+          "published": 94,
+          "received": 46906,
+          "attempted": 94,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.098,
+            3.543,
+            3.593
+          ]
+        },
+        {
+          "second": 9,
+          "published": 91,
+          "received": 45409,
+          "attempted": 91,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.878,
+            4.323,
+            4.373
+          ]
+        },
+        {
+          "second": 10,
+          "published": 93,
+          "received": 46407,
+          "attempted": 93,
+          "final": 3,
+          "quoteHeadAgeSec": [
+            4.098,
+            4.543,
+            4.593
+          ]
+        },
+        {
+          "second": 11,
+          "published": 92,
+          "received": 45876,
+          "attempted": 90,
+          "final": 14,
+          "quoteHeadAgeSec": [
+            5.098,
+            5.543,
+            5.593
+          ]
+        },
+        {
+          "second": 12,
+          "published": 95,
+          "received": 45676,
+          "attempted": 87,
+          "final": 24,
+          "quoteHeadAgeSec": [
+            6.098,
+            6.543,
+            6.593
+          ]
+        },
+        {
+          "second": 13,
+          "published": 95,
+          "received": 36698,
+          "attempted": 73,
+          "final": 50,
+          "quoteHeadAgeSec": [
+            7.098,
+            7.543,
+            7.593
+          ]
+        },
+        {
+          "second": 14,
+          "published": 93,
+          "received": 22433,
+          "attempted": 51,
+          "final": 48,
+          "quoteHeadAgeSec": [
+            8.098,
+            8.543,
+            8.593
+          ]
+        },
+        {
+          "second": 15,
+          "published": 91,
+          "received": 8296,
+          "attempted": 24,
+          "final": 24,
+          "quoteHeadAgeSec": [
+            9.098,
+            9.543,
+            9.593
+          ]
+        },
+        {
+          "second": 16,
+          "published": 91,
+          "received": 10608,
+          "attempted": 23,
+          "final": 23,
+          "quoteHeadAgeSec": [
+            9.918,
+            10.363,
+            10.413
+          ]
+        },
+        {
+          "second": 17,
+          "published": 99,
+          "received": 49401,
+          "attempted": 99,
+          "final": 99,
+          "quoteHeadAgeSec": [
+            3.098,
+            3.543,
+            3.593
+          ]
+        },
+        {
+          "second": 18,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 100,
+          "quoteHeadAgeSec": [
+            3.948,
+            4.393,
+            4.443
+          ]
+        },
+        {
+          "second": 19,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 100,
+          "quoteHeadAgeSec": [
+            2.638,
+            3.083,
+            3.133
+          ]
+        },
+        {
+          "second": 20,
+          "published": 93,
+          "received": 46407,
+          "attempted": 93,
+          "final": 93,
+          "quoteHeadAgeSec": [
+            2.548,
+            2.993,
+            3.043
+          ]
+        }
+      ]
+    },
+    "pullbg": {
+      "rate": 100,
+      "duration": 20,
+      "pages": 20,
+      "browsers": 10,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "edges": 1015,
+      "cross": 24,
+      "webcrypto": 500,
+      "scheduled": 2000,
+      "issued": 2000,
+      "attempts": 1659,
+      "final": 798,
+      "lateAtSigner": 0,
+      "noRequest": 341,
+      "failed": 861,
+      "errors": {
+        "expired before it was in a block": 146,
+        "transaction timed out": 5,
+        "transaction has expired": 710
+      },
+      "copies": 831363,
+      "expected": 998000,
+      "coverage": 83.303,
+      "latency": [
+        2956.6,
+        6555.7,
+        8999.3
+      ],
+      "toTaker": [
+        2791.8,
+        6606.5,
+        8990.5
+      ],
+      "confirmation": [
+        2017.94,
+        5900.31,
+        8479.27
+      ],
+      "untilLast": 27.733,
+      "receiptPerBody": 97.126,
+      "bytesPerReceipt": 652.6,
+      "bodies": 855961,
+      "rtc": {
+        "sent": 356711,
+        "bytes": 542524110,
+        "live": 0,
+        "repaired": 0,
+        "short": 1863636,
+        "full": 238070,
+        "wants": 947956,
+        "bodies": 855961
+      },
+      "drops": {
+        "stale": 14054,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 7027,
+        "backpressure": 1758
+      },
+      "duplicateDelivery": 0,
+      "rawHeadSampleGaps": 3,
+      "blockDelta": [
+        67.0,
+        356.0,
+        548.0
+      ],
+      "blockSpacing": [
+        999.0,
+        1950.0,
+        2110.0
+      ],
+      "heights": [
+        30646,
+        30679
+      ],
+      "matched": 34,
+      "extraTx": 0,
+      "idle": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "cpu": {
+        "first": 1.163,
+        "last": 19.197,
+        "n": 11,
+        "by_process": {
+          "node_driver": 0.158,
+          "signer": 0.304,
+          "producer": 0.316,
+          "hub": 0.106,
+          "west": 0.141,
+          "chrome_renderer": 8.685,
+          "chrome_other": 2.945
+        },
+        "by_role": {
+          "chrome": 11.63,
+          "driver": 0.462,
+          "psinodes": 0.563
+        }
+      },
+      "perSecond": [
+        {
+          "second": 1,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 95,
+          "quoteHeadAgeSec": [
+            2.58,
+            3.025,
+            3.075
+          ]
+        },
+        {
+          "second": 2,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 50,
+          "quoteHeadAgeSec": [
+            2.74,
+            3.185,
+            3.235
+          ]
+        },
+        {
+          "second": 3,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 8,
+          "quoteHeadAgeSec": [
+            2.55,
+            2.995,
+            3.045
+          ]
+        },
+        {
+          "second": 4,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 1,
+          "quoteHeadAgeSec": [
+            2.78,
+            3.225,
+            3.275
+          ]
+        },
+        {
+          "second": 5,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 1,
+          "quoteHeadAgeSec": [
+            3.78,
+            4.225,
+            4.275
+          ]
+        },
+        {
+          "second": 6,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            4.52,
+            4.965,
+            5.015
+          ]
+        },
+        {
+          "second": 7,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            4.07,
+            4.515,
+            4.565
+          ]
+        },
+        {
+          "second": 8,
+          "published": 100,
+          "received": 49538,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            4.78,
+            5.225,
+            5.275
+          ]
+        },
+        {
+          "second": 9,
+          "published": 100,
+          "received": 49079,
+          "attempted": 95,
+          "final": 13,
+          "quoteHeadAgeSec": [
+            3.97,
+            5.415,
+            5.465
+          ]
+        },
+        {
+          "second": 10,
+          "published": 100,
+          "received": 46435,
+          "attempted": 89,
+          "final": 28,
+          "quoteHeadAgeSec": [
+            4.44,
+            4.885,
+            4.935
+          ]
+        },
+        {
+          "second": 11,
+          "published": 100,
+          "received": 43332,
+          "attempted": 85,
+          "final": 38,
+          "quoteHeadAgeSec": [
+            4.78,
+            5.225,
+            5.275
+          ]
+        },
+        {
+          "second": 12,
+          "published": 100,
+          "received": 33520,
+          "attempted": 65,
+          "final": 42,
+          "quoteHeadAgeSec": [
+            5.78,
+            6.225,
+            6.275
+          ]
+        },
+        {
+          "second": 13,
+          "published": 100,
+          "received": 19762,
+          "attempted": 43,
+          "final": 40,
+          "quoteHeadAgeSec": [
+            6.78,
+            7.225,
+            7.275
+          ]
+        },
+        {
+          "second": 14,
+          "published": 100,
+          "received": 7626,
+          "attempted": 20,
+          "final": 20,
+          "quoteHeadAgeSec": [
+            7.78,
+            8.225,
+            8.275
+          ]
+        },
+        {
+          "second": 15,
+          "published": 100,
+          "received": 3714,
+          "attempted": 15,
+          "final": 15,
+          "quoteHeadAgeSec": [
+            8.76,
+            9.205,
+            9.255
+          ]
+        },
+        {
+          "second": 16,
+          "published": 100,
+          "received": 38219,
+          "attempted": 70,
+          "final": 70,
+          "quoteHeadAgeSec": [
+            2.78,
+            3.225,
+            3.275
+          ]
+        },
+        {
+          "second": 17,
+          "published": 100,
+          "received": 44094,
+          "attempted": 82,
+          "final": 82,
+          "quoteHeadAgeSec": [
+            3.13,
+            3.575,
+            3.625
+          ]
+        },
+        {
+          "second": 18,
+          "published": 100,
+          "received": 47098,
+          "attempted": 95,
+          "final": 95,
+          "quoteHeadAgeSec": [
+            2.83,
+            3.395,
+            3.445
+          ]
+        },
+        {
+          "second": 19,
+          "published": 100,
+          "received": 49776,
+          "attempted": 100,
+          "final": 100,
+          "quoteHeadAgeSec": [
+            2.58,
+            3.025,
+            3.075
+          ]
+        },
+        {
+          "second": 20,
+          "published": 100,
+          "received": 49870,
+          "attempted": 100,
+          "final": 100,
+          "quoteHeadAgeSec": [
+            2.77,
+            3.215,
+            3.265
+          ]
+        }
+      ]
+    },
+    "pull50": {
+      "rate": 100,
+      "duration": 20,
+      "pages": 10,
+      "browsers": 5,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "edges": 1015,
+      "cross": 24,
+      "webcrypto": 500,
+      "scheduled": 2000,
+      "issued": 2000,
+      "attempts": 1906,
+      "final": 550,
+      "lateAtSigner": 0,
+      "noRequest": 94,
+      "failed": 1356,
+      "errors": {
+        "expired before it was in a block": 111,
+        "transaction has expired": 1238,
+        "transaction timed out": 7
+      },
+      "copies": 956807,
+      "expected": 998000,
+      "coverage": 95.872,
+      "latency": [
+        2160.4,
+        4205.6,
+        7999.2
+      ],
+      "toTaker": [
+        2038,
+        4379.9,
+        7245.9
+      ],
+      "confirmation": [
+        4804.93,
+        7367.89,
+        7922.24
+      ],
+      "untilLast": 26.503,
+      "receiptPerBody": 99.202,
+      "bytesPerReceipt": 635.0,
+      "bodies": 964504,
+      "rtc": {
+        "sent": 320311,
+        "bytes": 607544314,
+        "live": 0,
+        "repaired": 0,
+        "short": 2040317,
+        "full": 243664,
+        "wants": 991355,
+        "bodies": 964504
+      },
+      "drops": {
+        "stale": 7316,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 0,
+        "backpressure": 2
+      },
+      "duplicateDelivery": 0,
+      "rawHeadSampleGaps": 9,
+      "blockDelta": [
+        9.5,
+        379.0,
+        504.0
+      ],
+      "blockSpacing": [
+        1000.0,
+        1965.0,
+        2098.0
+      ],
+      "heights": [
+        30715,
+        30750
+      ],
+      "matched": 36,
+      "extraTx": 0,
+      "idle": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "cpu": {
+        "first": 0.646,
+        "last": 18.444,
+        "n": 10,
+        "by_process": {
+          "node_driver": 0.173,
+          "signer": 0.309,
+          "producer": 0.224,
+          "hub": 0.085,
+          "west": 0.125,
+          "chrome_renderer": 8.943,
+          "chrome_other": 2.768
+        },
+        "by_role": {
+          "chrome": 11.71,
+          "driver": 0.482,
+          "psinodes": 0.435
+        }
+      },
+      "perSecond": [
+        {
+          "second": 1,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 94,
+          "quoteHeadAgeSec": [
+            2.584,
+            3.029,
+            3.079
+          ]
+        },
+        {
+          "second": 2,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 42,
+          "quoteHeadAgeSec": [
+            2.734,
+            3.179,
+            3.229
+          ]
+        },
+        {
+          "second": 3,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 3,
+          "quoteHeadAgeSec": [
+            2.654,
+            3.099,
+            3.149
+          ]
+        },
+        {
+          "second": 4,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.014,
+            3.459,
+            3.509
+          ]
+        },
+        {
+          "second": 5,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.954,
+            4.399,
+            4.449
+          ]
+        },
+        {
+          "second": 6,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            4.014,
+            4.459,
+            4.509
+          ]
+        },
+        {
+          "second": 7,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.234,
+            4.679,
+            4.729
+          ]
+        },
+        {
+          "second": 8,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            4.014,
+            4.459,
+            4.509
+          ]
+        },
+        {
+          "second": 9,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.214,
+            4.659,
+            4.709
+          ]
+        },
+        {
+          "second": 10,
+          "published": 100,
+          "received": 49900,
+          "attempted": 100,
+          "final": 4,
+          "quoteHeadAgeSec": [
+            4.014,
+            4.459,
+            4.509
+          ]
+        },
+        {
+          "second": 11,
+          "published": 100,
+          "received": 49899,
+          "attempted": 100,
+          "final": 5,
+          "quoteHeadAgeSec": [
+            5.014,
+            5.459,
+            5.509
+          ]
+        },
+        {
+          "second": 12,
+          "published": 100,
+          "received": 49594,
+          "attempted": 99,
+          "final": 10,
+          "quoteHeadAgeSec": [
+            6.014,
+            6.459,
+            6.509
+          ]
+        },
+        {
+          "second": 13,
+          "published": 100,
+          "received": 45640,
+          "attempted": 88,
+          "final": 10,
+          "quoteHeadAgeSec": [
+            7.014,
+            7.459,
+            7.509
+          ]
+        },
+        {
+          "second": 14,
+          "published": 100,
+          "received": 34447,
+          "attempted": 69,
+          "final": 10,
+          "quoteHeadAgeSec": [
+            8.014,
+            8.459,
+            8.509
+          ]
+        },
+        {
+          "second": 15,
+          "published": 100,
+          "received": 34572,
+          "attempted": 71,
+          "final": 16,
+          "quoteHeadAgeSec": [
+            8.574,
+            9.019,
+            9.069
+          ]
+        },
+        {
+          "second": 16,
+          "published": 100,
+          "received": 49721,
+          "attempted": 99,
+          "final": 51,
+          "quoteHeadAgeSec": [
+            4.014,
+            4.459,
+            4.509
+          ]
+        },
+        {
+          "second": 17,
+          "published": 100,
+          "received": 49855,
+          "attempted": 100,
+          "final": 80,
+          "quoteHeadAgeSec": [
+            5.014,
+            5.459,
+            5.509
+          ]
+        },
+        {
+          "second": 18,
+          "published": 100,
+          "received": 48599,
+          "attempted": 94,
+          "final": 78,
+          "quoteHeadAgeSec": [
+            6.014,
+            6.459,
+            6.509
+          ]
+        },
+        {
+          "second": 19,
+          "published": 100,
+          "received": 45598,
+          "attempted": 86,
+          "final": 62,
+          "quoteHeadAgeSec": [
+            6.894,
+            7.339,
+            7.389
+          ]
+        },
+        {
+          "second": 20,
+          "published": 100,
+          "received": 49882,
+          "attempted": 100,
+          "final": 85,
+          "quoteHeadAgeSec": [
+            3.014,
+            3.459,
+            3.509
+          ]
+        }
+      ]
+    },
+    "pullfair": {
+      "rate": 100,
+      "duration": 20,
+      "pages": 20,
+      "browsers": 10,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "edges": 1015,
+      "cross": 24,
+      "webcrypto": 500,
+      "scheduled": 2000,
+      "issued": 1292,
+      "attempts": 95,
+      "final": 94,
+      "lateAtSigner": 0,
+      "noRequest": 1197,
+      "failed": 1,
+      "errors": {
+        "transaction has expired": 1,
+        "signer late": 708
+      },
+      "copies": 36547,
+      "expected": 998000,
+      "coverage": 3.662,
+      "latency": [
+        4631.4,
+        8323.8,
+        8999.4
+      ],
+      "toTaker": [
+        4610,
+        7822.5,
+        8312.2
+      ],
+      "confirmation": [
+        1943.09,
+        4031.09,
+        4611.09
+      ],
+      "untilLast": 29.259,
+      "receiptPerBody": 59.492,
+      "bytesPerReceipt": 1225.2,
+      "bodies": 61432,
+      "rtc": {
+        "sent": 149443,
+        "bytes": 44779074,
+        "live": 0,
+        "repaired": 0,
+        "short": 121209,
+        "full": 103438,
+        "wants": 121497,
+        "bodies": 61432
+      },
+      "drops": {
+        "stale": 6576,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 0,
+        "backpressure": 0
+      },
+      "duplicateDelivery": 0,
+      "rawHeadSampleGaps": 0,
+      "blockDelta": [
+        4.0,
+        17.0,
+        20.0
+      ],
+      "blockSpacing": [
+        1000.0,
+        1017.0,
+        1031.0
+      ],
+      "heights": [
+        30810,
+        30846
+      ],
+      "matched": 37,
+      "extraTx": 0,
+      "idle": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "cpu": {
+        "first": 0.994,
+        "last": 19.415,
+        "n": 18,
+        "by_process": {
+          "node_driver": 0.045,
+          "signer": 0.21,
+          "producer": 0.04,
+          "hub": 0.053,
+          "west": 0.047,
+          "chrome_renderer": 0.934,
+          "chrome_other": 0.549
+        },
+        "by_role": {
+          "chrome": 1.484,
+          "driver": 0.255,
+          "psinodes": 0.14
+        }
+      },
+      "perSecond": [
+        {
+          "second": 1,
+          "published": 100,
+          "received": 14528,
+          "attempted": 31,
+          "final": 30,
+          "quoteHeadAgeSec": [
+            2.583,
+            3.028,
+            3.078
+          ]
+        },
+        {
+          "second": 2,
+          "published": 100,
+          "received": 1417,
+          "attempted": 6,
+          "final": 6,
+          "quoteHeadAgeSec": [
+            2.523,
+            2.968,
+            3.018
+          ]
+        },
+        {
+          "second": 3,
+          "published": 100,
+          "received": 159,
+          "attempted": 2,
+          "final": 2,
+          "quoteHeadAgeSec": [
+            2.643,
+            3.088,
+            3.138
+          ]
+        },
+        {
+          "second": 4,
+          "published": 100,
+          "received": 100,
+          "attempted": 1,
+          "final": 1,
+          "quoteHeadAgeSec": [
+            2.653,
+            3.098,
+            3.148
+          ]
+        },
+        {
+          "second": 5,
+          "published": 39,
+          "received": 34,
+          "attempted": 0,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            3.253,
+            3.698,
+            3.748
+          ]
+        },
+        {
+          "second": 6,
+          "published": 43,
+          "received": 35,
+          "attempted": 0,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            4.253,
+            4.698,
+            4.748
+          ]
+        },
+        {
+          "second": 7,
+          "published": 49,
+          "received": 36,
+          "attempted": 0,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            5.253,
+            5.698,
+            5.748
+          ]
+        },
+        {
+          "second": 8,
+          "published": 73,
+          "received": 57,
+          "attempted": 0,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            6.253,
+            6.698,
+            6.748
+          ]
+        },
+        {
+          "second": 9,
+          "published": 56,
+          "received": 34,
+          "attempted": 0,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            7.253,
+            7.698,
+            7.748
+          ]
+        },
+        {
+          "second": 10,
+          "published": 49,
+          "received": 6,
+          "attempted": 0,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            8.253,
+            8.698,
+            8.748
+          ]
+        },
+        {
+          "second": 11,
+          "published": 32,
+          "received": 2,
+          "attempted": 0,
+          "final": 0,
+          "quoteHeadAgeSec": [
+            9.233,
+            9.698,
+            9.748
+          ]
+        },
+        {
+          "second": 12,
+          "published": 61,
+          "received": 501,
+          "attempted": 1,
+          "final": 1,
+          "quoteHeadAgeSec": [
+            9.903,
+            10.498,
+            10.548
+          ]
+        },
+        {
+          "second": 13,
+          "published": 68,
+          "received": 3296,
+          "attempted": 7,
+          "final": 7,
+          "quoteHeadAgeSec": [
+            3.253,
+            3.698,
+            3.748
+          ]
+        },
+        {
+          "second": 14,
+          "published": 43,
+          "received": 1945,
+          "attempted": 6,
+          "final": 6,
+          "quoteHeadAgeSec": [
+            4.073,
+            4.698,
+            4.748
+          ]
+        },
+        {
+          "second": 15,
+          "published": 69,
+          "received": 2514,
+          "attempted": 8,
+          "final": 8,
+          "quoteHeadAgeSec": [
+            2.503,
+            5.078,
+            5.298
+          ]
+        },
+        {
+          "second": 16,
+          "published": 66,
+          "received": 1370,
+          "attempted": 4,
+          "final": 4,
+          "quoteHeadAgeSec": [
+            2.933,
+            3.538,
+            3.588
+          ]
+        },
+        {
+          "second": 17,
+          "published": 77,
+          "received": 974,
+          "attempted": 3,
+          "final": 3,
+          "quoteHeadAgeSec": [
+            3.253,
+            3.698,
+            3.748
+          ]
+        },
+        {
+          "second": 18,
+          "published": 47,
+          "received": 401,
+          "attempted": 3,
+          "final": 3,
+          "quoteHeadAgeSec": [
+            3.983,
+            4.658,
+            4.708
+          ]
+        },
+        {
+          "second": 19,
+          "published": 50,
+          "received": 3332,
+          "attempted": 8,
+          "final": 8,
+          "quoteHeadAgeSec": [
+            2.423,
+            4.978,
+            5.028
+          ]
+        },
+        {
+          "second": 20,
+          "published": 70,
+          "received": 5806,
+          "attempted": 15,
+          "final": 15,
+          "quoteHeadAgeSec": [
+            3.233,
+            3.698,
+            3.748
+          ]
+        }
+      ]
+    }
+  }
+}
