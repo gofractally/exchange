@@ -327,46 +327,7 @@ pub mod service {
         socket: Option<i32>,
         user: Option<AccountNumber>,
     ) -> Option<HttpReply> {
-        if request.path() == "/graphql" && request.contentType == "application/x-chat-room-v1" {
-            let mut headers = allow_cors_for_account(&request, account!("supervisor"), true);
-            headers.push(HttpHeader::new("Cache-Control", "no-store"));
-            let reply = |status, body| {
-                Some(HttpReply {
-                    status,
-                    contentType: "application/octet-stream".to_string(),
-                    body,
-                    headers: headers.clone(),
-                })
-            };
-            if get_sender() != psibase::services::http_server::SERVICE
-                || request.headers.iter().any(|h| h.matches("X-Psibase-Via"))
-                || request.method != "POST"
-                || request.body.len() > 32768
-            {
-                return reply(403, vec![]);
-            }
-            let Some(account) = user else {
-                return reply(401, vec![]);
-            };
-            let body = psio::to_pssz(&(account, request.body));
-            let output = match native::call(
-                get_service(),
-                account!("roomlink"),
-                MethodNumber::from("meet"),
-                &body,
-                0,
-            ) {
-                Ok(data) => data,
-                Err(_) => return reply(503, vec![]),
-            };
-            let Ok(bytes) = psio::from_pssz::<Vec<u8>>(&output) else {
-                return reply(502, vec![]);
-            };
-            if bytes.is_empty() {
-                return reply(429, vec![]);
-            }
-            return reply(200, bytes);
-        }
+        let _ = (socket, user);
         if let Some(name) = request.path().strip_prefix("/quote-key/") {
             let child = AccountNumber::from_exact(name).ok()?;
             let seat = SeatTable::new().get_index_pk().get(&child)?;

@@ -1,6 +1,6 @@
 mod discovery;
 
-use discovery::{Poll, Roster};
+use discovery::{Join, Roster, Signal};
 #[derive(Clone, Debug, PsszPack, PsszUnpack, ToPsszSchema, JsonText)]
 pub struct PublicOffer {
     pub author: String,
@@ -45,7 +45,9 @@ const CONTEXT: &[u8] = b"pit.offer.v1";
 interface! {pub trait Api = "pit" {
  fn login(user:String,service:String,chain:String);
  fn who()->String;
- fn join_room(poll:Poll)->Roster;
+ fn room_open(join:Join)->Vec<u8>;
+ fn room_signal(signal:Signal)->Vec<u8>;
+ fn room_event(data:Vec<u8>)->Roster;
  fn public_offer(packet:Vec<u8>)->Vec<u8>;
  fn read_offer(data:Vec<u8>)->PublicOffer;
 
@@ -136,13 +138,20 @@ impl ApiHandler for Pit {
         network(&offer)?;
         Ok(to_pssz(&offer))
     }
-    async fn join_room(&self, poll: Poll) -> Result<Roster> {
-        let who = own()?;
-        let data = host::query_as("application/x-chat-room-v1", to_pssz(&poll)).await?;
-        if who != own()? || data.len() > 98304 {
-            return Err(Error::new("Room response too large"));
+    async fn room_open(&self, join: Join) -> Result<Vec<u8>> {
+        own()?;
+        Ok(to_pssz(&join))
+    }
+    async fn room_signal(&self, signal: Signal) -> Result<Vec<u8>> {
+        own()?;
+        Ok(to_pssz(&signal))
+    }
+    async fn room_event(&self, data: Vec<u8>) -> Result<Roster> {
+        own()?;
+        if data.len() > 65536 {
+            return Err(Error::new("Room event too large"));
         }
-        psio::from_pssz(&data).map_err(|_| Error::new("Incompatible Chat room host"))
+        psio::from_pssz(&data).map_err(|_| Error::new("Invalid room event"))
     }
     async fn public_offer(&self, packet: Vec<u8>) -> Result<Vec<u8>> {
         let author = own()?;
