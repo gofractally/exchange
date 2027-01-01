@@ -1,11 +1,10 @@
 import { orderAdmission } from './admission'
+import { roomOpener } from './rooms'
 import { signedCalls } from './device'
-import { clientPlugin, dock, onlyInHome } from '@psibase/common-lib'
+import { clientPlugin, dock, onlyInHome, type Room } from '@psibase/common-lib'
 import { bytes, randomID } from './peer'
 import { batchPriority, orderPolicy } from './batch'
 import { marketPriority } from './priority'
-import { publicRoom } from './chat/public'
-import { hex } from './chat/codec'
 const el = (id: string) => document.getElementById(id)! as HTMLInputElement
 const txt = (id: string, message: string) => (el(id).textContent = message)
 const error = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -153,7 +152,8 @@ async function boot() {
   const child = () => user + '+' + slot
   const report = (e: unknown) => status(error(e))
   const notice = (s: string) => txt('progress', s)
-  let channel: ReturnType<typeof publicRoom> | undefined
+  const openRoom = await roomOpener()
+  let channel: Room | undefined
   let activeRoom = '',
     count = 0,
     paused = false,
@@ -180,13 +180,18 @@ async function boot() {
   function joinMarket() {
     const name = marketRoom()
     if (!current || activeRoom === name || gone || paused) return
+    if (!openRoom) {
+      txt('count', 'Offline')
+      txt('floor', 'Public orders need the XRooms SDK on this network.')
+      return
+    }
     const run = ++generation
     channel?.close()
     activeRoom = name
     count = 0
     txt('count', 'Joining…')
     txt('floor', 'Looking for traders in ' + name + '…')
-    channel = publicRoom({
+    channel = openRoom({
       admit: orderAdmission(
         current.chain,
         base,
@@ -196,7 +201,7 @@ async function boot() {
           await raw('inspect', { author, packet })
         },
       ),
-      chain: hex(current.chain),
+      chain: Array.from(current.chain, (b: number) => b.toString(16).padStart(2, '0')).join(''),
       priority: batchPriority(
         marketPriority(current.chain, base, quote, clock),
       ),
@@ -207,25 +212,12 @@ async function boot() {
         major: 3,
       },
       policy: orderPolicy(),
-      codec: {
-        open: async (join: any) => bytes(await call('room_open', { join })),
-        signal: async (signal: any) =>
-          bytes(await call('room_signal', { signal })),
-        read: (data: Uint8Array) => call('room_event', { data }),
-      },
-      ice: async () => {
-        try {
-          const servers = await dock.peer.iceServers()
-          return [
-            ...servers.turn,
-            ...servers.stun.map((urls: string) => ({ urls })),
-          ]
-        } catch {
-          return []
-        }
-      },
       update(info: { peers: number; assigned: number; joined: boolean }) {
         if (gone || generation !== run) return
+        if (!info.joined || !info.peers) {
+          book.clear()
+          queueBook()
+        }
         count = info.peers
         txt(
           'count',
