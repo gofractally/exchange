@@ -1,23 +1,9 @@
 // Public Chat side channels over the dock's local subscription transport.
-import { bytes, hex, judge, rand } from './codec'
+import { bytes, hex, judge, rand, publicId } from './codec'
 import { createHost } from './host'
 import { carrier } from './webrtc'
 
-export function neighbors(ids, me) {
-  const all = [...new Set(ids)].sort()
-  const pos = all.indexOf(me)
-  if (pos < 0) return []
-  // A ring with short and long chords. Both ends choose the same edge
-  // and just one end creates an offer, including in a room of two.
-  const result = new Set()
-  for (const step of [1, 3, 13, 53])
-    for (const direction of [-1, 1])
-      result.add(
-        all[(pos + all.length + direction * (step % all.length)) % all.length],
-      )
-  result.delete(me)
-  return [...result]
-}
+// The only keys held here belong to this session and its assigned edges.
 const fresh = () =>
   new DataView(rand(8).buffer).getBigUint64(0, true).toString()
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -42,17 +28,25 @@ async function gather(pc, answer) {
 export function serviceStream(service, receive, lost) {
   const id = hex(rand(16))
   const target = new URL(location.origin)
-  target.hostname = 'home.' + target.hostname.slice(target.hostname.indexOf('.') + 1)
+  target.hostname =
+    'home.' + target.hostname.slice(target.hostname.indexOf('.') + 1)
   let closed = false
   const post = (op, data) => {
-    if (!closed) parent.postMessage({ dock: 1, type: 'service-stream', service, id, op, data }, target.origin)
+    if (!closed)
+      parent.postMessage(
+        { dock: 1, type: 'service-stream', service, id, op, data },
+        target.origin,
+      )
   }
   const message = (event) => {
-    if (closed || event.source !== parent || event.origin !== target.origin) return
+    if (closed || event.source !== parent || event.origin !== target.origin)
+      return
     const m = event.data
     if (m?.dock !== 1 || m.id !== id) return
-    if (m.type === 'service-data' && m.data instanceof Uint8Array) receive(m.data)
-    if (m.type === 'service-end') lost(Error('Service stream ended: ' + m.reason))
+    if (m.type === 'service-data' && m.data instanceof Uint8Array)
+      receive(m.data)
+    if (m.type === 'service-end')
+      lost(Error('Service stream ended: ' + m.reason))
   }
   window.addEventListener('message', message)
   return {
@@ -62,12 +56,13 @@ export function serviceStream(service, receive, lost) {
       window.removeEventListener('message', message)
       post('close')
       closed = true
-    }
+    },
   }
 }
 
 export function publicRoom({
   module,
+  subscribe = serviceStream,
   chain,
   ref,
   policy,
@@ -95,9 +90,14 @@ export function publicRoom({
   const processed = new Map(),
     links = new Map()
   const routes = carrier(refresh)
+  const adjacent = () => [...members.keys()].filter((n) => n !== me)
   function refresh() {
     if (alive)
-      update({ joined, peers: routes.connected().length, size: members.size })
+      update({
+        joined,
+        peers: routes.connected().length,
+        assigned: adjacent().length,
+      })
   }
   function drop(id) {
     const edge = links.get(id)
@@ -119,7 +119,7 @@ export function publicRoom({
     retry = setTimeout(() => {
       retry = undefined
       if (!alive || !joined) return
-      for (const peer of neighbors(members.keys(), me))
+      for (const peer of adjacent())
         if (me < peer && !links.has(peer)) void link(peer)
     }, 1200)
   }
@@ -224,11 +224,14 @@ export function publicRoom({
   }
   function connect() {
     if (!alive) return
-    const source = serviceStream('roomlink', enqueue, fail)
+    const source = subscribe('roomlink', enqueue, fail)
     subscription = source
     let wait = Promise.resolve()
     let pending = 0
-    const deadline = setTimeout(() => fail(Error('No snapshot from RoomLink')), 12000)
+    const deadline = setTimeout(
+      () => fail(Error('No assignment from RoomLink')),
+      12000,
+    )
     function fail(error) {
       clearTimeout(deadline)
       if (!alive || source !== subscription) return
@@ -236,73 +239,93 @@ export function publicRoom({
       subscription = undefined
       reset()
       report(error)
-      timer = setTimeout(connect, Math.min(15000, 750 * (2 ** Math.min(failures++, 4))))
+      timer = setTimeout(
+        connect,
+        Math.min(15000, 750 * 2 ** Math.min(failures++, 4)),
+      )
     }
     function enqueue(data) {
       if (++pending > 128) return fail(Error('Room stream backlog'))
-      wait = wait.then(async () => {
-        if (source !== subscription) return
-        const event = await codec.read(data)
-        if (source !== subscription) return
-        await apply(event, source)
-        pending--
-        if (joined) {
-          clearTimeout(deadline)
-          failures = 0
-        }
-      }).catch(fail)
+      wait = wait
+        .then(async () => {
+          if (source !== subscription) return
+          const event = await codec.read(data)
+          if (source !== subscription) return
+          await apply(event, source)
+          pending--
+          if (joined) {
+            clearTimeout(deadline)
+            failures = 0
+          }
+        })
+        .catch(fail)
     }
-    codec.open({room: ref.room, key: bytes(identity.key)}).then(source.open).catch(fail)
+    codec
+      .open({ room: ref.room, key: bytes(identity.key) })
+      .then(source.open)
+      .catch(fail)
   }
   async function apply(result, source) {
-      const id = String(result.id)
-      if (id !== '0') {
-        if (me) throw Error('Duplicate Chat snapshot')
-        me = id
-        members.clear()
-      }
-      if (!me) throw Error('Missing Chat snapshot')
-      for (const n of result.left) members.delete(String(n))
-      for (const m of result.members) members.set(String(m.id), {
-        version: 1,
-        key: typeof m.key === 'string' ? m.key.toLowerCase() : hex(m.key),
+    const id = String(result.id)
+    if (id !== '0') {
+      if (me || id !== (await publicId(bytes(identity.key))))
+        throw Error('Invalid Chat session')
+      if (!alive || subscription !== source) return
+      me = id
+      members.clear()
+      members.set(me, { version: 1, key: identity.key })
+    }
+    if (!me) throw Error('Missing Chat session')
+    if (
+      result.peers.length > 8 ||
+      result.removed.length > 8 ||
+      result.signals.length > 1
+    )
+      throw Error('Oversize Chat update')
+    for (const n of result.removed)
+      if (String(n) !== me) members.delete(String(n))
+    for (const m of result.peers) {
+      const key = typeof m.key === 'string' ? bytes(m.key.toLowerCase()) : m.key
+      if (String(m.id) !== (await publicId(key)) || String(m.id) === me)
+        throw Error('Invalid Chat neighbor')
+      if (!alive || subscription !== source) return
+      members.set(String(m.id), { version: 1, key: hex(key) })
+    }
+    if (members.size > 9) throw Error('Too many Chat neighbors')
+    if (!host) {
+      const newHost = await createHost({
+        identity,
+        chain,
+        actor: me,
+        openGossip: true,
+        now,
+        member: (n, r) => (r === ref.room ? members.get(n) : null),
+        policy: () => policy,
+        grant: (app, requested) =>
+          alive &&
+          app === ref.protocolOwner &&
+          requested.room === ref.room &&
+          requested.protocolName === ref.protocolName &&
+          requested.major === ref.major,
+        send: routes.send,
       })
-      if (members.size > 512) throw Error('Public room is full')
-      if (members.get(me)?.key !== identity.key)
-        throw Error('Chat room membership has expired')
-      if (!host) {
-        const newHost = await createHost({
-          identity,
-          chain,
-          actor: me,
-          now,
-          member: (n, r) => (r === ref.room ? members.get(n) : null),
-          policy: () => policy,
-          grant: (app, requested) =>
-            alive &&
-            app === ref.protocolOwner &&
-            requested.room === ref.room &&
-            requested.protocolName === ref.protocolName &&
-            requested.major === ref.major,
-          send: routes.send,
-        })
-        if (!alive || source !== subscription) return newHost.close()
-        const next = await newHost.forApp(ref.protocolOwner).open(ref, 'publish')
-        if (!alive || source !== subscription) return newHost.close()
-        host = newHost
-        stream = next
-        stream.subscribe((reason) => {
-          if (reason === 'changed' && alive) void drain()
-        })
-      }
-      if (!alive) return
-      joined = true
-      host.sweep()
-      const ids = neighbors(members.keys(), me)
-      for (const peer of links.keys()) if (!ids.includes(peer)) drop(peer)
-      for (const s of result.inbox) void signal(s, ids)
-      for (const peer of ids) if (me < peer && !links.has(peer)) void link(peer)
-      refresh()
+      if (!alive || source !== subscription) return newHost.close()
+      const next = await newHost.forApp(ref.protocolOwner).open(ref, 'publish')
+      if (!alive || source !== subscription) return newHost.close()
+      host = newHost
+      stream = next
+      stream.subscribe((reason) => {
+        if (reason === 'changed' && alive) void drain()
+      })
+    }
+    if (!alive) return
+    joined = true
+    host.sweep()
+    const ids = adjacent()
+    for (const peer of links.keys()) if (!ids.includes(peer)) drop(peer)
+    for (const s of result.signals) void signal(s, ids)
+    for (const peer of ids) if (me < peer && !links.has(peer)) void link(peer)
+    refresh()
   }
   async function start() {
     try {
@@ -316,6 +339,7 @@ export function publicRoom({
   void start()
   return {
     ready: () => alive && joined && !!stream,
+    connections: () => routes.connected(),
     async publish(bytes, life) {
       if (!alive || !joined || !stream) throw Error('Waiting for the Chat room')
       await stream.publish(bytes, life)

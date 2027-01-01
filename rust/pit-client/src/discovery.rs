@@ -1,6 +1,5 @@
-//! Typed XIntro service payloads. Open with Join, write one Signal,
-//! receive Roster. Nonzero id starts a stream with a full snapshot.
-//! Later events carry only additions, removals and addressed signals.
+//! Public-room stream. A nonzero id introduces this subscription. Subsequent
+//! updates only change assigned neighbors or carry addressed signaling.
 use psio::{JsonText, PsszPack, PsszUnpack, ToPsszSchema};
 #[derive(Clone, Debug, PsszPack, PsszUnpack, JsonText, ToPsszSchema)]
 pub struct Signal {
@@ -23,9 +22,9 @@ pub struct Member {
     pub key: Vec<u8>,
 }
 #[derive(Clone, Debug, PsszPack, PsszUnpack, JsonText, ToPsszSchema)]
-pub struct Roster {
+pub struct PeerUpdate {
     pub id: u64,
-    pub members: Vec<Member>,
-    pub left: Vec<u64>,
-    pub inbox: Vec<Signal>,
+    pub peers: Vec<Member>,
+    pub removed: Vec<u64>,
+    pub signals: Vec<Signal>,
 }

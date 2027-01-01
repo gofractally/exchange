@@ -31,6 +31,14 @@ export const hash = async (s) =>
   new Uint8Array(
     await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)),
   )
+// Short routing identifier for an open room. The full key must still
+// verify the signed, scope-bound line. This id conveys no account rights.
+export async function publicId(key) {
+  if (key.length !== 33 || ![2, 3].includes(key[0]))
+    throw Error('Invalid session key')
+  const digest = await crypto.subtle.digest('SHA-256', key)
+  return new DataView(digest).getBigUint64(0, true).toString()
+}
 // Only the host resolves a block number to the final block ID and time.
 // No ID, clock, or effort supplied by the peer is a source of authority.
 function anchor(policy, block) {

@@ -208,7 +208,7 @@ async function boot() {
           return []
         }
       },
-      update(info: { peers: number; size: number; joined: boolean }) {
+      update(info: { peers: number; assigned: number; joined: boolean }) {
         if (gone || generation !== run) return
         count = info.peers
         txt(
@@ -219,13 +219,11 @@ async function boot() {
           'floor',
           !info.joined
             ? 'Rejoining the public room…'
-            : info.size === 1
-              ? 'You’re first in this room. New traders will find your offers automatically.'
+            : info.assigned === 0
+              ? 'Waiting for a neighbor. Other traders can join automatically.'
               : count === 0
                 ? 'Found other traders. Connecting over WebRTC…'
                 : 'Live · ' +
-                  info.size +
-                  ' participants · ' +
                   count +
                   ' WebRTC link' +
                   (count === 1 ? '' : 's'),
