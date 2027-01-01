@@ -89,11 +89,18 @@ export async function judge(module, backend = 'auto') {
     throw Error('Unknown verifier')
   const { exports: vm } = await WebAssembly.instantiate(module, {})
   function call(...parts) {
-    const frame = join(...parts)
-    if (frame.length > 4096) return null
+    let size = 0
+    for (const part of parts) size += part.length
+    if (size > 4096) return null
     const base = vm.buffer()
-    new Uint8Array(vm.memory.buffer, base, frame.length).set(frame)
-    const n = vm.execute(frame.length)
+    const input = new Uint8Array(vm.memory.buffer, base, size)
+    let at = 0
+    for (const part of parts) {
+      input.set(part, at)
+      at += part.length
+    }
+    const n = vm.execute(size)
+    // Scratch is reused by the next call, even during an outstanding verify.
     return n ? new Uint8Array(vm.memory.buffer, base, n).slice() : null
   }
   const seed = rand(32)
@@ -112,7 +119,7 @@ export async function judge(module, backend = 'auto') {
       at: Number(d.getBigUint64(32, true)),
       tick: d.getUint16(40, true),
       parents,
-      bytes: a.slice(43 + 16 * parents.length),
+      bytes: a.subarray(43 + 16 * parents.length),
     }
   }
   const api = {
@@ -134,23 +141,24 @@ export async function judge(module, backend = 'auto') {
     ) {
       const start = anchor(policy)
       if (!start) throw Error('No work anchor')
-      const header = join(
+      const header = [
         [1],
-        scope,
+        policy.work ? new Uint8Array(scope) : scope,
         u64(actor),
         u32(version),
         u64(stamp),
         u32(life),
         start,
-      )
-      const tail = join(
+      ]
+      const tail = [
         int(tick, 2),
         rand(16),
         [parents.length],
         ...parents.map(bytes),
-        body,
-      )
-      const batch = (first) => call(header, u64(first), tail)
+        // Mining yields between attempts. Snapshot caller-owned inputs then.
+        policy.work ? new Uint8Array(body) : body,
+      ]
+      const batch = (first) => call(...header, u64(first), ...tail)
       if (!policy.work) return batch(0)
       return (async () => {
         for (let first = 0; first < 32 * 2 ** policy.work; first += 8) {

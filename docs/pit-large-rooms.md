@@ -2,7 +2,7 @@
 
 ChatRoomLink 0.5 and Pit use bounded neighbor assignments for public topics. Managed rooms keep their existing membership rules. Neither XIntro nor XPeers knows how to interpret an order. See [the three-node benchmark](pit-webrtc.json) and [the network diagrams](pit-network.html).
 
-See the [current WebRTC transport report](pit-pull.md) for 500 real peers, and the [verification and settlement measurements](pit-webcrypto.md) for the remaining-lifetime policy, CPU breakdown and trade delivery under load.
+See the [current WebRTC transport report](pit-priority.md) for 500 real peers, and the [verification and settlement measurements](pit-webcrypto.md) for the remaining-lifetime policy, CPU breakdown and trade delivery under load.
 
 ## What grows with the network
 

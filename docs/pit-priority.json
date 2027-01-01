@@ -1,0 +1,1053 @@
+{
+  "chat": "b9ebd82bd73a3293c6e07158a93328d2bd69f59d",
+  "previousChat": "442b13839162219bfdadf30dba84cf04343ad218",
+  "pitArchiveSha256": "dc072d2e93984c3b36c833ed248100942bc897361d0aec9201d3f1968c30b322",
+  "units": "Timing triples are median, p95, maximum. Durations are seconds. RTC bytes precede SCTP, DTLS and IP. Coverage uses all 998000 possible first receipts. See pit-priority.md for methodology.",
+  "workAnchor": {
+    "block": 32813,
+    "id": "0000802d221d7af0cfd7753a20c27b8648f81ce1eae8762e2b15ce18add24126",
+    "madeMs": 1798794704000
+  },
+  "workBitsForWorkRun": 3,
+  "inventory": {
+    "chrome": "159.0.8154.113",
+    "bytes": 10326,
+    "iterationsPerRound": 2000,
+    "rounds": 9,
+    "rows": {
+      "parse": [
+        {
+          "medianUs": 9.150000035762787,
+          "rawUs": [
+            9.300000011920929,
+            9.600000023841858,
+            8.699999988079071,
+            8.949999988079071,
+            9.25,
+            8.649999976158142,
+            8.449999988079071,
+            9.150000035762787,
+            9.449999988079071
+          ]
+        },
+        {
+          "medianUs": 1.399999976158142,
+          "rawUs": [
+            1.399999976158142,
+            1.25,
+            1.699999988079071,
+            1.699999988079071,
+            1.300000011920929,
+            1.4000000357627869,
+            1.300000011920929,
+            1.399999976158142,
+            1.199999988079071
+          ]
+        }
+      ],
+      "pack": [
+        {
+          "medianUs": 32.450000047683716,
+          "rawUs": [
+            32.60000002384186,
+            31.099999964237213,
+            31.25,
+            32.450000047683716,
+            32.59999996423721,
+            31.75,
+            32.65000003576279,
+            31.75,
+            33.05000001192093
+          ]
+        },
+        {
+          "medianUs": 1.699999988079071,
+          "rawUs": [
+            1.8499999642372131,
+            1.600000023841858,
+            1.850000023841858,
+            1.0999999642372131,
+            1.699999988079071,
+            1.300000011920929,
+            1.949999988079071,
+            1.449999988079071,
+            2.75
+          ]
+        }
+      ]
+    }
+  },
+  "runs": {
+    "previous": {
+      "label": "pullmain",
+      "peers": 500,
+      "identities": 500,
+      "accounts": 500,
+      "webcrypto": 500,
+      "links": 1015,
+      "crossNodeLinks": 24,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "duration": 20,
+      "rate": 100,
+      "scheduled": 2000,
+      "published": 1842,
+      "duringWindow": 1841,
+      "received": 777859,
+      "expected": 998000,
+      "coveragePercent": 77.94,
+      "deliveryMs": [
+        2081,
+        3903.6,
+        6995.9
+      ],
+      "betweenNodesMs": [
+        2733.9,
+        4448.3,
+        6995.9
+      ],
+      "takerMs": [
+        2003.1,
+        4107.3,
+        5516.2
+      ],
+      "submissions": 1579,
+      "final": 435,
+      "failures": {
+        "transaction expired": 1136,
+        "transaction timed out": 8,
+        "No submission by the selected taker": 263,
+        "too late": 158
+      },
+      "submitToFinalMs": [
+        4629.78,
+        7023.96,
+        8168.75
+      ],
+      "lastFinalSeconds": 26.135,
+      "throughLastFinalPerSec": 16.64,
+      "confirmedWithin20s": 137,
+      "rtc": {
+        "sent": 299276,
+        "bytes": 496604612,
+        "live": 0,
+        "repaired": 0,
+        "short": 1677846,
+        "full": 310462,
+        "wants": 825645,
+        "bodies": 785487
+      },
+      "drops": {
+        "stale": 7620,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 0,
+        "backpressure": 0
+      },
+      "duplicates": 0,
+      "wrongOffer": 0,
+      "cores": {
+        "chrome": 10.745,
+        "driver": 0.439,
+        "psinodes": 0.327
+      },
+      "idleAcceptanceGapMs": [
+        3.0,
+        4.0,
+        4.0
+      ],
+      "fillBlocksAcceptanceGapMs": [
+        25.0,
+        512.0,
+        591.0
+      ],
+      "fillBlocksSpacingMs": [
+        1056.0,
+        2196.0,
+        2240.0
+      ],
+      "allAcceptanceGapMs": [
+        17.5,
+        512.0,
+        591.0
+      ],
+      "matchedBlockRange": [
+        30885,
+        30920
+      ],
+      "matched": 36,
+      "additionalTransactions": 0,
+      "divergent": 0
+    },
+    "flat": {
+      "label": "pullPriorityFlat",
+      "peers": 500,
+      "identities": 500,
+      "accounts": 500,
+      "webcrypto": 500,
+      "links": 1015,
+      "crossNodeLinks": 24,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "duration": 20,
+      "rate": 100,
+      "scheduled": 2000,
+      "published": 1824,
+      "duringWindow": 1824,
+      "received": 739154,
+      "expected": 998000,
+      "coveragePercent": 74.06,
+      "deliveryMs": [
+        1893.5,
+        4143.9,
+        6880.6
+      ],
+      "betweenNodesMs": [
+        2368.4,
+        4818.9,
+        6880.6
+      ],
+      "takerMs": [
+        1770.6,
+        4257.4,
+        5919.8
+      ],
+      "submissions": 1485,
+      "final": 426,
+      "failures": {
+        "transaction expired": 1047,
+        "transaction timed out": 12,
+        "No submission by the selected taker": 339,
+        "too late": 176
+      },
+      "submitToFinalMs": [
+        2515.95,
+        12357.88,
+        13660.22
+      ],
+      "lastFinalSeconds": 24.097,
+      "throughLastFinalPerSec": 17.68,
+      "confirmedWithin20s": 125,
+      "rtc": {
+        "sent": 287814,
+        "bytes": 472476004,
+        "live": 0,
+        "repaired": 0,
+        "short": 1613707,
+        "full": 248926,
+        "wants": 787424,
+        "bodies": 747022,
+        "ranked": 740979,
+        "unranked": 0
+      },
+      "drops": {
+        "stale": 7868,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 0,
+        "backpressure": 17
+      },
+      "duplicates": 0,
+      "wrongOffer": 0,
+      "cores": {
+        "chrome": 10.863,
+        "driver": 0.444,
+        "psinodes": 0.397
+      },
+      "idleAcceptanceGapMs": [
+        2.0,
+        3.0,
+        3.0
+      ],
+      "fillBlocksAcceptanceGapMs": [
+        47.0,
+        447.0,
+        447.0
+      ],
+      "fillBlocksSpacingMs": [
+        1003.0,
+        7362.0,
+        7362.0
+      ],
+      "allAcceptanceGapMs": [
+        3.0,
+        303.0,
+        447.0
+      ],
+      "matchedBlockRange": [
+        32461,
+        32491
+      ],
+      "matched": 31,
+      "additionalTransactions": 0,
+      "divergent": 0
+    },
+    "ranked": {
+      "label": "pullPriorityMixed",
+      "peers": 500,
+      "identities": 500,
+      "accounts": 500,
+      "webcrypto": 500,
+      "links": 1015,
+      "crossNodeLinks": 24,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "duration": 20,
+      "rate": 100,
+      "scheduled": 2000,
+      "published": 2000,
+      "duringWindow": 2000,
+      "received": 899865,
+      "expected": 998000,
+      "coveragePercent": 90.17,
+      "deliveryMs": [
+        2988.7,
+        7309.9,
+        8999.7
+      ],
+      "betweenNodesMs": [
+        3719.8,
+        7835.8,
+        8999.7
+      ],
+      "takerMs": [
+        2793.1,
+        7196.2,
+        8988.8
+      ],
+      "submissions": 1767,
+      "final": 1015,
+      "failures": {
+        "transaction expired": 746,
+        "insufficient resource balance": 2,
+        "transaction timed out": 3,
+        "expired or wrong network": 1,
+        "No submission by the selected taker": 233
+      },
+      "submitToFinalMs": [
+        4435.55,
+        6710.95,
+        7849.6
+      ],
+      "lastFinalSeconds": 30.456,
+      "throughLastFinalPerSec": 33.33,
+      "confirmedWithin20s": 381,
+      "rtc": {
+        "sent": 366459,
+        "bytes": 581613874,
+        "live": 0,
+        "repaired": 0,
+        "short": 2066031,
+        "full": 338403,
+        "wants": 976851,
+        "bodies": 914898,
+        "ranked": 901866,
+        "unranked": 0,
+        "adBatches": 274015,
+        "mixedBatches": 252332,
+        "priorityInversions": 0,
+        "aheadOfNewer": 165859,
+        "crossCheck": 717427,
+        "priceInversions": 0,
+        "relayOnly": 245350,
+        "firstTip": 202583,
+        "bothNearAndFar": 202611
+      },
+      "drops": {
+        "stale": 14029,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 789,
+        "backpressure": 352
+      },
+      "duplicates": 0,
+      "wrongOffer": 0,
+      "cores": {
+        "chrome": 11.941,
+        "driver": 0.461,
+        "psinodes": 0.593
+      },
+      "idleAcceptanceGapMs": [
+        2.0,
+        3.0,
+        3.0
+      ],
+      "fillBlocksAcceptanceGapMs": [
+        174.0,
+        795.0,
+        844.0
+      ],
+      "fillBlocksSpacingMs": [
+        898.0,
+        2142.0,
+        3217.0
+      ],
+      "allAcceptanceGapMs": [
+        138.0,
+        795.0,
+        844.0
+      ],
+      "matchedBlockRange": [
+        32540,
+        32575
+      ],
+      "matched": 36,
+      "additionalTransactions": 0,
+      "divergent": 0,
+      "byLevel": [
+        {
+          "want": 10,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 230513,
+          "deliveryPercent": 92.39,
+          "takers": 450,
+          "final": 261,
+          "takerMs": [
+            2649.85,
+            7041.4,
+            8970.7
+          ]
+        },
+        {
+          "want": 11,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 226547,
+          "deliveryPercent": 90.8,
+          "takers": 446,
+          "final": 263,
+          "takerMs": [
+            2871.55,
+            7423.8,
+            8546.5
+          ]
+        },
+        {
+          "want": 12,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 222784,
+          "deliveryPercent": 89.29,
+          "takers": 443,
+          "final": 257,
+          "takerMs": [
+            2824.9,
+            7051.7,
+            8958.6
+          ]
+        },
+        {
+          "want": 13,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 220021,
+          "deliveryPercent": 88.18,
+          "takers": 428,
+          "final": 234,
+          "takerMs": [
+            2794.8,
+            7627.3,
+            8988.8
+          ]
+        }
+      ]
+    },
+    "tied": {
+      "label": "pullPriorityControl",
+      "peers": 500,
+      "identities": 500,
+      "accounts": 500,
+      "webcrypto": 500,
+      "links": 1015,
+      "crossNodeLinks": 24,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "duration": 20,
+      "rate": 100,
+      "scheduled": 2000,
+      "published": 2000,
+      "duringWindow": 2000,
+      "received": 721991,
+      "expected": 998000,
+      "coveragePercent": 72.34,
+      "deliveryMs": [
+        4024.8,
+        8397.4,
+        8999.7
+      ],
+      "betweenNodesMs": [
+        4515.9,
+        8643,
+        8999.7
+      ],
+      "takerMs": [
+        3713.3,
+        8388.3,
+        8989.6
+      ],
+      "submissions": 1433,
+      "final": 1424,
+      "failures": {
+        "insufficient resource balance": 9,
+        "No submission by the selected taker": 567
+      },
+      "submitToFinalMs": [
+        1612.28,
+        2116.36,
+        2392.49
+      ],
+      "lastFinalSeconds": 30.578,
+      "throughLastFinalPerSec": 46.57,
+      "confirmedWithin20s": 1048,
+      "rtc": {
+        "sent": 365809,
+        "bytes": 480983958,
+        "live": 0,
+        "repaired": 0,
+        "short": 1761141,
+        "full": 359985,
+        "wants": 835778,
+        "bodies": 749136,
+        "ranked": 723991,
+        "unranked": 0,
+        "adBatches": 257356,
+        "mixedBatches": 0,
+        "priorityInversions": 0,
+        "aheadOfNewer": 0,
+        "crossCheck": 1258053,
+        "priceInversions": 644615,
+        "relayOnly": 0,
+        "firstTip": 60901,
+        "bothNearAndFar": 203127
+      },
+      "drops": {
+        "stale": 22429,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 34003,
+        "backpressure": 508
+      },
+      "duplicates": 0,
+      "wrongOffer": 0,
+      "cores": {
+        "chrome": 10.971,
+        "driver": 0.49,
+        "psinodes": 0.96
+      },
+      "idleAcceptanceGapMs": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "fillBlocksAcceptanceGapMs": [
+        237.0,
+        442.0,
+        527.0
+      ],
+      "fillBlocksSpacingMs": [
+        964.5,
+        1303.0,
+        1428.0
+      ],
+      "allAcceptanceGapMs": [
+        211.0,
+        442.0,
+        527.0
+      ],
+      "matchedBlockRange": [
+        32644,
+        32680
+      ],
+      "matched": 37,
+      "additionalTransactions": 0,
+      "divergent": 0,
+      "byLevel": [
+        {
+          "want": 10,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 180670,
+          "deliveryPercent": 72.41,
+          "takers": 366,
+          "final": 362,
+          "takerMs": [
+            3779.6,
+            8359.5,
+            8946.0
+          ]
+        },
+        {
+          "want": 11,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 180989,
+          "deliveryPercent": 72.54,
+          "takers": 362,
+          "final": 358,
+          "takerMs": [
+            3687.2,
+            8228.2,
+            8989.6
+          ]
+        },
+        {
+          "want": 12,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 180141,
+          "deliveryPercent": 72.2,
+          "takers": 341,
+          "final": 341,
+          "takerMs": [
+            3647.5,
+            8442.9,
+            8972.7
+          ]
+        },
+        {
+          "want": 13,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 180191,
+          "deliveryPercent": 72.22,
+          "takers": 364,
+          "final": 363,
+          "takerMs": [
+            3749.2,
+            8487.2,
+            8984.9
+          ]
+        }
+      ]
+    },
+    "repeat": {
+      "label": "pullPriorityPriced",
+      "peers": 500,
+      "identities": 500,
+      "accounts": 500,
+      "webcrypto": 500,
+      "links": 1015,
+      "crossNodeLinks": 24,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "duration": 20,
+      "rate": 100,
+      "scheduled": 2000,
+      "published": 2000,
+      "duringWindow": 2000,
+      "received": 655146,
+      "expected": 998000,
+      "coveragePercent": 65.65,
+      "deliveryMs": [
+        4226.6,
+        8334.3,
+        8999.8
+      ],
+      "betweenNodesMs": [
+        4773.9,
+        8586.8,
+        8999.8
+      ],
+      "takerMs": [
+        3730.7,
+        8310.9,
+        8992.5
+      ],
+      "submissions": 1302,
+      "final": 977,
+      "failures": {
+        "transaction expired": 315,
+        "transaction timed out": 2,
+        "insufficient resource balance": 8,
+        "No submission by the selected taker": 698
+      },
+      "submitToFinalMs": [
+        2061.87,
+        7155.78,
+        7555.75
+      ],
+      "lastFinalSeconds": 29.974,
+      "throughLastFinalPerSec": 32.59,
+      "confirmedWithin20s": 614,
+      "rtc": {
+        "sent": 359329,
+        "bytes": 443386750,
+        "live": 0,
+        "repaired": 0,
+        "short": 1650365,
+        "full": 349138,
+        "wants": 789697,
+        "bodies": 688162,
+        "ranked": 657147,
+        "unranked": 0,
+        "adBatches": 248419,
+        "mixedBatches": 226188,
+        "priorityInversions": 0,
+        "aheadOfNewer": 144249,
+        "crossCheck": 569749,
+        "priceInversions": 0,
+        "relayOnly": 218645,
+        "firstTip": 176786,
+        "bothNearAndFar": 176811
+      },
+      "drops": {
+        "stale": 28789,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 30021,
+        "backpressure": 422
+      },
+      "duplicates": 0,
+      "wrongOffer": 0,
+      "cores": {
+        "chrome": 10.379,
+        "driver": 0.459,
+        "psinodes": 0.728
+      },
+      "idleAcceptanceGapMs": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "fillBlocksAcceptanceGapMs": [
+        166.0,
+        424.0,
+        459.0
+      ],
+      "fillBlocksSpacingMs": [
+        1025.0,
+        1837.0,
+        1864.0
+      ],
+      "allAcceptanceGapMs": [
+        123.5,
+        424.0,
+        459.0
+      ],
+      "matchedBlockRange": [
+        32735,
+        32770
+      ],
+      "matched": 36,
+      "additionalTransactions": 0,
+      "divergent": 0,
+      "byLevel": [
+        {
+          "want": 10,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 176908,
+          "deliveryPercent": 70.91,
+          "takers": 353,
+          "final": 273,
+          "takerMs": [
+            4026.6,
+            8377.8,
+            8794.4
+          ]
+        },
+        {
+          "want": 11,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 166037,
+          "deliveryPercent": 66.55,
+          "takers": 341,
+          "final": 264,
+          "takerMs": [
+            4042.2,
+            8334.3,
+            8853.8
+          ]
+        },
+        {
+          "want": 12,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 158420,
+          "deliveryPercent": 63.49,
+          "takers": 311,
+          "final": 228,
+          "takerMs": [
+            3374.2,
+            7952.5,
+            8992.5
+          ]
+        },
+        {
+          "want": 13,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 153781,
+          "deliveryPercent": 61.64,
+          "takers": 297,
+          "final": 212,
+          "takerMs": [
+            3484.8,
+            8388,
+            8989.1
+          ]
+        }
+      ]
+    },
+    "work": {
+      "label": "pullPriorityWork",
+      "peers": 500,
+      "identities": 500,
+      "accounts": 500,
+      "webcrypto": 500,
+      "links": 1015,
+      "crossNodeLinks": 24,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "duration": 20,
+      "rate": 100,
+      "scheduled": 2000,
+      "published": 815,
+      "duringWindow": 772,
+      "received": 148340,
+      "expected": 998000,
+      "coveragePercent": 14.86,
+      "deliveryMs": [
+        4976.2,
+        8304.8,
+        9999.2
+      ],
+      "betweenNodesMs": [
+        5704.1,
+        8550,
+        9999.2
+      ],
+      "takerMs": [
+        4355.2,
+        7889.8,
+        9767.6
+      ],
+      "submissions": 341,
+      "final": 217,
+      "failures": {
+        "No submission by the selected taker": 474,
+        "transaction expired": 98,
+        "transaction timed out": 11,
+        "error sending request": 7,
+        "signer late": 1128,
+        "too late": 57,
+        "expired or wrong network": 4,
+        "insufficient resource balance": 4
+      },
+      "submitToFinalMs": [
+        4223.09,
+        8665.7,
+        9419.51
+      ],
+      "lastFinalSeconds": 30.315,
+      "throughLastFinalPerSec": 7.16,
+      "confirmedWithin20s": 96,
+      "rtc": {
+        "sent": 161670,
+        "bytes": 109461016,
+        "live": 0,
+        "repaired": 0,
+        "short": 350985,
+        "full": 231710,
+        "wants": 237157,
+        "bodies": 162453,
+        "miningStarts": 815,
+        "workChecks": 163268,
+        "ranked": 149156,
+        "unranked": 0,
+        "adBatches": 80527,
+        "mixedBatches": 74574,
+        "priorityInversions": 0,
+        "aheadOfNewer": 45215,
+        "crossCheck": 154674,
+        "priceInversions": 0,
+        "relayOnly": 70218,
+        "firstTip": 55212,
+        "bothNearAndFar": 55931
+      },
+      "drops": {
+        "stale": 14065,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 0,
+        "backpressure": 0
+      },
+      "duplicates": 0,
+      "wrongOffer": 0,
+      "cores": {
+        "chrome": 15.669,
+        "driver": 0.229,
+        "psinodes": 0.11
+      },
+      "idleAcceptanceGapMs": [
+        1.0,
+        2.0,
+        2.0
+      ],
+      "fillBlocksAcceptanceGapMs": [
+        366.0,
+        975.0,
+        1422.0
+      ],
+      "fillBlocksSpacingMs": [
+        961.0,
+        2580.0,
+        2996.0
+      ],
+      "allAcceptanceGapMs": [
+        279.5,
+        975.0,
+        1422.0
+      ],
+      "matchedBlockRange": [
+        32844,
+        32877
+      ],
+      "matched": 34,
+      "additionalTransactions": 0,
+      "divergent": 0,
+      "byLevel": [
+        {
+          "want": 10,
+          "scheduled": 500,
+          "issued": 206,
+          "received": 39346,
+          "deliveryPercent": 15.77,
+          "takers": 90,
+          "final": 56,
+          "takerMs": [
+            4672.5,
+            7829.2,
+            8748.4
+          ]
+        },
+        {
+          "want": 11,
+          "scheduled": 500,
+          "issued": 204,
+          "received": 37909,
+          "deliveryPercent": 15.19,
+          "takers": 87,
+          "final": 52,
+          "takerMs": [
+            4551.9,
+            7919.5,
+            8831.9
+          ]
+        },
+        {
+          "want": 12,
+          "scheduled": 500,
+          "issued": 200,
+          "received": 34763,
+          "deliveryPercent": 13.93,
+          "takers": 77,
+          "final": 54,
+          "takerMs": [
+            3961.9,
+            7883.1,
+            8990.2
+          ]
+        },
+        {
+          "want": 13,
+          "scheduled": 500,
+          "issued": 205,
+          "received": 36322,
+          "deliveryPercent": 14.56,
+          "takers": 87,
+          "final": 55,
+          "takerMs": [
+            4559.4,
+            8306.0,
+            9767.6
+          ]
+        }
+      ]
+    }
+  },
+  "workCodec206": [
+    {
+      "workBits": 0,
+      "signMs": {
+        "n": 48,
+        "mean": 0.33541667461395264,
+        "median": 0.30000007152557373,
+        "p95": 0.5
+      },
+      "msPerVerifyByRound": {
+        "n": 9,
+        "mean": 0.06597222194627479,
+        "median": 0.06666666517655055,
+        "p95": 0.06875000149011612
+      }
+    },
+    {
+      "workBits": 3,
+      "signMs": {
+        "n": 48,
+        "mean": 19.381249996523064,
+        "median": 9.5,
+        "p95": 72.40000009536743
+      },
+      "msPerVerifyByRound": {
+        "n": 9,
+        "mean": 1.8810185191256028,
+        "median": 1.883333335320155,
+        "p95": 1.8958333333333333
+      }
+    }
+  ],
+  "workCodec840": [
+    {
+      "workBits": 0,
+      "signMs": {
+        "n": 48,
+        "mean": 0.3729166661699613,
+        "median": 0.3999999761581421,
+        "p95": 0.5
+      },
+      "msPerVerifyByRound": {
+        "n": 9,
+        "mean": 0.06828703703703703,
+        "median": 0.06874999900658925,
+        "p95": 0.07291666666666667
+      }
+    },
+    {
+      "workBits": 3,
+      "signMs": {
+        "n": 48,
+        "mean": 20.941666667660076,
+        "median": 15.600000023841858,
+        "p95": 52.89999997615814
+      },
+      "msPerVerifyByRound": {
+        "n": 9,
+        "mean": 1.8935185185185182,
+        "median": 1.8916666681567829,
+        "p95": 1.929166667163372
+      }
+    }
+  ]
+}
