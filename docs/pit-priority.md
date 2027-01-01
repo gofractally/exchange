@@ -1,6 +1,6 @@
 # Pit relay priority and the cost of proof of work
 
-This report covers the earlier single-offer build. See [the batched release](pit-batches.md) for the current work policy and measurements.
+This report covers the earlier single-offer build. See [the earlier batched release](pit-batches.md) or [the current admission policy and measurements](pit-admission.md).
 
 **The relays put better prices first. The test machine did not sustain 100 finalized trades per second.** The review build uses signed, rate-limited messages. A separate three-bit mining experiment exposed a substantial cost at every receiver.
 

@@ -70,6 +70,32 @@ pub mod tables {
             (self.end, self.maker, self.family)
         }
     }
+    // Rolling activity for the parent, shared across all its trading seats.
+    // A completed exchange contributes at most one bit per UTC day.
+    #[table(name = "ActivityTable", index = 2)]
+    #[derive(
+        Clone,
+        Debug,
+        psio::PsszPack,
+        psio::PsszUnpack,
+        psio::PsszView,
+        psio::ToPsszSchema,
+        psio::JsonText,
+        psio::Serde,
+    )]
+    pub struct Activity {
+        #[primary_key]
+        pub account: AccountNumber,
+        pub last: u32,
+        pub days: u32,
+    }
+    impl Activity {
+        pub fn recent(&self, day: u32) -> u32 {
+            self.days
+                .checked_shl(day.saturating_sub(self.last))
+                .unwrap_or(0)
+        }
+    }
 }
 #[psibase::service(name = "pit", tables = "tables")]
 #[allow(unused_variables)]
@@ -185,6 +211,21 @@ pub mod service {
         owned(child);
         move_funds(child, get_sender(), token, amount);
     }
+    fn record_fill(account: AccountNumber, day: u32) {
+        let table = ActivityTable::new();
+        let row = table.get_index_pk().get(&account);
+        if row.as_ref().is_some_and(|a| a.last == day) {
+            return;
+        }
+        let days = 1 | row.map_or(0, |a| a.recent(day));
+        table
+            .put(&Activity {
+                account,
+                last: day,
+                days,
+            })
+            .unwrap();
+    }
     #[action]
     fn fill(child: AccountNumber, offer: Offer, amount: u64, payment: u64, signature: Vec<u8>) {
         owned(child);
@@ -286,6 +327,8 @@ pub mod service {
                 && d.checked_add(amount) == Some(balance(child, offer.sell)),
             "both exact credits required",
         );
+        record_fill(offer.maker.base(), now / 86400);
+        record_fill(child.base(), now / 86400);
     }
     #[action]
     fn canAuthUserSys(user: AccountNumber) {
@@ -328,46 +371,40 @@ pub mod service {
         user: Option<AccountNumber>,
     ) -> Option<HttpReply> {
         let _ = (socket, user);
-        // Resolve work against our own committed history. Publishers use a
-        // common recent height to amortize header reads across the room.
-        if let Some(raw) = request.path().strip_prefix("/work-start/") {
-            let requested = raw.parse::<u32>().ok()?;
+        // Read only the named trading seat. Bind its current key, sequence
+        // and parent activity in a single fixed-width response.
+        if let Some(name) = request.path().strip_prefix("/trader/") {
+            let child = AccountNumber::from_exact(name).ok()?;
+            if !child.is_subaccount() {
+                return None;
+            }
+            let seat = SeatTable::new().get_index_pk().get(&child)?;
+            let accounts = accounts::Wrapper::call();
+            if accounts.decider(child) != get_service()
+                || accounts.decider(child.base()) == accounts::SERVICE
+                || accounts.getAccount(child)?.authSequence != seat.auth
+            {
+                return None;
+            }
+            let (mode, key) = if seat.key.is_empty() {
+                (3u8, [0u8; 91])
+            } else {
+                (4u8, <[u8; 91]>::try_from(seat.key).ok()?)
+            };
             let status = kv_get::<StatusRow, _>(
                 &KvHandle::new(DbId::Native, &[], KvMode::Read),
                 &status_key(),
             )
             .ok()??;
-            let head = status.head?;
-            let last = head.header.commitNum.min(head.header.blockNum);
-            let block = if requested == 0 {
-                if last < 32 {
-                    last
-                } else {
-                    last - last % 32
-                }
-            } else {
-                requested
-            };
-            if block == 0 || block > last || last - block > 600 {
-                return None;
-            }
-            let (id, made) = if head.header.blockNum == block {
-                (head.blockId, head.header.time.ticks())
-            } else {
-                let row = psibase::services::db::Wrapper::call().blockHeader(block)?;
-                let header: BlockHeader = psio::from_pssz(&row.header).ok()?;
-                if header.blockNum != block {
-                    return None;
-                }
-                (row.id, header.time.ticks())
-            };
-            if head.header.time.ticks().saturating_sub(made) > 600 {
-                return None;
-            }
+            let day = status.current.time.ticks() / 86400;
+            let active = ActivityTable::new()
+                .get_index_pk()
+                .get(&child.base())
+                .map_or(0, |a| a.recent(day).count_ones() as u8);
             return Some(HttpReply {
                 status: 200,
                 contentType: "application/octet-stream".into(),
-                body: psio::to_pssz(&(status.chainId, block, id, made)),
+                body: psio::to_pssz(&(child, seat.auth, active, mode, key)),
                 headers: vec![HttpHeader::new("Cache-Control", "no-store")],
             });
         }

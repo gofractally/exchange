@@ -82,7 +82,7 @@ export async function checkTrade(seller, buyer) {
     await z('start').click()
     await a('rows').filter({ hasText: '1.73' }).waitFor(within)
     await a('rows').filter({ hasText: '1.72' }).waitFor(within)
-    assert.match(await z('work').innerText(), /Proof of work/)
+    assert.match(await z('admission').innerText(), /Maker signatures/)
     assert.equal(await z('qty2').isDisabled(), true)
     assert.match(
       await a('progress').innerText(),
@@ -90,7 +90,7 @@ export async function checkTrade(seller, buyer) {
     )
     await z('cancel').click()
     // Stop leaves the first signed price in the room until it expires.
-    await buyer.waitForTimeout(1200)
+    await buyer.waitForTimeout(1100)
     await z('levels').locator('button').click()
     await z('limit').fill('175')
     await z('start').click()

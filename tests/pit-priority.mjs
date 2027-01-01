@@ -38,10 +38,11 @@ function offer({
   until = 115,
   taker = 0,
   family = 3,
+  maker = 257,
 } = {}) {
   const price = fixed([
     ...chain,
-    ...u64(257),
+    ...u64(maker),
     ...u64(1),
     ...u64(taker),
     ...u64(family),
@@ -142,7 +143,7 @@ const batchSource = await readFile(
   new URL('../psibase-pit/ui/batch.ts', import.meta.url),
   'utf8',
 )
-const { packets, batchPriority, workStarts, orderPolicy } = await import(
+const { packets, batchPriority, orderPolicy } = await import(
   'data:text/javascript;base64,' +
     Buffer.from(stripTypeScriptTypes(batchSource)).toString('base64')
 )
@@ -218,56 +219,169 @@ test('ranking considers the closest level first, releases mixed and duplicate gr
   assert.equal(behind(100000), 0n)
   behind.release()
 })
-test('work starts check the local finalized header, coalesce reads, and cap unknown references', async () => {
-  let now = 1000000
-  const header = (n = 320, at = 995) => {
-    const id = chain.slice()
-    new DataView(id.buffer).setUint32(0, n)
-    return fixed([72, ...chain, ...le(n), ...id, ...le(at)])
+
+test('order policy selects app admission without Chat work', () => {
+  const p = orderPolicy()
+  assert.equal(p.work, undefined)
+  assert.equal(p.every, 1000)
+  assert.equal(p.minRemainingMs, 3000)
+  assert.equal(p.maxBytes, 960)
+})
+
+const asUrl = (ts) =>
+  'data:text/javascript;base64,' +
+  Buffer.from(stripTypeScriptTypes(ts)).toString('base64')
+const admissionSource = await readFile(
+  new URL('../psibase-pit/ui/admission.ts', import.meta.url),
+  'utf8',
+)
+const { orderAdmission, interval } = await import(
+  asUrl(
+    admissionSource
+      .replace("'./priority'", "'" + asUrl(source) + "'")
+      .replace("'./batch'", "'" + asUrl(batchSource) + "'"),
+  )
+)
+const ok = { available: () => true }
+const profile = (key, { mode = 4, maker = 257, auth = 1, active = 0 } = {}) =>
+  fixed([109, ...u64(maker), ...u64(auth), active, mode, ...key])
+const pairKey = await crypto.subtle.generateKey(
+  { name: 'ECDSA', namedCurve: 'P-256' },
+  false,
+  ['sign', 'verify'],
+)
+const pub = new Uint8Array(
+  await crypto.subtle.exportKey('spki', pairKey.publicKey),
+)
+async function signed(fields) {
+  const data = offer(fields)
+  const payload = new Uint8Array([
+    ...new TextEncoder().encode('psibase/pit/offer/v1\0'),
+    ...data.slice(-173, -64),
+  ])
+  for (;;) {
+    const proof = new Uint8Array(
+      await crypto.subtle.sign(
+        { name: 'ECDSA', hash: 'SHA-256' },
+        pairKey.privateKey,
+        payload,
+      ),
+    )
+    if (proof[32] < 127) {
+      data.set(proof, data.length - 64)
+      return data
+    }
   }
-  let count = 0
-  const start = workStarts(
+}
+test('every level must carry an authentic current maker signature, with the same parent quota across children', async () => {
+  let reads = 0
+  const verify = orderAdmission(
     chain,
-    async (n) => {
-      count++
-      return header(n || 320)
+    18,
+    19,
+    () => 100,
+    assert.fail,
+    async (name) => {
+      reads++
+      assert.match(name, /^bob[+][12]$/)
+      return profile(pub, { maker: name === 'bob+1' ? 257 : 258, active: 1 })
+    },
+  )
+  const levels = await Promise.all(
+    [1, 2, 3, 4].map((family) => signed({ family, want: family + 10 })),
+  )
+  const body = batch(...levels)
+  const result = {
+    identity: '256',
+    every: 3000,
+    issuedAt: 100000,
+    expires: 115000,
+  }
+  assert.deepEqual(await verify(body, ok), result)
+  for (const i of [0, 1, 2, 3]) {
+    const bad = body.slice()
+    const record = packets(bad)[i]
+    record[record.length - 9] ^= 1
+    assert.equal(await verify(bad, ok), undefined)
+  }
+  assert.equal(await verify(batch(levels[1], levels[1]), ok), undefined)
+  const tampered = body.slice()
+  packets(tampered)[1][packets(tampered)[1].length - 80] ^= 1
+  assert.equal(await verify(tampered, ok), undefined)
+  assert.equal(reads, 1)
+  assert.deepEqual(
+    await verify(batch(await signed({ maker: 258 })), ok),
+    result,
+  )
+  assert.equal(reads, 2)
+})
+test('reject before key lookup when ineligible, then refresh cached status and honor revocation', async () => {
+  let now = 100000,
+    reads = 0,
+    auth = 1
+  const check = orderAdmission(
+    chain,
+    18,
+    19,
+    () => Math.floor(now / 1000),
+    assert.fail,
+    async () => {
+      reads++
+      return profile(pub, { auth })
     },
     () => now,
   )
-  const policy = orderPolicy(start)
-  assert.deepEqual(policy.adaptive, { max: 4, target: 25 })
-  assert.equal(policy.work, 1)
-  assert.equal(policy.every, 1000)
-  assert.equal(policy.minRemainingMs, 3000)
-  assert.equal(policy.maxBytes, 960)
-  const [a, b] = await Promise.all([start(), start()])
-  assert.equal(a, b)
-  assert.equal(a.block, 320)
-  assert.equal(await start(320), a)
-  assert.equal(await start(321), undefined)
-  assert.equal(count, 1)
-  for (let i = 1; i <= 8; i++) await start(320 + i * 32)
-  assert.equal(count, 5)
-  now += 21000
-  await start()
-  assert.equal(count, 6)
-  const foreign = header()
-  foreign[16] ^= 1
-  const badID = header()
-  badID[39] ^= 1
-  for (const bad of [
-    header(288),
-    header(320, 1),
-    header(320, 1300),
-    foreign,
-    badID,
-    header().slice(1),
-  ]) {
-    const resolve = workStarts(
-      chain,
-      async () => bad,
-      () => now,
-    )
-    assert.equal(await resolve(320), undefined)
-  }
+  const data = batch(await signed())
+  assert.equal(await check(data, { available: () => false }), undefined)
+  for (const item of [
+    offer({ issued: 102 }),
+    offer({ until: 103 }),
+    offer({ sell: 200 }),
+    offer({ taker: 7 }),
+    offer({ maker: 256 }),
+    offer({ name: 'bad/name' }),
+  ])
+    assert.equal(await check(batch(item), ok), undefined)
+  assert.equal(reads, 0)
+  assert.equal((await check(data, ok)).every, 10000)
+  auth = 2
+  now += 10001
+  assert.equal(await check(data, ok), undefined)
+  assert.equal(reads, 2)
+  assert.deepEqual(
+    [0, 1, 2, 3, 32].map(interval),
+    [10000, 3000, 3000, 1000, 1000],
+  )
+})
+test('Vault-only seats validate each exact inner packet and reject a device proof', async () => {
+  const rows = [offer({ proof: 68 }), offer({ proof: 68, family: 4 })]
+  const seen = []
+  const check = orderAdmission(
+    chain,
+    18,
+    19,
+    () => 100,
+    async (name, bytes) => {
+      assert.equal(name, 'bob')
+      seen.push(bytes)
+    },
+    async () => profile(new Uint8Array(91), { mode: 3, active: 8 }),
+  )
+  assert.equal((await check(batch(...rows), ok)).every, 1000)
+  assert.deepEqual(
+    seen,
+    rows.map((r) => r.slice(15)),
+  )
+  assert.equal(await check(batch(await signed()), ok), undefined)
+  const denied = orderAdmission(
+    chain,
+    18,
+    19,
+    () => 100,
+    async () => {
+      throw Error('Vault refused')
+    },
+    async () => profile(new Uint8Array(91), { mode: 3 }),
+  )
+  await assert.rejects(denied(batch(...rows), ok), /Vault refused/)
 })

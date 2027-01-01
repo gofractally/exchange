@@ -1,5 +1,7 @@
 # Pit offer batches and adaptive Chat work
 
+This is the earlier proof-of-work release. See [application admission](pit-admission.md) for the current signed-order path and measurements.
+
 **One work proof now carries up to four independently fillable levels.** The development setup did not sustain 100 finalized trades per second. We scheduled 25 four-level publications per second for 20 seconds. The fastest short-quote run with work enabled published all 2,000 levels. Only 648 fills reached finality in that run.
 
 [Run data and failures](pit-batches.json) · [Chat policy](https://github.com/gofractally/chat/blob/621ef380d52e528375e6d828bcc930a9aa54da4f/side-channels/PUBLIC.md#local-proof-of-work) · [Using Pit](pit-psibase.md) · [Previous single-offer tests](pit-priority.md)

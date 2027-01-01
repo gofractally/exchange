@@ -2,7 +2,7 @@
 
 ChatRoomLink 0.5 and Pit use bounded neighbor assignments for public topics. Managed rooms keep their existing membership rules. Neither XIntro nor XPeers knows how to interpret an order. See [the three-node benchmark](pit-webrtc.json) and [the network diagrams](pit-network.html).
 
-See the [current WebRTC transport report](pit-batches.md) for 500 real peers, and the [verification and settlement measurements](pit-webcrypto.md) for the remaining-lifetime policy, CPU breakdown and trade delivery under load.
+See the [current WebRTC transport report](pit-admission.md) for 500 real peers, and the [verification and settlement measurements](pit-webcrypto.md) for the remaining-lifetime policy, CPU breakdown and trade delivery under load.
 
 ## What grows with the network
 
@@ -14,8 +14,8 @@ A bounded graph needs connectivity, alternate paths and repair. Eight links per 
 
 1. **Discover a topic.** A node holds its own local sockets. It gossips the first eight bridge endpoints for each active topic across its existing XPeers links. Changes to other local positions do not require a new advertisement. Each advertisement expires. Sequence numbers suppress duplicates and the eight-hop limit bounds propagation. There are no roster pages.
 2. **Assign edges.** Locally, a binary tree plus a second set of deterministic edges bounds the number of neighbors. Sites form a ring with additional links across larger gaps. Each browser receives only its own ID and changes to at most eight direct neighbors. The last local slot fills a vacancy. This avoids reshuffling an entire room after one departure. The UI reports open links, since a browser cannot know the exact population.
-3. **Verify the author.** A live line carries its original public session key. The receiver derives a short routing ID from the key and verifies the scope-bound signature under the full key. It can accept an author it has never connected to. This public identity has no spending authority. Pit checks the maker's own authorization separately. The managed-room host still consults its supplied membership source.
-4. **Advertise and request.** Chat batches 64-bit ID prefixes over each public data channel. The receiver requests each missing line from one supplier, remembering alternate neighbors. A reply includes its full ID, originating public key and signed line. Setup and repair can advertise up to 32 recent full IDs. The host rechecks signatures, limits and deadlines. Queues send newer eligible lines first and stop at WebRTC's high-water mark. A recovering edge resumes from a low-buffer event. Repair remains best effort.
+3. **Verify the author.** In Pit the maker signs each order. Each relay checks every order against a current seat profile and applies a quota to the verified parent account. The random routing ID has no trading authority. Ordinary signed Chat rooms retain their outer public key and scope-bound signature. The managed-room host still consults its membership source.
+4. **Advertise and request.** Chat batches 64-bit ID prefixes over each public data channel. The receiver requests each missing line from one supplier, remembering alternate neighbors. A Pit reply includes its full ID and the application payload. The signed Chat format also includes the original public key. Setup and repair can advertise up to 32 recent full IDs. The host rechecks signatures, limits and deadlines. Queues send newer eligible lines first and stop at WebRTC's high-water mark. A recovering edge resumes from a low-buffer event. Repair remains best effort.
 
 ## What is still proposed
 

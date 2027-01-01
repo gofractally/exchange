@@ -1,0 +1,677 @@
+{
+  "chat": "a9fa231979be1cb99691dc48da4fd777e81ded63",
+  "previousChat": "621ef380d52e528375e6d828bcc930a9aa54da4f",
+  "pitArchiveSha256": "33ad25f2220931719cb026ae96ab08feafb70ac40ad2ce6854a51889dc7500f1",
+  "units": "Timing triples are median, p95, max in ms. Coverage includes all scheduled levels. One public message carries 4 P-256 signed offers. Signatures count actual WebCrypto verify calls. The host has no Chat signing or work module. Profile reads count HTTP requests to the local nodes after harness coalescing. See pit-admission.md.",
+  "runs": {
+    "smoke": {
+      "label": "pullAdmitSmoke",
+      "peers": 60,
+      "identities": 60,
+      "accounts": 60,
+      "application": 60,
+      "links": 129,
+      "crossNodeLinks": 18,
+      "sites": [
+        6,
+        6,
+        48
+      ],
+      "duration": 2,
+      "rate": 100,
+      "scheduled": 200,
+      "published": 200,
+      "duringWindow": 200,
+      "received": 11800,
+      "expected": 11800,
+      "coveragePercent": 100.0,
+      "deliveryMs": [
+        607.8,
+        1077.6,
+        1444
+      ],
+      "betweenNodesMs": [
+        616.5,
+        1076.4,
+        1349.2
+      ],
+      "takerMs": [
+        619.4,
+        1053,
+        1302.3
+      ],
+      "takers": 200,
+      "fillAttempts": 200,
+      "final": 200,
+      "failures": {},
+      "submitToFinalMs": [
+        1763.63,
+        2304.88,
+        2433.72
+      ],
+      "lastFinalSeconds": 4.074,
+      "throughLastFinalPerSec": 49.09,
+      "confirmedWithinWindow": 1,
+      "rtc": {
+        "sent": 5896,
+        "signatures": 12000,
+        "checks": 3000,
+        "admitted": 3000,
+        "invalid": 0,
+        "newcomer": 1932,
+        "recent": 1068,
+        "regular": 0,
+        "bytes": 2905124,
+        "live": 0,
+        "repaired": 0,
+        "short": 6645,
+        "full": 4576,
+        "wants": 2950,
+        "bodies": 2950,
+        "ranked": 3000,
+        "unranked": 0
+      },
+      "drops": {
+        "stale": 0,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 0,
+        "backpressure": 0
+      },
+      "duplicates": 0,
+      "wrongOffer": 0,
+      "cores": {
+        "chrome": 0.801,
+        "driver": 0.337,
+        "psinodes": 0.674
+      },
+      "idleAcceptanceGapMs": [
+        2.0,
+        3.0,
+        3.0
+      ],
+      "fillBlocksAcceptanceGapMs": [
+        86.0,
+        163.0,
+        163.0
+      ],
+      "fillBlocksSpacingMs": [
+        1095.5,
+        1148.0,
+        1148.0
+      ],
+      "allAcceptanceGapMs": [
+        2.0,
+        163.0,
+        163.0
+      ],
+      "matchedBlockRange": [
+        36099,
+        36117
+      ],
+      "matched": 19,
+      "additionalTransactions": 0,
+      "divergent": 0,
+      "offerSeconds": 15,
+      "signLeadMs": 1000,
+      "groups": 2,
+      "chromeInstances": 1,
+      "pow": false,
+      "chatSignatures": false,
+      "profileReads": 150,
+      "batches": 50,
+      "batchSize": 4,
+      "liveSamplingGaps": 0,
+      "peakBlockFills": 95,
+      "pullReplies": 2950,
+      "peerStartsMs": [
+        1.32,
+        2.22,
+        3.52
+      ],
+      "completeLevels": 200,
+      "byLevel": [
+        {
+          "want": 10,
+          "scheduled": 50,
+          "issued": 50,
+          "received": 2950,
+          "deliveryPercent": 100.0,
+          "takers": 50,
+          "final": 50
+        },
+        {
+          "want": 11,
+          "scheduled": 50,
+          "issued": 50,
+          "received": 2950,
+          "deliveryPercent": 100.0,
+          "takers": 50,
+          "final": 50
+        },
+        {
+          "want": 12,
+          "scheduled": 50,
+          "issued": 50,
+          "received": 2950,
+          "deliveryPercent": 100.0,
+          "takers": 50,
+          "final": 50
+        },
+        {
+          "want": 13,
+          "scheduled": 50,
+          "issued": 50,
+          "received": 2950,
+          "deliveryPercent": 100.0,
+          "takers": 50,
+          "final": 50
+        }
+      ]
+    },
+    "main": {
+      "label": "pullAdmitMain",
+      "peers": 500,
+      "identities": 500,
+      "accounts": 500,
+      "application": 500,
+      "links": 1015,
+      "crossNodeLinks": 24,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "duration": 20,
+      "rate": 100,
+      "scheduled": 2000,
+      "published": 2000,
+      "duringWindow": 2000,
+      "received": 998000,
+      "expected": 998000,
+      "coveragePercent": 100.0,
+      "deliveryMs": [
+        1158.1,
+        1813.5,
+        2732.9
+      ],
+      "betweenNodesMs": [
+        1504.1,
+        1969.7,
+        2732.9
+      ],
+      "takerMs": [
+        1124.2,
+        1857.8,
+        2396.1
+      ],
+      "takers": 2000,
+      "fillAttempts": 2000,
+      "final": 1326,
+      "failures": {
+        "insufficient resource balance": 103,
+        "transaction expired": 570,
+        "transaction timed out": 1
+      },
+      "submitToFinalMs": [
+        4646.12,
+        7000.27,
+        7901.21
+      ],
+      "lastFinalSeconds": 23.823,
+      "throughLastFinalPerSec": 55.66,
+      "confirmedWithinWindow": 744,
+      "rtc": {
+        "sent": 290532,
+        "signatures": 1000000,
+        "checks": 250000,
+        "admitted": 250000,
+        "invalid": 0,
+        "newcomer": 97550,
+        "recent": 152450,
+        "regular": 0,
+        "bytes": 234288640,
+        "live": 0,
+        "repaired": 0,
+        "short": 495802,
+        "full": 197164,
+        "wants": 249500,
+        "bodies": 249500,
+        "ranked": 250000,
+        "unranked": 0
+      },
+      "drops": {
+        "stale": 0,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 0,
+        "backpressure": 0
+      },
+      "duplicates": 0,
+      "wrongOffer": 0,
+      "cores": {
+        "chrome": 9.278,
+        "driver": 0.632,
+        "psinodes": 0.727
+      },
+      "idleAcceptanceGapMs": [
+        2.0,
+        3.0,
+        3.0
+      ],
+      "fillBlocksAcceptanceGapMs": [
+        147.0,
+        487.0,
+        554.0
+      ],
+      "fillBlocksSpacingMs": [
+        1073.0,
+        1636.0,
+        2070.0
+      ],
+      "allAcceptanceGapMs": [
+        26.0,
+        487.0,
+        554.0
+      ],
+      "matchedBlockRange": [
+        36148,
+        36184
+      ],
+      "matched": 37,
+      "additionalTransactions": 0,
+      "divergent": 0,
+      "offerSeconds": 15,
+      "signLeadMs": 1000,
+      "groups": 13,
+      "chromeInstances": 7,
+      "pow": false,
+      "chatSignatures": false,
+      "profileReads": 1500,
+      "batches": 500,
+      "batchSize": 4,
+      "liveSamplingGaps": 0,
+      "peakBlockFills": 338,
+      "pullReplies": 249500,
+      "peerStartsMs": [
+        3.78,
+        31.18,
+        108.38
+      ],
+      "completeLevels": 2000,
+      "byLevel": [
+        {
+          "want": 10,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 249500,
+          "deliveryPercent": 100.0,
+          "takers": 500,
+          "final": 333
+        },
+        {
+          "want": 11,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 249500,
+          "deliveryPercent": 100.0,
+          "takers": 500,
+          "final": 333
+        },
+        {
+          "want": 12,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 249500,
+          "deliveryPercent": 100.0,
+          "takers": 500,
+          "final": 331
+        },
+        {
+          "want": 13,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 249500,
+          "deliveryPercent": 100.0,
+          "takers": 500,
+          "final": 329
+        }
+      ]
+    },
+    "repeat": {
+      "label": "pullAdmitRepeat",
+      "peers": 500,
+      "identities": 500,
+      "accounts": 500,
+      "application": 500,
+      "links": 1015,
+      "crossNodeLinks": 24,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "duration": 20,
+      "rate": 100,
+      "scheduled": 2000,
+      "published": 2000,
+      "duringWindow": 2000,
+      "received": 998000,
+      "expected": 998000,
+      "coveragePercent": 100.0,
+      "deliveryMs": [
+        1344.1,
+        2978,
+        5601.4
+      ],
+      "betweenNodesMs": [
+        1895.3,
+        3771.6,
+        5561.7
+      ],
+      "takerMs": [
+        1312,
+        2871,
+        5338.5
+      ],
+      "takers": 2000,
+      "fillAttempts": 2000,
+      "final": 800,
+      "failures": {
+        "transaction expired": 1200
+      },
+      "submitToFinalMs": [
+        4808.29,
+        7190.45,
+        7792.66
+      ],
+      "lastFinalSeconds": 24.218,
+      "throughLastFinalPerSec": 33.03,
+      "confirmedWithinWindow": 191,
+      "rtc": {
+        "sent": 291854,
+        "signatures": 1000000,
+        "checks": 250000,
+        "admitted": 250000,
+        "invalid": 0,
+        "newcomer": 0,
+        "recent": 250000,
+        "regular": 0,
+        "bytes": 234332508,
+        "live": 0,
+        "repaired": 0,
+        "short": 497917,
+        "full": 196171,
+        "wants": 249500,
+        "bodies": 249500,
+        "ranked": 250000,
+        "unranked": 0
+      },
+      "drops": {
+        "stale": 0,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 0,
+        "backpressure": 0
+      },
+      "duplicates": 0,
+      "wrongOffer": 0,
+      "cores": {
+        "chrome": 9.254,
+        "driver": 0.583,
+        "psinodes": 0.433
+      },
+      "idleAcceptanceGapMs": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "fillBlocksAcceptanceGapMs": [
+        49.0,
+        442.0,
+        446.0
+      ],
+      "fillBlocksSpacingMs": [
+        1016.0,
+        1784.0,
+        1807.0
+      ],
+      "allAcceptanceGapMs": [
+        11.0,
+        442.0,
+        446.0
+      ],
+      "matchedBlockRange": [
+        36268,
+        36304
+      ],
+      "matched": 37,
+      "additionalTransactions": 0,
+      "divergent": 0,
+      "offerSeconds": 15,
+      "signLeadMs": 1000,
+      "groups": 13,
+      "chromeInstances": 7,
+      "pow": false,
+      "chatSignatures": false,
+      "profileReads": 1507,
+      "batches": 500,
+      "batchSize": 4,
+      "liveSamplingGaps": 1,
+      "peakBlockFills": 309,
+      "pullReplies": 249500,
+      "peerStartsMs": [
+        24.7,
+        104.6,
+        164.9
+      ],
+      "completeLevels": 2000,
+      "byLevel": [
+        {
+          "want": 10,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 249500,
+          "deliveryPercent": 100.0,
+          "takers": 500,
+          "final": 198
+        },
+        {
+          "want": 11,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 249500,
+          "deliveryPercent": 100.0,
+          "takers": 500,
+          "final": 200
+        },
+        {
+          "want": 12,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 249500,
+          "deliveryPercent": 100.0,
+          "takers": 500,
+          "final": 202
+        },
+        {
+          "want": 13,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 249500,
+          "deliveryPercent": 100.0,
+          "takers": 500,
+          "final": 200
+        }
+      ]
+    },
+    "compact": {
+      "label": "pullAdmitCompact",
+      "peers": 500,
+      "identities": 500,
+      "accounts": 500,
+      "application": 500,
+      "links": 1015,
+      "crossNodeLinks": 24,
+      "sites": [
+        50,
+        50,
+        400
+      ],
+      "duration": 20,
+      "rate": 100,
+      "scheduled": 2000,
+      "published": 2000,
+      "duringWindow": 2000,
+      "received": 998000,
+      "expected": 998000,
+      "coveragePercent": 100.0,
+      "deliveryMs": [
+        1158.5,
+        2701.4,
+        7651.8
+      ],
+      "betweenNodesMs": [
+        1624.4,
+        3985.1,
+        7651.8
+      ],
+      "takerMs": [
+        1123.3,
+        2466.5,
+        7346.9
+      ],
+      "takers": 2000,
+      "fillAttempts": 2000,
+      "final": 545,
+      "failures": {
+        "transaction expired": 1454,
+        "transaction timed out": 1
+      },
+      "submitToFinalMs": [
+        5546.65,
+        7111.8,
+        8145.34
+      ],
+      "lastFinalSeconds": 25.689,
+      "throughLastFinalPerSec": 21.22,
+      "confirmedWithinWindow": 200,
+      "rtc": {
+        "sent": 300047,
+        "signatures": 1000000,
+        "checks": 250059,
+        "admitted": 250000,
+        "invalid": 59,
+        "newcomer": 0,
+        "recent": 250000,
+        "regular": 0,
+        "bytes": 235071672,
+        "live": 0,
+        "repaired": 0,
+        "short": 501578,
+        "full": 217881,
+        "wants": 249559,
+        "bodies": 249559,
+        "ranked": 250000,
+        "unranked": 0
+      },
+      "drops": {
+        "stale": 0,
+        "busy": 0,
+        "evicted": 0,
+        "queue": 0,
+        "backpressure": 0
+      },
+      "duplicates": 0,
+      "wrongOffer": 0,
+      "cores": {
+        "chrome": 8.966,
+        "driver": 0.524,
+        "psinodes": 0.481
+      },
+      "idleAcceptanceGapMs": [
+        2.0,
+        4.0,
+        4.0
+      ],
+      "fillBlocksAcceptanceGapMs": [
+        11.0,
+        267.0,
+        330.0
+      ],
+      "fillBlocksSpacingMs": [
+        1005.0,
+        1640.0,
+        2016.0
+      ],
+      "allAcceptanceGapMs": [
+        5.0,
+        267.0,
+        330.0
+      ],
+      "matchedBlockRange": [
+        36350,
+        36386
+      ],
+      "matched": 37,
+      "additionalTransactions": 0,
+      "divergent": 0,
+      "offerSeconds": 15,
+      "signLeadMs": 1000,
+      "groups": 10,
+      "chromeInstances": 5,
+      "pow": false,
+      "chatSignatures": false,
+      "profileReads": 1518,
+      "batches": 500,
+      "batchSize": 4,
+      "liveSamplingGaps": 5,
+      "peakBlockFills": 205,
+      "pullReplies": 249559,
+      "peerStartsMs": [
+        2.4,
+        17.7,
+        61.4
+      ],
+      "completeLevels": 2000,
+      "byLevel": [
+        {
+          "want": 10,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 249500,
+          "deliveryPercent": 100.0,
+          "takers": 500,
+          "final": 138
+        },
+        {
+          "want": 11,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 249500,
+          "deliveryPercent": 100.0,
+          "takers": 500,
+          "final": 129
+        },
+        {
+          "want": 12,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 249500,
+          "deliveryPercent": 100.0,
+          "takers": 500,
+          "final": 143
+        },
+        {
+          "want": 13,
+          "scheduled": 500,
+          "issued": 500,
+          "received": 249500,
+          "deliveryPercent": 100.0,
+          "takers": 500,
+          "final": 135
+        }
+      ]
+    }
+  }
+}
