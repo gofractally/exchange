@@ -85,10 +85,10 @@ export function publicRoom({
     subscription
   let members = new Map(),
     iceServers = [],
-    draining = false,
-    dirty = false
-  const processed = new Map(),
-    links = new Map()
+    draining = false
+  const pendingLines = []
+  let evicted = 0
+  const links = new Map()
   const routes = carrier(refresh)
   const adjacent = () => [...members.keys()].filter((n) => n !== me)
   function refresh() {
@@ -181,27 +181,28 @@ export function publicRoom({
       void link(id, s)
     }
   }
-  // Serialize the app's validation calls and skip duplicate repair traffic.
-  async function drain() {
-    dirty = true
-    if (draining || !stream) return
+  // The host already deduplicates accepted lines. Queue only their IDs.
+  // Resolving a line at delivery avoids cloning all retained bodies per change.
+  async function drain(id) {
+    if (!id || !stream) return
+    if (
+      pendingLines.length >=
+      Math.min(policy.keep, policy.minRemainingMs ? 32 : policy.keep)
+    ) {
+      pendingLines.shift()
+      evicted++
+    }
+    pendingLines.push(id)
+    if (draining) return
     draining = true
     try {
-      while (alive && dirty) {
-        dirty = false
-        const { events } = await stream.snapshot()
-        const retained = new Set(events.map((e) => e.id))
-        for (const id of processed.keys())
-          if (!retained.has(id)) processed.delete(id)
-        for (const e of events) {
-          if (!alive) return
-          if (e.author === me || processed.has(e.id)) continue
-          processed.set(e.id, true)
-          try {
-            await receive(e.bytes, e.author)
-          } catch {
-            /* Never grant a failed payload admission. */
-          }
+      while (alive && stream && pendingLines.length) {
+        const e = stream.read(pendingLines.shift())
+        if (!e || e.author === me) continue
+        try {
+          await receive(e.bytes, e.author, e.expires)
+        } catch {
+          /* A refused app payload must not stop subsequent delivery. */
         }
       }
     } catch (e) {
@@ -219,7 +220,7 @@ export function publicRoom({
     host?.close()
     stream = undefined
     host = undefined
-    processed.clear()
+    pendingLines.length = 0
     refresh()
   }
   function connect() {
@@ -314,8 +315,8 @@ export function publicRoom({
       if (!alive || source !== subscription) return newHost.close()
       host = newHost
       stream = next
-      stream.subscribe((reason) => {
-        if (reason === 'changed' && alive) void drain()
+      stream.subscribe((reason, id) => {
+        if (reason === 'changed' && alive && stream === next) void drain(id)
       })
     }
     if (!alive) return
@@ -339,6 +340,8 @@ export function publicRoom({
   void start()
   return {
     ready: () => alive && joined && !!stream,
+    verifier: () => identity?.backend,
+    drops: () => ({ ...stream?.drops(), evicted }),
     connections: () => routes.connected(),
     async publish(bytes, life) {
       if (!alive || !joined || !stream) throw Error('Waiting for the Chat room')

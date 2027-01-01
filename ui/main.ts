@@ -80,6 +80,7 @@ type Offer = {
 type Entry = {
   author: string
   packet: Uint8Array
+  deadline: number
   o: Offer
   bid: boolean
   quantity: bigint
@@ -186,7 +187,8 @@ async function boot() {
       },
       policy: {
         revision: 1,
-        ttl: 15,
+        ttl: 60,
+        minRemainingMs: 3000,
         keep: 512,
         maxBytes: 320,
         every: 1000,
@@ -194,7 +196,8 @@ async function boot() {
       },
       codec: {
         open: async (join: any) => bytes(await call('room_open', { join })),
-        signal: async (signal: any) => bytes(await call('room_signal', { signal })),
+        signal: async (signal: any) =>
+          bytes(await call('room_signal', { signal })),
         read: (data: Uint8Array) => call('room_event', { data }),
       },
       ice: async () => {
@@ -223,10 +226,7 @@ async function boot() {
               ? 'Waiting for a neighbor. Other traders can join automatically.'
               : count === 0
                 ? 'Found other traders. Connecting over WebRTC…'
-                : 'Live · ' +
-                  count +
-                  ' WebRTC link' +
-                  (count === 1 ? '' : 's'),
+                : 'Live · ' + count + ' WebRTC link' + (count === 1 ? '' : 's'),
         )
       },
       report(e: unknown) {
@@ -234,15 +234,16 @@ async function boot() {
         txt('count', 'Offline')
         txt('floor', 'Room unavailable. ' + error(e))
       },
-      async receive(data: Uint8Array) {
-        if (gone || generation !== run) return
+      async receive(data: Uint8Array, source: string, deadline: number) {
+        if (gone || generation !== run || Date.now() >= deadline) return
         const { author, packet } = await call('read_offer', { data })
         if (
           author !== user &&
+          Date.now() < deadline &&
           run === generation &&
           /^[a-z][a-z0-9-]{0,23}$/.test(author)
         )
-          await receive(author, bytes(packet), run)
+          await receive(author, bytes(packet), run, deadline, source)
       },
     })
   }
@@ -363,7 +364,8 @@ async function boot() {
     }
   }
   function renderBook() {
-    for (const [id, e] of book) if (e.o.until <= clock()) book.delete(id)
+    for (const [id, e] of book)
+      if (e.o.until <= clock() + 3 || Date.now() >= e.deadline) book.delete(id)
     const list = [...book.values()]
       .filter((e) => e.bid === bids)
       .sort((a, b) => {
@@ -417,25 +419,34 @@ async function boot() {
     }
     txt('volume', sum + ' units')
   }
-  async function receive(author: string, packet: Uint8Array, run: number) {
-    const o: Offer = await call('inspect', { author, packet })
+  async function receive(
+    author: string,
+    packet: Uint8Array,
+    run: number,
+    deadline: number,
+    source: string,
+  ) {
+    const o: Offer = await call('preview', { author, packet })
     const bid = o.sell === quote && o.buy === base
     if (
       gone ||
       run !== generation ||
+      Date.now() >= deadline ||
       (!bid && (o.sell !== base || o.buy !== quote)) ||
-      o.until <= clock() ||
+      o.until <= clock() + 3 ||
       o.issued > clock() + 1 ||
       String(o.taker) !== '0'
     )
       return
-    const key = [o.maker, o.family, o.end].join('/')
+    // A provisional claim from another session cannot overwrite a real quote.
+    const key = [source, o.maker, o.family, o.end].join('/')
     const old = book.get(key)
     if ((old && old.o.issued >= o.issued) || (!old && book.size >= 200)) return
     book.set(key, {
       o,
       author,
       packet,
+      deadline,
       bid,
       quantity: BigInt(bid ? o.want : o.give),
       total: BigInt(bid ? o.give : o.want),
@@ -505,7 +516,8 @@ async function boot() {
             }),
           )
           if (plan !== p || gone) return
-          if (clock() >= until) throw Error('Signing took too long. Try again.')
+          if (clock() + 3 >= until)
+            throw Error('Signing took too long. Try again.')
           const data = bytes(await call('public_offer', { packet }))
           if (plan !== p || gone || !channel?.ready()) return
           const n = await channel.publish(
@@ -526,7 +538,8 @@ async function boot() {
             v.bid !== p.buy &&
             v.quantity === p.quantity &&
             (p.buy ? v.total <= p.total : v.total >= p.total) &&
-            v.o.until >= clock() + 4,
+            Date.now() < v.deadline &&
+            v.o.until > clock() + 3,
         )
         matches.sort(([, a], [, b]) =>
           a.total === b.total
@@ -535,33 +548,39 @@ async function boot() {
         )
         if (!matches.length) return
         const [key, v] = matches[0]
-        const d = await desk(
-          v.author + '+' + (BigInt(v.o.maker) & 255n),
-          v.o.family,
-          v.o.end,
-        )
-        if (plan !== p || gone) return
-        sync(d)
-        if (
-          d.used ||
-          d.mode < 3 ||
-          d.auth !== String(v.o.auth) ||
-          d.now + 3 >= v.o.until
-        ) {
-          book.delete(key)
+        let id
+        try {
+          id = await call('fill', {
+            child: current!.child,
+            author: v.author,
+            packet: v.packet,
+            amount: v.o.give,
+            payment: v.o.want,
+            beforeSubmit: (verified: Offer) => {
+              if (
+                gone ||
+                plan !== p ||
+                book.get(key) !== v ||
+                clock() >= p.end ||
+                Date.now() >= v.deadline ||
+                clock() + 3 >= verified.until
+              )
+                return false
+              submitting = true
+              plan = undefined
+              update()
+              notice('Submitting both transfers through Home…')
+              return true
+            },
+          })
+        } catch (e) {
+          if (submitting) throw e
+          if (book.get(key) === v) book.delete(key)
+          if (plan === p)
+            notice('Skipped an unverifiable quote. Still looking…')
           return
         }
-        submitting = true
-        plan = undefined
-        update()
-        notice('Submitting both transfers through Home…')
-        const id = await call('fill', {
-          child: current!.child,
-          author: v.author,
-          packet: v.packet,
-          amount: v.o.give,
-          payment: v.o.want,
-        })
+        if (!submitting) return
         book.delete(key)
         notice(
           'Submitted ' +

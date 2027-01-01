@@ -158,7 +158,12 @@ export function signedCalls(
       return raw(m, { ...args, proof })
     }
     if (m === 'inspect') return inspect(args)
-    if (m === 'fill') await inspect(args)
+    if (m === 'fill') {
+      const { beforeSubmit, ...payload } = args
+      const offer = await inspect(payload)
+      if (beforeSubmit && !beforeSubmit(offer)) return
+      return raw(m, payload)
+    }
     return raw(m, args)
   }
 }

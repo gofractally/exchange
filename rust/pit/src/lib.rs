@@ -213,7 +213,7 @@ pub mod service {
                 && offer.issued <= now
                 && now < offer.until
                 && offer.until <= offer.end
-                && offer.until - offer.issued <= 15
+                && offer.until - offer.issued <= 60
                 && offer.end - now <= 3600,
             "expired or wrong network",
         );

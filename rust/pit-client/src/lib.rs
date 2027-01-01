@@ -61,6 +61,7 @@ interface! {pub trait Api = "pit" {
  fn revoke(child:u64)->String;
  fn withdraw(child:u64,token:u32,amount:u64)->String;
  fn quote(offer:Offer,proof:Vec<u8>)->Vec<u8>;
+ fn preview(author:String,packet:Vec<u8>)->Offer;
  fn inspect(author:String,packet:Vec<u8>)->Signed;
  fn fill(child:u64,author:String,packet:Vec<u8>,amount:u64,payment:u64)->String;
 }}
@@ -87,7 +88,7 @@ fn network(o: &Offer) -> Result<()> {
         || o.minimum > o.give
         || o.want == 0
         || o.issued >= o.until
-        || o.until - o.issued > 15
+        || o.until - o.issued > 60
         || o.until > o.end
         || o.end - o.issued > 3600
     {
@@ -95,20 +96,27 @@ fn network(o: &Offer) -> Result<()> {
     }
     Ok(())
 }
-async fn checked(author: &str, packet: &[u8]) -> Result<Signed> {
-    let who = own()?;
+// Parse untrusted market indications without a key lookup or Vault call.
+// Only checked() may supply a signed packet to the transaction builder.
+fn parse_quote(author: &str, packet: &[u8]) -> Result<Signed> {
     if packet.len() > 256 {
         return Err(Error::new("Oversize quote"));
     }
     let s: Signed = psio::from_pssz(packet).map_err(|_| Error::new("Invalid quote"))?;
     child_name(s.offer.maker, author)?;
     network(&s.offer)?;
+    if to_pssz(&s) != packet || !matches!(s.proof.len(), 64 | 68) {
+        return Err(Error::new("Invalid quote encoding"));
+    }
+    Ok(s)
+}
+async fn checked(author: &str, packet: &[u8]) -> Result<Signed> {
+    let who = own()?;
+    let s = parse_quote(author, packet)?;
     // Device signatures are checked by the view with WebCrypto and independently
     // on chain by verify-r1. No device key is trusted from the packet.
-    if to_pssz(&s) != packet
-        || !(s.proof.len() == 64
-            || (s.proof.len() == 68
-                && statement::verify(author, "pit", CONTEXT, &to_pssz(&s.offer), &s.proof).await?))
+    if (s.proof.len() == 68
+        && !statement::verify(author, "pit", CONTEXT, &to_pssz(&s.offer), &s.proof).await?)
         || own()? != who
     {
         return Err(Error::new("Quote did not verify"));
@@ -288,6 +296,9 @@ impl ApiHandler for Pit {
             return Err(Error::new("Invalid quote proof"));
         };
         Ok(to_pssz(&Signed { offer, proof }))
+    }
+    async fn preview(&self, author: String, packet: Vec<u8>) -> Result<Offer> {
+        Ok(parse_quote(&author, &packet)?.offer)
     }
     async fn inspect(&self, author: String, packet: Vec<u8>) -> Result<Signed> {
         checked(&author, &packet).await
