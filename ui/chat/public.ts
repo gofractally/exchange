@@ -343,11 +343,12 @@ export function publicRoom({
   return {
     ready: () => alive && joined && !!stream,
     verifier: () => identity?.backend,
+    workStatus: () => stream?.workStatus(),
     drops: () => ({ ...stream?.drops(), evicted }),
     connections: () => routes.connected(),
-    async publish(bytes, life) {
+    async publish(bytes, life, current) {
       if (!alive || !joined || !stream) throw Error('Waiting for the Chat room')
-      await stream.publish(bytes, life)
+      await stream.publish(bytes, life, current)
       return routes.connected().length
     },
     close() {

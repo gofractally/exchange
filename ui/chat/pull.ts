@@ -21,7 +21,7 @@ const limit = (map, n) => {
 
 // kind, scope[32], four u8 counts (offers and requests, short then full),
 // one u8 line count, IDs, then (u16le line length, full ID, key, line)*.
-export function pack(scope, offers, wants, replies) {
+export function pack(scope, offers, wants, replies, effort = 1) {
   const lists = [[], [], [], []]
   for (const id of offers) lists[compact(id) ? 0 : 1].push(id)
   for (const id of wants) lists[compact(id) ? 2 : 3].push(id)
@@ -37,7 +37,8 @@ export function pack(scope, offers, wants, replies) {
   const data = view(frame)
   frame[0] = BATCH
   frame.set(scope, 1)
-  frame[37] = n
+  // Anchored v5 uses the three spare bits for a bounded, advisory floor.
+  frame[37] = n | ((effort - 1) << 5)
   let offset = HEADER
   for (const [i, list] of lists.entries()) {
     frame[33 + i] = list.length
@@ -62,14 +63,15 @@ export function pack(scope, offers, wants, replies) {
   }
   return frame
 }
-export function unpack(frame) {
+export function unpack(frame, anchored = false) {
+  const count = anchored ? frame[37] & 31 : frame[37]
   if (
     frame.length < HEADER ||
     frame.length > MAX_PACKET ||
     frame[0] !== BATCH ||
     frame[33] + frame[34] > MAX_IDS ||
     frame[35] + frame[36] > MAX_IDS ||
-    frame[37] > MAX_LINES ||
+    count > MAX_LINES ||
     frame.length === HEADER
   )
     return
@@ -91,7 +93,7 @@ export function unpack(frame) {
       offset += n
     }
   }
-  for (let i = 0; i < frame[37]; i++) {
+  for (let i = 0; i < count; i++) {
     const len = frame[offset] | (frame[offset + 1] << 8)
     offset += 2
     if (
@@ -328,8 +330,12 @@ export function pullStream(s, { now, send, allowed, admit }) {
   function receive(peer, frame) {
     const l = links.get(peer)
     if (!l) return false
-    const packet = unpack(frame)
+    const packet = unpack(frame, !!s.p.work)
     if (!packet) return false
+    if (s.p.work) {
+      l.work = (frame[37] >> 5) + 1
+      l.workUntil = now() + 3000
+    }
     // Preserve the supplier’s advertised order within a fresh inventory.
     for (const id of packet.offers.reverse()) note(peer, l, id)
     for (const id of packet.wants) {
@@ -466,7 +472,13 @@ export function pullStream(s, { now, send, allowed, admit }) {
       const hints = offers.map((e) =>
         exact || known.get(e.hint) === null ? e.id : e.hint,
       )
-      const frame = pack(s.scope, hints, l.wants, replies)
+      const frame = pack(
+        s.scope,
+        hints,
+        l.wants,
+        replies,
+        s.p.work ? s.work.bits() : 1,
+      )
       const sent = send(peer, frame)
       for (const id of l.wants) {
         const m = missing.get(short(id))
@@ -489,7 +501,7 @@ export function pullStream(s, { now, send, allowed, admit }) {
         l.sent.set(hints[i], offers[i].id)
       }
       limit(l.sent, 256)
-      for (let i = 0; i < frame[37]; i++) l.replies.delete(replies[i].id)
+      for (let i = 0; i < (frame[37] & 31); i++) l.replies.delete(replies[i].id)
       if (l.offers.size || l.replies.size) again = true
     }
     if (again) wake()
@@ -510,5 +522,16 @@ export function pullStream(s, { now, send, allowed, admit }) {
     reset()
     known.clear()
   }
-  return { learned, forget, sync, flow, detach, receive, close, reset }
+  const publishBits = () => s.work.publish(links.values())
+  return {
+    publishBits,
+    learned,
+    forget,
+    sync,
+    flow,
+    detach,
+    receive,
+    close,
+    reset,
+  }
 }

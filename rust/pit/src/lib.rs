@@ -328,6 +328,49 @@ pub mod service {
         user: Option<AccountNumber>,
     ) -> Option<HttpReply> {
         let _ = (socket, user);
+        // Resolve work against our own committed history. Publishers use a
+        // common recent height to amortize header reads across the room.
+        if let Some(raw) = request.path().strip_prefix("/work-start/") {
+            let requested = raw.parse::<u32>().ok()?;
+            let status = kv_get::<StatusRow, _>(
+                &KvHandle::new(DbId::Native, &[], KvMode::Read),
+                &status_key(),
+            )
+            .ok()??;
+            let head = status.head?;
+            let last = head.header.commitNum.min(head.header.blockNum);
+            let block = if requested == 0 {
+                if last < 32 {
+                    last
+                } else {
+                    last - last % 32
+                }
+            } else {
+                requested
+            };
+            if block == 0 || block > last || last - block > 600 {
+                return None;
+            }
+            let (id, made) = if head.header.blockNum == block {
+                (head.blockId, head.header.time.ticks())
+            } else {
+                let row = psibase::services::db::Wrapper::call().blockHeader(block)?;
+                let header: BlockHeader = psio::from_pssz(&row.header).ok()?;
+                if header.blockNum != block {
+                    return None;
+                }
+                (row.id, header.time.ticks())
+            };
+            if head.header.time.ticks().saturating_sub(made) > 600 {
+                return None;
+            }
+            return Some(HttpReply {
+                status: 200,
+                contentType: "application/octet-stream".into(),
+                body: psio::to_pssz(&(status.chainId, block, id, made)),
+                headers: vec![HttpHeader::new("Cache-Control", "no-store")],
+            });
+        }
         if let Some(name) = request.path().strip_prefix("/quote-key/") {
             let child = AccountNumber::from_exact(name).ok()?;
             let seat = SeatTable::new().get_index_pk().get(&child)?;

@@ -2,6 +2,7 @@ import loadJudge from './chat/module'
 import { signedCalls } from './device'
 import { clientPlugin, dock, onlyInHome } from '@psibase/common-lib'
 import { bytes, randomID } from './peer'
+import { batchPriority, orderPolicy, workStarts } from './batch'
 import { marketPriority } from './priority'
 import { publicRoom } from './chat/public'
 import { hex } from './chat/codec'
@@ -87,12 +88,13 @@ type Entry = {
   quantity: bigint
   total: bigint
 }
+type Level = { quantity: bigint; total: bigint; family: string }
 type Plan = {
   buy: boolean
   make: boolean
   quantity: bigint
   total: bigint
-  family: string
+  levels: Level[]
   end: number
   next: number
   until: number
@@ -133,6 +135,15 @@ async function boot() {
     submitting = false
   const call = signedCalls(raw, () => current, user, desk)
   const book = new Map<string, Entry>()
+  let paintPending = false
+  function queueBook() {
+    if (paintPending) return
+    paintPending = true
+    setTimeout(() => {
+      paintPending = false
+      if (!gone && !document.hidden) renderBook()
+    }, 150)
+  }
   const clock = () =>
     networkTime + Math.floor((performance.now() - polled) / 1000)
   function sync(d: Awaited<ReturnType<typeof desk>>) {
@@ -177,25 +188,20 @@ async function boot() {
     txt('count', 'Joining…')
     txt('floor', 'Looking for traders in ' + name + '…')
     judge ??= loadJudge()
+    const start = workStarts(current.chain)
     channel = publicRoom({
       module: judge,
       chain: hex(current.chain),
-      priority: marketPriority(current.chain, base, quote, clock),
+      priority: batchPriority(
+        marketPriority(current.chain, base, quote, clock),
+      ),
       ref: {
         room: name,
         protocolOwner: 'pit',
         protocolName: 'orders',
-        major: 1,
+        major: 2,
       },
-      policy: {
-        revision: 1,
-        ttl: 60,
-        minRemainingMs: 3000,
-        keep: 512,
-        maxBytes: 320,
-        every: 1000,
-        perSecond: 100,
-      },
+      policy: orderPolicy(start),
       codec: {
         open: async (join: any) => bytes(await call('room_open', { join })),
         signal: async (signal: any) =>
@@ -238,14 +244,21 @@ async function boot() {
       },
       async receive(data: Uint8Array, source: string, deadline: number) {
         if (gone || generation !== run || Date.now() >= deadline) return
-        const { author, packet } = await call('read_offer', { data })
-        if (
-          author !== user &&
-          Date.now() < deadline &&
-          run === generation &&
-          /^[a-z][a-z0-9-]{0,23}$/.test(author)
-        )
-          await receive(author, bytes(packet), run, deadline, source)
+        const rows = await call('read_batch', { data })
+        if (gone || generation !== run || Date.now() >= deadline) return
+        if (!Array.isArray(rows) || !rows.length || rows.length > 4) return
+        let dirty = false
+        for (const { author, packet, offer } of rows) {
+          if (author !== user && /^[a-z][a-z0-9-]{0,23}$/.test(author))
+            dirty =
+              receive(author, bytes(packet), offer, run, deadline, source) ||
+              dirty
+        }
+        // Consider all levels before choosing a price.
+        if (dirty) {
+          queueBook()
+          tick()
+        }
       },
     })
   }
@@ -262,6 +275,7 @@ async function boot() {
       count = 0
       book.clear()
       txt('count', 'Offline')
+      txt('work', '')
       txt('floor', 'You left the public order channel.')
       renderBook()
     } else joinMarket()
@@ -315,6 +329,57 @@ async function boot() {
       report(e)
     }
   }
+  const extras: number[] = []
+  function orderLevels() {
+    const levels = ['', ...extras.map(String)].map((id) => ({
+      quantity: units('qty' + id),
+      total: units('limit' + id),
+    }))
+    for (let i = 0; i < levels.length; i++) {
+      const a = levels[i]
+      if (
+        levels
+          .slice(0, i)
+          .some((b) => a.total * b.quantity === b.total * a.quantity)
+      )
+        throw Error('Each level needs a different price.')
+    }
+    if (
+      levels.reduce((n, l) => n + (buy ? l.total : l.quantity), 0n) >
+      18446744073709551615n
+    )
+      throw Error('The combined offer exceeds the token quantity limit.')
+    return levels
+  }
+  click('addLevel', () => {
+    if (plan || submitting || extras.length >= 3) return
+    const n = [2, 3, 4].find((k) => !extras.includes(k))!
+    extras.push(n)
+    const row = document.createElement('div')
+    row.className = 'level'
+    for (const kind of ['qty', 'limit']) {
+      const label = document.createElement('label')
+      label.textContent = kind === 'qty' ? 'Quantity' : 'Total'
+      const input = document.createElement('input')
+      input.id = kind + n
+      input.inputMode = 'numeric'
+      input.placeholder = '0'
+      input.oninput = update
+      label.append(input)
+      row.append(label)
+    }
+    const del = button('×', () => {
+      if (plan || submitting) return
+      extras.splice(extras.indexOf(n), 1)
+      row.remove()
+      update()
+    })
+    del.setAttribute('aria-label', 'Remove level ' + n)
+    row.append(del)
+    el('levels').append(row)
+    update()
+    el('qty' + n).focus()
+  })
   function update() {
     txt('market', 'Token #' + base + ' / #' + quote)
     txt('qtyLabel', 'Quantity · #' + base)
@@ -329,10 +394,34 @@ async function boot() {
       ['sells', !bids],
     ] as const)
       el(id).classList.toggle('selected', on)
+    const maker = el('mode').value === 'make'
+    show('ladder', maker)
+    show('addLevel', extras.length < 3)
+    for (const field of document.querySelectorAll<
+      HTMLInputElement | HTMLButtonElement
+    >('#ladder input,#ladder button'))
+      field.disabled = !!plan || submitting
+    let exposure = ''
+    if (maker && extras.length) {
+      try {
+        const sum = orderLevels().reduce(
+          (s, l) => s + (buy ? l.total : l.quantity),
+          0n,
+        )
+        exposure =
+          'All levels can fill independently. Total offered · ' +
+          sum +
+          ' of #' +
+          (buy ? quote : base)
+      } catch (e) {
+        exposure = error(e)
+      }
+    }
+    txt('exposure', exposure)
     txt(
       'terms',
       el('mode').value === 'make'
-        ? 'Refresh a full-fill quote for up to five minutes. Stopping leaves the last signature valid until it expires.'
+        ? 'Refresh up to four independently fillable levels for five minutes. Stopping leaves existing signatures valid until expiry.'
         : 'Wait up to one minute for a full match within your limit. Home may request a transaction signature.',
     )
     for (const id of [
@@ -391,9 +480,11 @@ async function boot() {
             : 'Looking for the public room…'
       box.append(p)
     }
-    const sum = list.reduce((n, v) => n + v.quantity, 0n)
+    // Match against the entire retained book. Draw only the best 200 levels.
+    const visible = list.slice(0, 200)
+    const sum = visible.reduce((n, v) => n + v.quantity, 0n)
     let running = 0n
-    for (const v of list) {
+    for (const v of visible) {
       const row = button('', () => {
         if (plan || submitting) return
         buy = !v.bid
@@ -419,16 +510,16 @@ async function boot() {
       bar.style.height = String((running * 100n) / sum) + '%'
       bars.append(bar)
     }
-    txt('volume', sum + ' units')
+    txt('volume', sum + ' units' + (list.length > 200 ? ' · top 200' : ''))
   }
-  async function receive(
+  function receive(
     author: string,
     packet: Uint8Array,
+    o: Offer,
     run: number,
     deadline: number,
     source: string,
   ) {
-    const o: Offer = await call('preview', { author, packet })
     const bid = o.sell === quote && o.buy === base
     if (
       gone ||
@@ -443,7 +534,7 @@ async function boot() {
     // A provisional claim from another session cannot overwrite a real quote.
     const key = [source, o.maker, o.family, o.end].join('/')
     const old = book.get(key)
-    if ((old && old.o.issued >= o.issued) || (!old && book.size >= 200)) return
+    if ((old && old.o.issued >= o.issued) || (!old && book.size >= 2048)) return
     book.set(key, {
       o,
       author,
@@ -453,8 +544,7 @@ async function boot() {
       quantity: BigInt(bid ? o.want : o.give),
       total: BigInt(bid ? o.give : o.want),
     })
-    renderBook()
-    tick()
+    return true
   }
   function stop() {
     if (submitting) return
@@ -479,59 +569,92 @@ async function boot() {
       if (p.make) {
         if (performance.now() < p.next) return
         p.next = performance.now() + 2500
-        const d = await desk(p.slot, p.family, p.end)
+        const seats = await Promise.all(
+          p.levels.map((l) => desk(p.slot, l.family, p.end)),
+        )
         if (plan !== p) return
+        const d = seats[0]
         sync(d)
-        if (d.used || d.mode < 3 || d.auth !== current?.auth) {
-          stop()
-          notice(
-            d.used
-              ? 'Offer filled on chain.'
-              : 'Trading authority changed. Refresh the account.',
+        if (
+          seats.some(
+            (x) =>
+              x.mode < 3 || x.auth !== current?.auth || x.child !== d.child,
           )
+        ) {
+          stop()
+          notice('Trading authority changed. Refresh the account.')
           return
+        }
+        const before = p.levels.length
+        p.levels = p.levels.filter((_, i) => !seats[i].used)
+        if (!p.levels.length) {
+          stop()
+          notice('All levels filled on chain.')
+          return
+        }
+        if (p.levels.length < before) {
+          notice('Fill confirmed · ' + p.levels.length + ' remaining')
+          p.until = 0
         }
         if (!channel?.ready()) {
           notice('Waiting for the public room…')
           return
         }
         if (d.now + 6 >= p.until && d.now + 4 < p.end) {
-          const give = String(p.buy ? p.total : p.quantity),
-            until = Math.min(d.now + 14, p.end)
-          const packet = bytes(
-            await call('quote', {
-              offer: {
-                chain: d.chain,
-                maker: d.child,
-                auth: d.auth,
-                taker: '0',
-                family: p.family,
-                end: p.end,
-                issued: d.now,
-                until,
-                sell: p.buy ? quote : base,
-                buy: p.buy ? base : quote,
-                give,
-                want: String(p.buy ? p.quantity : p.total),
-                minimum: give,
-              },
-            }),
+          const until = Math.min(d.now + 14, p.end)
+          const packets: Uint8Array[] = []
+          notice(
+            'Signing ' +
+              p.levels.length +
+              ' price level' +
+              (p.levels.length === 1 ? '' : 's') +
+              '…',
           )
-          if (plan !== p || gone) return
+          for (const l of p.levels) {
+            const give = String(p.buy ? l.total : l.quantity)
+            packets.push(
+              bytes(
+                await call('quote', {
+                  offer: {
+                    chain: d.chain,
+                    maker: d.child,
+                    auth: d.auth,
+                    taker: '0',
+                    family: l.family,
+                    end: p.end,
+                    issued: d.now,
+                    until,
+                    sell: p.buy ? quote : base,
+                    buy: p.buy ? base : quote,
+                    give,
+                    want: String(p.buy ? l.quantity : l.total),
+                    minimum: give,
+                  },
+                }),
+              ),
+            )
+            if (plan !== p || gone) return
+          }
+          const data = bytes(await call('offer_batch', { packets }))
+          if (plan !== p || gone || !channel?.ready()) return
           if (clock() + 3 >= until)
             throw Error('Signing took too long. Try again.')
-          const data = bytes(await call('public_offer', { packet }))
-          if (plan !== p || gone || !channel?.ready()) return
+          notice('Preparing proof of work…')
           const n = await channel.publish(
             data,
-            Math.max(1, until - clock()) * 1000,
+            (until - clock()) * 1000,
+            () => plan === p && !gone,
           )
           if (plan !== p || gone) return
           p.until = until
           notice(
             n
-              ? 'Live in the public room. Refreshing until filled or stopped.'
-              : 'Offer ready. New traders will receive it when they join.',
+              ? 'Live · ' +
+                  p.levels.length +
+                  ' level' +
+                  (p.levels.length === 1 ? '' : 's') +
+                  '. Refreshing until filled or stopped.'
+              : 'Offer ready. Waiting for a peer.',
           )
         }
       } else {
@@ -591,6 +714,7 @@ async function boot() {
         )
       }
     } catch (e) {
+      if (plan !== p && !submitting) return
       plan = undefined
       notice(error(e))
     } finally {
@@ -618,7 +742,10 @@ async function boot() {
       slot: child(),
       quantity: units('qty'),
       total: units('limit'),
-      family: randomID(),
+      levels:
+        el('mode').value === 'make'
+          ? orderLevels().map((level) => ({ ...level, family: randomID() }))
+          : [],
       end: clock() + (make ? 300 : 60),
       next: 0,
       until: 0,
@@ -671,6 +798,8 @@ async function boot() {
     txt('lines', 'Opening Chat…')
     el('qty').value = ''
     el('limit').value = ''
+    extras.length = 0
+    el('levels').replaceChildren()
     el('asset').replaceChildren(
       ...[a, b].map((x) => new Option('Token #' + x, String(x))),
     )
@@ -813,6 +942,17 @@ async function boot() {
   joinMarket()
   setInterval(() => {
     if (!gone) {
+      const work = channel?.workStatus()
+      txt(
+        'work',
+        work
+          ? 'Proof of work · ' +
+              work.bits +
+              ' bit' +
+              (work.bits === 1 ? '' : 's') +
+              ' required locally'
+          : '',
+      )
       renderBook()
       tick()
     }

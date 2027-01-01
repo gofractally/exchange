@@ -5,7 +5,7 @@ set -eu
 sc="$(cd "$CHAT_SOURCE/side-channels" && pwd)"
 cd "$(dirname "$0")/.."
 mkdir -p ui/chat
-for module in codec host public webrtc pull; do
+for module in codec host public webrtc pull work; do
   sed "s/\\.mjs'/'/g" "$sc/$module.mjs" >"ui/chat/$module.ts"
 done
 cp "$sc/discovery/rust/roomlink/src/wire.rs" rust/pit-client/src/discovery.rs

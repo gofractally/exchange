@@ -76,6 +76,11 @@
             <option value="take">Take a matching offer</option>
             <option value="make">Publish a firm offer</option>
           </select>
+          <div id="ladder" hidden>
+            <div id="levels"></div>
+            <button id="addLevel" type="button">+ Add price level</button>
+            <p class="hint" id="exposure"></p>
+          </div>
           <p class="hint" id="terms"></p>
           <button class="primary" id="start">Enable trading</button
           ><button id="cancel" hidden>Stop</button>
@@ -102,6 +107,7 @@
             <h2>Public room</h2>
             <button id="leave">Leave room</button>
           </div>
+          <div class="hint" id="work"></div>
           <div id="floor" role="status">Joining the market…</div>
           <p class="hint">
             Pit discovers traders in this market’s Chat room automatically.
