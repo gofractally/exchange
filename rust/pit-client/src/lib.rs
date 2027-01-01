@@ -1,6 +1,12 @@
-mod wire;
-use psibase_client_plugin::message::Messages;
-use wire::{Introduction, Signal, Wire};
+mod discovery;
+
+use discovery::{Poll, Roster};
+#[derive(Clone, Debug, PsszPack, PsszUnpack, ToPsszSchema, JsonText)]
+pub struct PublicOffer {
+    pub author: String,
+    pub packet: Vec<u8>,
+}
+
 mod rooms;
 mod statement;
 use psibase_client_plugin::{
@@ -39,10 +45,13 @@ const CONTEXT: &[u8] = b"pit.offer.v1";
 interface! {pub trait Api = "pit" {
  fn login(user:String,service:String,chain:String);
  fn who()->String;
- fn signal(signal:Signal,proof:Vec<u8>)->Vec<u8>;
- fn signal_payload(signal:Signal)->Vec<u8>;
+ fn join_room(poll:Poll)->Roster;
+ fn public_offer(packet:Vec<u8>)->Vec<u8>;
+ fn read_offer(data:Vec<u8>)->PublicOffer;
+
+
  fn offer_payload(offer:Offer)->Vec<u8>;
- fn introduce(author:String,packet:Vec<u8>)->Introduction;
+
  fn lines(room:String)->Vec<Line>;
  fn post(room:String,text:String)->String;
  fn wallet_balance(token:u32)->String;
@@ -122,48 +131,31 @@ impl ApiHandler for Pit {
     async fn login(&self, _user: String, _service: String, _chain: String) -> Result<()> {
         Ok(())
     }
-    async fn signal_payload(&self, signal: Signal) -> Result<Vec<u8>> {
-        own()?;
-        Ok(to_pssz(&signal))
-    }
     async fn offer_payload(&self, offer: Offer) -> Result<Vec<u8>> {
         own()?;
         network(&offer)?;
         Ok(to_pssz(&offer))
     }
-    async fn signal(&self, signal: Signal, proof: Vec<u8>) -> Result<Vec<u8>> {
-        own()?;
-        let proof = if proof.is_empty() {
-            statement::sign(b"pit.rtc.v1", &to_pssz(&signal)).await?
-        } else if proof.len() == 65 {
-            proof
-        } else {
-            return Err(Error::new("Invalid introduction proof"));
-        };
-        Wire::Introduce(Introduction { signal, proof })
-            .pack()
-            .map_err(|_| Error::new("Signaling packet too large"))
-    }
-    async fn introduce(&self, author: String, packet: Vec<u8>) -> Result<Introduction> {
+    async fn join_room(&self, poll: Poll) -> Result<Roster> {
         let who = own()?;
-        let Wire::Introduce(i) =
-            Wire::open(&packet).map_err(|_| Error::new("Invalid introduction"))?;
-        if i.signal.recipient != who
-            || !(i.proof.len() == 65
-                || (i.proof.len() == 68
-                    && statement::verify(
-                        &author,
-                        "pit",
-                        b"pit.rtc.v1",
-                        &to_pssz(&i.signal),
-                        &i.proof,
-                    )
-                    .await?))
-            || own()? != who
-        {
-            return Err(Error::new("Wrong recipient or invalid signature"));
+        let data = host::query_as("application/x-chat-room-v1", to_pssz(&poll)).await?;
+        if who != own()? || data.len() > 98304 {
+            return Err(Error::new("Room response too large"));
         }
-        Ok(i)
+        psio::from_pssz(&data).map_err(|_| Error::new("Incompatible Chat room host"))
+    }
+    async fn public_offer(&self, packet: Vec<u8>) -> Result<Vec<u8>> {
+        let author = own()?;
+        Ok(to_pssz(&PublicOffer { author, packet }))
+    }
+    async fn read_offer(&self, data: Vec<u8>) -> Result<PublicOffer> {
+        own()?;
+        let o = psio::from_pssz::<PublicOffer>(&data)
+            .map_err(|_| Error::new("Invalid public offer"))?;
+        if o.author.len() > 24 || o.packet.len() > 256 || to_pssz(&o) != data {
+            return Err(Error::new("Invalid public offer size"));
+        }
+        Ok(o)
     }
     async fn who(&self) -> Result<String> {
         own()

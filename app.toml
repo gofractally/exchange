@@ -11,6 +11,7 @@ source = "site"
 entry = "ui/main.ts"
 
 [pages.policy]
+script-src = "'self' 'wasm-unsafe-eval'"
 frame-src = "supervisor.{{root}}"
 
 [dependencies]

@@ -1,0 +1,156 @@
+// Host-side binding. Only a room host keeps the signer, keys and transport.
+export const hex = (a) =>
+  Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('')
+export function bytes(s) {
+  if (typeof s !== 'string' || !/^(?:[a-f0-9]{2})+$/.test(s))
+    throw Error('Invalid hex')
+  return Uint8Array.from(s.match(/../g), (b) => parseInt(b, 16))
+}
+export function join(...a) {
+  const out = new Uint8Array(a.reduce((n, u) => n + u.length, 0))
+  let offset = 0
+  for (const u of a) {
+    out.set(u, offset)
+    offset += u.length
+  }
+  return out
+}
+const int = (n, width) => {
+  const a = new Uint8Array(width)
+  if (BigInt(n) < 0n || BigInt(n) >= 1n << BigInt(8 * width))
+    throw Error('Integer outside field')
+  const v = new DataView(a.buffer)
+  if (width === 8) v.setBigUint64(0, BigInt(n), true)
+  else v['setUint' + width * 8](0, n, true)
+  return a
+}
+export const u64 = (n) => int(n, 8),
+  u32 = (n) => int(n, 4)
+export const rand = (n) => crypto.getRandomValues(new Uint8Array(n))
+export const hash = async (s) =>
+  new Uint8Array(
+    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)),
+  )
+// Only the host resolves a block number to the final block ID and time.
+// No ID, clock, or effort supplied by the peer is a source of authority.
+function anchor(policy, block) {
+  if (!policy.work) return Uint8Array.of(0)
+  const a = policy.start?.(block)
+  if (
+    !a ||
+    (block !== undefined && block !== a.block) ||
+    !Number.isInteger(a.block) ||
+    a.block < 1 ||
+    a.block > 0xffffffff ||
+    !Number.isSafeInteger(a.madeMs) ||
+    a.madeMs < 0 ||
+    !(a.id instanceof Uint8Array) ||
+    a.id.length !== 32
+  )
+    return null
+  return join([policy.work], u32(a.block), a.id, u64(a.madeMs))
+}
+export async function judge(module) {
+  const { exports: vm } = await WebAssembly.instantiate(module, {})
+  function call(...parts) {
+    const frame = join(...parts)
+    if (frame.length > 4096) return null
+    const base = vm.buffer()
+    new Uint8Array(vm.memory.buffer, base, frame.length).set(frame)
+    const n = vm.execute(frame.length)
+    return n ? new Uint8Array(vm.memory.buffer, base, n).slice() : null
+  }
+  const seed = rand(32)
+  const key = hex(call([0], seed))
+  seed.fill(0)
+  return {
+    key,
+    sign(
+      scope,
+      actor,
+      version,
+      stamp,
+      tick,
+      life,
+      parents,
+      body,
+      policy = {},
+      check = () => {},
+    ) {
+      const start = anchor(policy)
+      if (!start) throw Error('No work anchor')
+      const header = join(
+        [1],
+        scope,
+        u64(actor),
+        u32(version),
+        u64(stamp),
+        u32(life),
+        start,
+      )
+      const tail = join(
+        int(tick, 2),
+        rand(16),
+        [parents.length],
+        ...parents.map(bytes),
+        body,
+      )
+      const batch = (first) => call(header, u64(first), tail)
+      if (!policy.work) return batch(0)
+      return (async () => {
+        for (let first = 0; first < 32 * 2 ** policy.work; first += 8) {
+          check()
+          const frame = batch(first)
+          if (!frame || frame.length !== 1) return frame
+          await new Promise((resolve) => setTimeout(resolve, 0))
+        }
+        throw Error('Work budget exhausted')
+      })()
+    },
+    check(scope, actor, member, time, policy, rate, repair, line) {
+      if (!member || !member.key || member.banned) return null
+      if (line.length < 6) return null
+      const block = new DataView(line.buffer, line.byteOffset).getUint32(
+        0,
+        true,
+      )
+      const start = anchor(policy, block)
+      if (!start) return null
+      const flags =
+        1 |
+        (member.admin ? 4 : 0) |
+        (policy.adminsOnly ? 8 : 0) |
+        (repair ? 16 : 0)
+      const a = call(
+        [2],
+        scope,
+        u64(actor),
+        u32(member.version),
+        u64(time),
+        u32(policy.ttl),
+        start,
+        bytes(member.key),
+        u64(rate),
+        u64(policy.every),
+        [flags],
+        u64(member.joined || 0),
+        u64(policy.wait || 0),
+        line,
+      )
+      if (!a) return null
+      const d = new DataView(a.buffer)
+      const parents = Array.from({ length: a[42] }, (_, i) =>
+        hex(a.slice(43 + i * 16, 59 + i * 16)),
+      )
+      return {
+        id: hex(a.slice(0, 16)),
+        rate: Number(d.getBigUint64(16, true)),
+        expires: Number(d.getBigUint64(24, true)),
+        at: Number(d.getBigUint64(32, true)),
+        tick: d.getUint16(40, true),
+        parents,
+        bytes: a.slice(43 + 16 * parents.length),
+      }
+    },
+  }
+}
