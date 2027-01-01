@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pit • Public room routing</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f3ed;color:#142a32;font:16px/1.55 system-ui,sans-serif;margin:0}main{max-width:1120px;margin:auto;padding:35px 24px 80px}header{display:flex;justify-content:space-between;border-bottom:1px solid #b6c1ba;padding:0 0 15px;align-items:center;font:600 12px ui-monospace,monospace;letter-spacing:.09em}h1,h2{font-weight:590;letter-spacing:-.045em;line-height:1.1}h1{font-size:clamp(34px,4.6vw,64px);margin:38px 0 12px}h2{font-size:32px;margin:42px 0 12px}p{margin:10px 0;max-width:84ch}figure{margin:26px 0;border-radius:18px;background:#102738;padding:23px;color:#ecfafb}nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}button{background:#253d4d;color:#c8dbdc;border:none;border-radius:7px;padding:10px 14px;font:600 14px system-ui;cursor:pointer}button[aria-pressed=true]{background:#88e5cb;color:#0c2c32}svg{display:block;width:100%}figcaption{border-top:1px solid #365160;padding-top:15px;min-height:75px;display:grid;grid-template-columns:1fr 2.3fr;gap:20px}figcaption strong{font-size:20px;line-height:1.3}figcaption div,.label{color:#c3d6de;font-size:15px}.label{font:500 12px ui-monospace,monospace;letter-spacing:.07em;margin:20px 0 0}article{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}article section{padding:20px;border-radius:14px;background:#fff}article section b{font:600 13px ui-monospace,monospace;color:#14745e}article section p{font-size:15px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin:20px 0}td,th{padding:12px;text-align:right;border-bottom:1px solid #bdc8c4}td:first-child,th:first-child{text-align:left}th{color:#346356}aside{padding:18px 22px;border-left:4px solid #af6721;background:#fbebd7;margin:24px 0}a{color:#075f56}small{display:block;color:#42565b}code{overflow-wrap:anywhere}.scroll{overflow-x:auto}footer{font-size:13px;margin-top:35px;border-top:1px solid #a2b1b1;padding-top:15px}@media(max-width:700px){main{padding:20px 12px}article,figcaption{grid-template-columns:1fr}figure{padding:14px}svg{min-width:670px}td,th{font-size:13px;padding:9px 5px}header{font-size:10px}figcaption{gap:5px}}@media print{body{background:white}figure,article,table{break-inside:avoid}*{print-color-adjust:exact}}
+</style></head><body><main>
+<header><span>PSIBASE &nbsp; / &nbsp; NETWORK ENGINEERING</span><span>PIT &nbsp; • &nbsp; REVIEW</span></header>
+<h1>How traders find one another</h1>
+<p>Each browser asks its own node for a public room. Participating psinodes announce where the room is active. Rosters travel toward interested branches. After the introduction, signed offers move through the browsers’ WebRTC connections.</p>
+<figure><nav aria-label="Trace a message"></nav>
+<div class="label">ILLUSTRATIVE NETWORK &nbsp; / &nbsp; 500 MEMBERS &nbsp; / &nbsp; 13 PSINODES</div>
+<div class="scroll"><svg viewBox="0 0 1000 428" role="img" aria-label="Thirteen psinodes in a mesh with two sibling branches, alternate routes, and three occupied sites"></svg></div>
+<figcaption aria-live="polite"><strong></strong><div></div></figcaption></figure>
+<article>
+<section><b>01 &nbsp; LOCAL SESSION</b><p>RoomLink stores the app, room, member ID and temporary public key. The 24-second lease uses block time. The browser keeps its session secret.</p></section>
+<section><b>02 &nbsp; ROUTE CACHE</b><p>A relay remembers the next hop, expiry, digest and sequence per room and origin. A shorter path can replace an equal revision. Duplicates stop. The hop limit is eight.</p></section>
+<section><b>03 &nbsp; SIGNAL MAILBOX</b><p>Connection descriptions expire in 12 seconds. A relay can observe or interfere with them. Each app verifies its own signed messages independently.</p></section>
+</article>
+<h2>What actually ran</h2>
+<p>Three psinodes with separate databases on one development Mac. The two P2P links used Unix sockets. The browsers used ordinary HTTPS. No Chat connector, separate Chat listener or Chat certificates were involved.</p>
+<div class="scroll"><svg viewBox="0 0 1000 234" role="img" aria-label="Two Pit browsers connected to their own nodes, through a third node for discovery and directly via WebRTC for offers">
+<g fill="none" stroke-width="3"><path stroke="#0b7968" d="M220 40H780"/><path stroke="#587281" stroke-dasharray="5 4" d="M130 70V150M870 70V150"/><path stroke="#1f5174" d="M225 178H775"/></g>
+<g fill="#153644"><rect x="20" y="12" width="220" height="56" rx="10"/><rect x="760" y="12" width="220" height="56" rx="10"/><rect x="20" y="150" width="220" height="60" rx="10"/><rect x="390" y="150" width="220" height="60" rx="10"/><rect x="760" y="150" width="220" height="60" rx="10"/></g>
+<g text-anchor="middle" font-size="17" font-weight="550" fill="white"><text x="130" y="46">Pit seller</text><text x="870" y="46">Pit buyer</text><text x="130" y="175">pitnet</text><text x="500" y="175">pithub</text><text x="870" y="175">pitwest</text></g>
+<g text-anchor="middle" font-size="14" fill="#b1e5d4"><text x="130" y="195">Producer</text><text x="500" y="195">Transit</text><text x="870" y="195">Follower</text></g>
+<g text-anchor="middle" font-size="15" fill="#214b56"><text x="500" y="29">Signed offers over WebRTC</text><text x="500" y="101">Block flow  →</text><text x="500" y="125">←  RoomLink discovery and signaling  →</text><text x="179" y="112">HTTPS</text><text x="919" y="112">HTTPS</text><text x="316" y="169">P2P</text><text x="686" y="169">P2P</text></g></svg></div><small>These two browsers used independent development accounts. The seller ignored 173 against a floor of 174, then submitted automatically at 175. The follower test binary verifies proofs and forwards signed transaction submissions to the producer over a separate Unix socket. That submission path is independent of Chat. The Pit UI and signed order format stayed unchanged.</small>
+<h2>Cutting the short path</h2>
+<p>Two more full nodes joined the graph. We formed a cycle, removed the direct hub–west edge, reloaded both browsers and settled another trade. Relay A carried the new route. B had no interested members.</p>
+<div class="scroll"><svg viewBox="0 0 1000 266" role="img" aria-label="Five live nodes. Producer, hub, A, west and a branch B from A. The direct hub-west connection was removed.">
+<g fill="none" stroke-width="3"><path d="M320 96 Q574 -51 885 96" stroke-dasharray="5 5" stroke="#a06428"/><path d="M109 119H331 M590 119V207" stroke="#a06428"/><path d="M331 119H887" stroke="#087b68" stroke-width="7"/></g>
+<g fill="#173747"><rect x="26" y="89" width="162" height="60" rx="10"/><rect x="259" y="89" width="148" height="60" rx="10"/><rect x="514" y="89" width="152" height="60" rx="10"/><rect x="797" y="89" width="172" height="60" rx="10"/><rect x="514" y="199" width="152" height="50" rx="10"/></g>
+<g font-size="16" text-anchor="middle" fill="white"><text x="107" y="125">Producer</text><text x="333" y="115">Hub</text><text x="333" y="136">400 sessions</text><text x="590" y="125">A · transit</text><text x="883" y="115">West</text><text x="883" y="136">100 sessions</text><text x="590" y="230">B · empty</text></g>
+<g fill="#26515d" font-size="15" text-anchor="middle"><text x="222" y="109">9.6 KB</text><text x="460" y="109">1.29 MB</text><text x="731" y="109">1.29 MB</text><text x="637" y="180">9.2 KB</text><text x="590" y="16" fill="#84470d">Removed before retest</text></g></svg></div>
+<small>Labels show combined application frame bytes in both directions over the 45-second load phase. A’s empty branch saw 9,240 bytes downstream and sent zero. Byte counts exclude WebSocket and lower-layer overhead. The 400/100 workload used a separate, synthetic app room.</small>
+<h2>Cost of a busy room</h2>
+<p>Three followers carried the test room, with the source of blocks upstream. Each phase covered 45 consecutive block advances. The independent follower logs contain matching IDs at every height.</p>
+<table><thead><tr><th>Hub → A → west</th><th>Quiet</th><th>Loaded</th></tr></thead><tbody>
+<tr><td>Cross-checked block advances</td><td>45 / 45</td><td>45 / 45</td></tr>
+<tr><td>Median acceptance delay</td><td>5 ms</td><td>5 ms</td></tr>
+<tr><td>95th percentile</td><td>11 ms</td><td>11 ms</td></tr>
+<tr><td>Maximum</td><td>20 ms</td><td>35 ms</td></tr>
+<tr><td>Incoming budget drops</td><td>0</td><td>0</td></tr>
+</tbody></table>
+<small>Elapsed time from the first follower logging acceptance to the last on the same host. This excludes the producer’s delay and the upstream hop. Native XPeers stayed enabled throughout. The baseline measures quiet channels, with two actual Pit clients present.</small>
+<p>6,809 real polls reached the local service with zero HTTP errors. The full roster appeared after 5.30 and 6.11 seconds. The synthetic signaling clients sent 580 descriptions of 2,000 bytes each and read 577. The protocol keeps only the latest pending description from a given sender. These counters cannot identify the cause of the three missing reads.</p>
+<h2>What still needs work</h2>
+<aside><b>Heavy producer load remains a release concern.</b> With 400 sessions assigned to the producer on a busy shared machine, the two endpoints saw at most 488 members. There were 36 unsuccessful polls. All 60 observed block advances matched, but the producer failed to sustain the offered polling rate. This early driver could send before a session’s initial join had succeeded. A separate earlier burst recorded three receive-budget drops.</aside><p>On the original three nodes with 400 sessions on west and 100 on the producer, all 32 advances matched in each phase. The hub-to-west log p95 was 9 ms quiet and 8 ms loaded. Both ends saw all 500 members. All 4,801 polls succeeded. Receivers read 307 of 314 synthetic signals. A prior run had a sampling gap and a 3.17-second interval between two accepted blocks. Independent logs showed matching IDs at all 36 heights checked around that run.</p>
+<p>Deploy only as an opt-in review. Before wider use, isolate channel work from block processing, measure whole-node CPU and stalls under repeatable load, and add per-attempt delivery diagnostics. The protocol deliberately permits dropped or superseded signaling.</p><p>These are development runs on one heavily shared machine. Block-following nodes processed complete blocks. Dedicated delta-only synchronization, a WAN deployment and 500 real browser connections still require separate tests. Measure CPU scheduling and queue fairness before enabling this for general public traffic.</p>
+<p>RoomLink is opt-in. It does not authenticate relay claims or conceal signaling from relays. Use cooperating operators for this review. A node without the negotiated service continues ordinary block sync and cannot bridge two room partitions.</p>
+<footer><a href="pit-network.json">Measurements and test transaction IDs</a> &nbsp;·&nbsp; <a href="https://github.com/gofractally/psibase/tree/2710f1669816e92cef5a0da06366b647010384ac/packages/local/XPeers">XPeers protocol</a> &nbsp;·&nbsp; <a href="https://github.com/gofractally/chat/blob/da98c8471d0148767e7261a1e9109e88801f1f47/side-channels/FEDERATION.md">Chat deployment and test guide</a></footer><script>
+const vertices=[[99,212,'A','400'],[261,135,'B'],[261,298,'C'],[410,84,'D'],[408,212,'E'],[408,344,'F'],[579,139,'G'],[579,287,'H'],[742,206,'I'],[905,111,'J','60'],[905,316,'K','40'],[729,51,'L'],[729,368,'M']]
+const edges=[[0,1],[0,2],[1,2],[1,3],[1,4],[2,4],[2,5],[3,6],[4,6],[4,7],[5,7],[6,7],[6,8],[7,8],[8,9],[8,10],[6,11],[7,12],[3,11],[5,12]]
+const modes=[
+['P2P graph','One shared network','Gray links are existing node connections. Sites A, J and K host the public room. B through I, L and M have no local members. Alternate paths join sibling and cousin branches.'],
+['Room gossip','One digest from A','Each eligible neighbor can forward a fresh announcement. Repeated copies stop at nodes that already have an equal or better route. J and K also announce their own rosters.'],
+['Roster pull','Shared path to A','J and K ask for A’s changed roster through I. I fetches pages only once from its next hop. Other branches get no roster on this path. A stable digest needs no page transfer.'],
+['Signaling','A sends to K','One possible five-hop route carries a short-lived connection description to K. The answer follows a learned route back. J and the empty branches have no reason to receive this message.'],
+['WebRTC','Browser overlay','The dotted links illustrate browser connections among the three groups. Chat uses up to eight neighbors per browser. A signed market update no longer needs a psinode hop.']
+]
+const paths=[[],edges.map((e,i)=>i),[0,4,8,12,14,15],[0,4,8,12,15],[]]
+const nav=document.querySelector('nav'),svg=document.querySelector('svg')
+const line=(a,b,col,width,dash='')=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+col+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'" />'
+function show(i){
+ Array.from(nav.children).forEach((button,n)=>button.setAttribute('aria-pressed',i===n))
+ let html=edges.map(([a,b])=>line(vertices[a],vertices[b],'#43596a',2)).join('')
+ const ink=['','#eac17d','#8be2cc','#91caff','#c5acf8'][i]
+ for(const k of paths[i])html+=line(...edges[k].map(j=>vertices[j]),ink,i===1?2.8:4,i===1?'7 4':'')
+ if(i===4)html+='<path d="M99 212 Q455 -61 905 111 Q990 216 905 316 Q455 487 99 212" stroke="'+ink+'" fill="none" stroke-width="4" stroke-dasharray="7 6"/>'
+ for(const [x,y,id,n] of vertices){
+ const r=n?44:23
+ html+='<g transform="translate('+x+' '+y+')" text-anchor="middle"><circle r="'+r+'" fill="'+(n?'#a0eddb':'#213b4d')+'" stroke="'+(n?'#bbfff0':'#849eae')+'" stroke-width="1.5"/><text y="'+(n?-5:6)+'" fill="'+(n?'#0b3534':'#ebfafb')+'" font-size="17" font-weight="600">'+id+'</text>'+(n?'<text y="18" font-size="16" fill="#0b3534">'+n+'</text>':'')+'</g>'
+ }
+ svg.innerHTML=html
+ document.querySelector('figcaption strong').textContent=modes[i][1]
+ document.querySelector('figcaption div').textContent=modes[i][2]
+}
+modes.forEach(([label],i)=>{let b=document.createElement('button');b.textContent=label;b.onclick=()=>show(i);nav.appendChild(b)})
+show(2)
+</script></main></body></html>

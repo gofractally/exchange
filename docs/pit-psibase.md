@@ -38,11 +38,11 @@ psidk deploy "$RELEASE/pit" --account pit -a "$PIT_NODE" --apply --psibase "$PSI
 
 Use a fresh output directory. Deployment requires the `pit` account on the selected development chain. The account must have enough test fuel to publish its folder. If the local CLI still resolves a prior action schema, register the identical server and schema using `psibase deploy pit "$RELEASE/pit/server/pit.wasm" "$RELEASE/pit/server/pit.schema.json" --register-proxy -a "$PIT_NODE" --sign "$PIT_TEST_KEY"` and verify the exposed actions. The Accounts client plugin has its own build and deployment under the Accounts app maintainer. It is outside the Pit package. No Transact, Accounts service or Tokens consensus change is required.
 
-Install [ChatRoomLink](https://github.com/gofractally/chat/tree/632b9488f73e1b2462594e3436dfd36cb69d5423/side-channels) on the serving node. The review kit contains a folder named `roomlink` with an index and a local package. The operator installs it with `psibase install --local --package-source "$REVIEW/roomlink" ChatRoomLink -a "$PIT_NODE"`. It provides volatile room presence and WebRTC signaling only. Version 0.2 adds one operator HTTP route, with no privilege flags. Install it on each serving node and use [Chat’s federation instructions](https://github.com/gofractally/chat/blob/632b9488f73e1b2462594e3436dfd36cb69d5423/side-channels/FEDERATION.md) to connect operators. Pit uses exactly the same browser API for both cases.
+Install [ChatRoomLink](https://github.com/gofractally/chat/tree/da98c8471d0148767e7261a1e9109e88801f1f47/side-channels) on the serving node. The review kit contains a folder named `roomlink` with an index and a local package. The operator installs it with `psibase install --local --package-source "$REVIEW/roomlink" ChatRoomLink -a "$PIT_NODE"`. It provides volatile room presence and WebRTC signaling only. Install 0.3.0 plus [XPeers and XTimer](https://github.com/gofractally/psibase/tree/2710f1669816e92cef5a0da06366b647010384ac/packages/local/XPeers) on every participating node. For setup and removal of the earlier HTTP mapping use [Chat’s federation instructions](https://github.com/gofractally/chat/blob/da98c8471d0148767e7261a1e9109e88801f1f47/side-channels/FEDERATION.md) to connect operators. Pit uses exactly the same browser API for both cases.
 
 The local deployment uses the Accounts plugin from [214b740915](https://github.com/gofractally/psibase/commit/214b7409150e514dff5135980068f4be3cb378e5) and layers its child consent page over the existing compiled Accounts site. Rebuild Accounts from that source for a new deployment. You can also create the child manually, then let Pit configure and fund it.
 
-To sync the vendored Chat modules, use `CHAT_SOURCE=/path/to/chat sh tools/sync-chat.sh` with the Chat review branch at `632b9488f73e1b2462594e3436dfd36cb69d5423`. The SDK bundles the verifier module in the view.
+To sync the vendored Chat modules, use `CHAT_SOURCE=/path/to/chat sh tools/sync-chat.sh` with the Chat review branch at `da98c8471d0148767e7261a1e9109e88801f1f47`. The SDK bundles the verifier module in the view.
 
 ## Integration test
 
@@ -58,26 +58,23 @@ The local browser test with default privacy settings returned transaction `a282e
 
 For the cross-node check use `checkFederatedTrade(sellerPage, buyerPage)`. One page must use `home.pitnet.localhost:9173` and the other `home.pitwest.localhost:9174`. The helper checks distinct contexts, the chain ID and block heights before the limit-order test. Use separate Psibase databases and connect their block peers. The nodes need their own ChatRoomLink installations, XIntro and working HTTPS for Home, Supervisor and browser workers. For fresh local signups provision XSignup and its own test inviter on each serving node. The two browser sessions use the same token IDs, with no manual contact or privacy changes.
 
-For a disposable local test, run the following from the Exchange checkout. Supply socket paths for separate instances with the above host names. The optional third node uses `pithub.localhost`. This helper runs the real Chat connectors over loopback TLS, generates a throwaway CA for that process and removes its files on normal shutdown. It needs Node 22 and OpenSSL 3 or newer. Stop with Ctrl-C before switching topologies.
+For a disposable local test start the three nodes disconnected. Enable P2P and give the middle node the host pithub.localhost. With the local packages already installed, run the following once from the Exchange checkout. It replaces the test channel policies, connects the two P2P edges, checks negotiation and exits. The browsers can join afterward. There is no Chat sidecar or separate certificate provisioning step.
 
 ```sh
-node tests/pit-links.mjs "$CHAT_SOURCE" "$EAST_SOCKET" "$WEST_SOCKET"
-# Or use an intermediary without a trading session or a direct east-west discovery link.
-node tests/pit-links.mjs "$CHAT_SOURCE" "$EAST_SOCKET" "$WEST_SOCKET" "$HUB_SOCKET"
+python3 tests/pit-links.py "$EAST_SOCKET" "$HUB_SOCKET" "$WEST_SOCKET"
 ```
 
 The pinned standalone nonproducing psinoder synced blocks but a transaction sent to that follower expired. To exercise signups and settlement there we used the node library's `run_embedded` and `forward_to_producers` hooks with proof verification enabled. The test-only [build helper](../tests/pit-follower.sh) needs the full source checkout with submodules and the Rust toolchain. It builds outside the checkout. Set `PSIBASE_SOURCE` to that pinned source, `PIT_FOLLOWER_OUT` to a new directory, and run `sh tests/pit-follower.sh`. Start the resulting executable with `TEST_UPSTREAM_SOCKET="$EAST_SOCKET"` and the same package prefix and follower arguments as psinoder. It forwards only signed submissions to `transact.pitnet.localhost` over the producer’s Unix socket. This is a local test fixture. A real nonproducing node needs its own submission path. No forwarding hook is needed for Chat discovery.
 
 ### Results on the isolated test chain
 
-| Topology | Observed result | Test transaction |
-| --- | --- | --- |
-| Two psinodes, one outbound Chat link | A browsing user saw a signed quote before enabling trading, then submitted through the follower | `2e8ca8bed808829edfd0024f2c44a6c133d32d94c707b32db6f06838e51aab3e` |
-| Both nodes dial a third psinode | The seller waited at 174, then accepted the 175 bid | `d7f07389ebb3a1bcf13883b4194a0a771723833d09292f0413610db9ea3ad3b1` |
-| Follower restart, roles reversed | The mesh reconnected and the follower submitted the match | `c5a51cd46a909f45a8be49a478217eb2d9b4ecb5405b6ff35ef9121549f2438e` |
-| Three nodes with the disposable link launcher | Both sides reported the fill | `0d294dc136cba63712b3206b240af6401bdba5a2c8adb35d0a9f4d613f4e9d77` |
+[Routing diagrams and measurements](pit-network.html) and [raw observations](pit-network.json) accompany this build. The release app is unchanged. Syncing the pinned Chat sources produced no browser changes. The transport runs in node-local services. Both Chrome sessions were signed in with independent development credentials. The seller required 174 for 100 units, rejected 173 and submitted at 175. The two-hop test ran again after restarting the intermediate node. The longer path ran after removing the short edge of the cycle.
 
-After disconnecting the Chat links and reloading the pages, each account saw only itself after the 24-second presence window. The nodes kept syncing the same blocks. A different token pair received no quote. Rejoining the original pair recovered it. A rapid reload can temporarily count old sessions until they expire. These were separate processes and domains on one Mac. Internet NAT traversal, a network of independent operators and load at 500 simultaneous browsers remain untested.
+| Path | Test transaction |
+| --- | --- |
+| East → hub → west | `3676febfb427ef71bc75127c03a4cb521f2f3719471ac4de73076fc9c33f5bd3` |
+| Fresh negotiation after restart | `fbe84de64ed5c56a296633c0a0a39330ab3c1705fa0ae65399a6dc0acb8ec254` |
+| East → hub → A → west, empty leaf B attached to A | `59684c69404e29eb39de661e7e57a6a07213d0dc238002c562b105624a9b278c` |
 
 ## Limits of this build
 

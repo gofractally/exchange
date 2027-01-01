@@ -6,7 +6,7 @@ The project includes the matching service, order index and query service. Use a 
 
 ## Pit review build
 
-[Run Pit in Home](docs/pit-psibase.md) with automatic discovery in public Chat rooms, signed WebRTC offers and two atomic Tokens transfers. Install the [ChatRoomLink local package](https://github.com/gofractally/chat/blob/632b9488f73e1b2462594e3436dfd36cb69d5423/side-channels/PUBLIC.md) on each serving node. [Connect the public rooms](https://github.com/gofractally/chat/blob/632b9488f73e1b2462594e3436dfd36cb69d5423/side-channels/FEDERATION.md) to reach people using other domains. The [Pit SDK project](psibase-pit/) has its own service, plugin and UI. It uses development accounts and test tokens. The older `pit/` preview has a separate simulator.
+[Run Pit in Home](docs/pit-psibase.md) with automatic discovery in public Chat rooms, signed WebRTC offers and two atomic Tokens transfers. Install the [ChatRoomLink local package](https://github.com/gofractally/chat/blob/da98c8471d0148767e7261a1e9109e88801f1f47/side-channels/PUBLIC.md) on each serving node. [Connect the public rooms](https://github.com/gofractally/chat/blob/da98c8471d0148767e7261a1e9109e88801f1f47/side-channels/FEDERATION.md) through XPeers to reach people using other domains. [Network diagrams and load measurements](docs/pit-network.html) cover the review setup. The [Pit SDK project](psibase-pit/) has its own service, plugin and UI. It uses development accounts and test tokens. The older `pit/` preview has a separate simulator.
 
 ## Work in PsiDE
 

@@ -1,0 +1,622 @@
+{
+  "environment": "Development Psinet on one shared Mac, native Rust node runtime 63bfd99c43c6d39d95de3b43d87fa74569378be5, XPeers and XTimer from 2710f1669816e92cef5a0da06366b647010384ac. No WAN or delta-only measurements.",
+  "summary_arrays": "median, p95, maximum. lag_ms uses HTTP observations every ~20ms relative to first site. acceptance_log_hub_to_west uses local timestamps from two independent psinode logs. Byte counters are [tx,rx,received over budget] per socket.",
+  "transactions": [
+    "3676febfb427ef71bc75127c03a4cb521f2f3719471ac4de73076fc9c33f5bd3",
+    "fbe84de64ed5c56a296633c0a0a39330ab3c1705fa0ae65399a6dc0acb8ec254",
+    "59684c69404e29eb39de661e7e57a6a07213d0dc238002c562b105624a9b278c"
+  ],
+  "three_node_producer_majority_early_driver": [
+    {
+      "load": false,
+      "seconds": 60,
+      "heights": [
+        15054,
+        15114
+      ],
+      "common_advances": 60,
+      "errors": 0,
+      "example": [],
+      "nodes": {
+        "pitnet": {
+          "lag_ms": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interval_ms": [
+            992.61,
+            1193.21,
+            1419.25
+          ],
+          "channel_tx_rx_drops": {
+            "3": [
+              77938,
+              18032,
+              0
+            ]
+          }
+        },
+        "pithub": {
+          "lag_ms": [
+            23.28,
+            179.83,
+            197.08
+          ],
+          "interval_ms": [
+            995.11,
+            1204.17,
+            1464.11
+          ],
+          "channel_tx_rx_drops": {
+            "2": [
+              37346,
+              17428,
+              0
+            ],
+            "3": [
+              18032,
+              77938,
+              0
+            ]
+          }
+        },
+        "pitwest": {
+          "lag_ms": [
+            25.57,
+            180.14,
+            195.16
+          ],
+          "interval_ms": [
+            997.48,
+            1201.78,
+            1459.6
+          ],
+          "channel_tx_rx_drops": {
+            "2": [
+              17428,
+              37346,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "load": true,
+      "seconds": 60,
+      "heights": [
+        15114,
+        15174
+      ],
+      "common_advances": 60,
+      "errors": 36,
+      "example": [
+        "(503, b'invalid')"
+      ],
+      "nodes": {
+        "pitnet": {
+          "lag_ms": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interval_ms": [
+            995.86,
+            1206.37,
+            1304.47
+          ],
+          "channel_tx_rx_drops": {
+            "3": [
+              149778,
+              451812,
+              0
+            ]
+          },
+          "polls": 1420,
+          "poll_ms": [
+            7.6,
+            154.21,
+            397.26
+          ],
+          "signals_sent": 48,
+          "signals_read": 51,
+          "max_members": 488,
+          "last_ten_min_members": 488,
+          "first_full_s": null
+        },
+        "pithub": {
+          "lag_ms": [
+            22.35,
+            105.83,
+            282.81
+          ],
+          "interval_ms": [
+            997.05,
+            1197.21,
+            1442.53
+          ],
+          "channel_tx_rx_drops": {
+            "2": [
+              137257,
+              451816,
+              0
+            ],
+            "3": [
+              451812,
+              149778,
+              0
+            ]
+          }
+        },
+        "pitwest": {
+          "lag_ms": [
+            25.36,
+            117.76,
+            280.97
+          ],
+          "interval_ms": [
+            999.99,
+            1199.66,
+            1442.35
+          ],
+          "channel_tx_rx_drops": {
+            "2": [
+              451816,
+              137257,
+              0
+            ]
+          },
+          "polls": 1818,
+          "poll_ms": [
+            1.66,
+            2.78,
+            34.43
+          ],
+          "signals_sent": 440,
+          "signals_read": 42,
+          "max_members": 488,
+          "last_ten_min_members": 488,
+          "first_full_s": null
+        }
+      }
+    }
+  ],
+  "five_node_graph_three_followers": [
+    {
+      "load": false,
+      "seconds": 45,
+      "heights": [
+        15222,
+        15267
+      ],
+      "common_advances": 45,
+      "errors": 0,
+      "example": [],
+      "nodes": {
+        "pithub": {
+          "lag_ms": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interval_ms": [
+            1000.89,
+            1138.5,
+            1234.0
+          ],
+          "channel_tx_rx_drops": {
+            "3": [
+              2946,
+              2943,
+              0
+            ],
+            "4": [
+              2943,
+              3097,
+              0
+            ]
+          }
+        },
+        "pita": {
+          "lag_ms": [
+            0.13,
+            20.57,
+            22.11
+          ],
+          "interval_ms": [
+            1000.54,
+            1141.03,
+            1234.24
+          ],
+          "channel_tx_rx_drops": {
+            "2": [
+              3097,
+              2943,
+              0
+            ],
+            "3": [
+              2792,
+              3403,
+              0
+            ],
+            "4": [
+              3565,
+              0,
+              0
+            ]
+          }
+        },
+        "pitwest": {
+          "lag_ms": [
+            0.27,
+            21.02,
+            22.29
+          ],
+          "interval_ms": [
+            1000.77,
+            1141.27,
+            1237.15
+          ],
+          "channel_tx_rx_drops": {
+            "5": [
+              3403,
+              2792,
+              0
+            ]
+          }
+        }
+      },
+      "acceptance_log_hub_to_west": {
+        "matching_accepted_ids": 45,
+        "first": 15223,
+        "last": 15267,
+        "between_followers_ms": [
+          5.0,
+          11.0,
+          20.0
+        ],
+        "last_follower_interval_ms": [
+          1008.0,
+          1148.0,
+          1231.0
+        ]
+      }
+    },
+    {
+      "load": true,
+      "seconds": 45,
+      "heights": [
+        15267,
+        15312
+      ],
+      "common_advances": 45,
+      "errors": 0,
+      "example": [],
+      "nodes": {
+        "pithub": {
+          "lag_ms": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interval_ms": [
+            998.56,
+            1137.63,
+            1302.87
+          ],
+          "channel_tx_rx_drops": {
+            "3": [
+              7395,
+              2170,
+              0
+            ],
+            "4": [
+              651626,
+              633698,
+              0
+            ]
+          },
+          "polls": 5445,
+          "poll_ms": [
+            1.5,
+            2.09,
+            54.26
+          ],
+          "signals_sent": 290,
+          "signals_read": 289,
+          "max_members": 500,
+          "last_ten_min_members": 500,
+          "first_full_s": 5.3
+        },
+        "pita": {
+          "lag_ms": [
+            0.27,
+            17.25,
+            19.78
+          ],
+          "interval_ms": [
+            997.61,
+            1139.92,
+            1320.71
+          ],
+          "channel_tx_rx_drops": {
+            "2": [
+              633698,
+              651626,
+              0
+            ],
+            "3": [
+              651324,
+              635657,
+              0
+            ],
+            "4": [
+              9240,
+              0,
+              0
+            ]
+          }
+        },
+        "pitwest": {
+          "lag_ms": [
+            0.77,
+            22.17,
+            43.73
+          ],
+          "interval_ms": [
+            980.6,
+            1121.63,
+            1320.62
+          ],
+          "channel_tx_rx_drops": {
+            "5": [
+              635657,
+              651324,
+              0
+            ]
+          },
+          "polls": 1364,
+          "poll_ms": [
+            1.65,
+            2.04,
+            42.88
+          ],
+          "signals_sent": 290,
+          "signals_read": 288,
+          "max_members": 500,
+          "last_ten_min_members": 500,
+          "first_full_s": 6.11
+        }
+      },
+      "acceptance_log_hub_to_west": {
+        "matching_accepted_ids": 45,
+        "first": 15268,
+        "last": 15312,
+        "between_followers_ms": [
+          5.0,
+          11.0,
+          35.0
+        ],
+        "last_follower_interval_ms": [
+          984.0,
+          1128.0,
+          1316.0
+        ]
+      }
+    }
+  ],
+  "three_node_west_majority": [
+    {
+      "majority": "pitwest",
+      "load": false,
+      "seconds": 32,
+      "heights": [
+        15428,
+        15460
+      ],
+      "common_advances": 32,
+      "missing_samples": [],
+      "errors": 0,
+      "example": [],
+      "nodes": {
+        "pitnet": {
+          "lag_ms": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interval_ms": [
+            998.93,
+            1065.98,
+            1098.29
+          ],
+          "channel_tx_rx_drops": {
+            "3": [
+              1395,
+              1395,
+              0
+            ]
+          }
+        },
+        "pithub": {
+          "lag_ms": [
+            7.84,
+            165.58,
+            321.83
+          ],
+          "interval_ms": [
+            999.85,
+            1096.21,
+            1340.06
+          ],
+          "channel_tx_rx_drops": {
+            "2": [
+              1395,
+              1395,
+              0
+            ],
+            "3": [
+              1395,
+              1395,
+              0
+            ]
+          }
+        },
+        "pitwest": {
+          "lag_ms": [
+            8.76,
+            168.06,
+            321.62
+          ],
+          "interval_ms": [
+            999.93,
+            1097.65,
+            1339.62
+          ],
+          "channel_tx_rx_drops": {
+            "4": [
+              1395,
+              1395,
+              0
+            ]
+          }
+        }
+      },
+      "acceptance_log_hub_to_west": {
+        "matching_accepted_ids": 32,
+        "first": 15429,
+        "last": 15460,
+        "between_followers_ms": [
+          3.0,
+          9.0,
+          19.0
+        ],
+        "last_follower_interval_ms": [
+          1000.5,
+          1104.0,
+          1334.0
+        ]
+      }
+    },
+    {
+      "majority": "pitwest",
+      "load": true,
+      "seconds": 32,
+      "heights": [
+        15460,
+        15492
+      ],
+      "common_advances": 32,
+      "missing_samples": [],
+      "errors": 0,
+      "example": [],
+      "nodes": {
+        "pitnet": {
+          "lag_ms": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "interval_ms": [
+            998.34,
+            1046.8,
+            1099.71
+          ],
+          "channel_tx_rx_drops": {
+            "3": [
+              344936,
+              369334,
+              0
+            ]
+          },
+          "polls": 942,
+          "poll_ms": [
+            3.03,
+            50.77,
+            267.84
+          ],
+          "signals_sent": 155,
+          "signals_read": 153,
+          "max_members": 500,
+          "last_ten_min_members": 500,
+          "first_full_s": 6.51
+        },
+        "pithub": {
+          "lag_ms": [
+            12.19,
+            23.03,
+            24.4
+          ],
+          "interval_ms": [
+            999.42,
+            1058.49,
+            1119.0
+          ],
+          "channel_tx_rx_drops": {
+            "2": [
+              344483,
+              369485,
+              0
+            ],
+            "3": [
+              369334,
+              344936,
+              0
+            ]
+          }
+        },
+        "pitwest": {
+          "lag_ms": [
+            13.46,
+            29.96,
+            37.98
+          ],
+          "interval_ms": [
+            998.66,
+            1061.83,
+            1123.65
+          ],
+          "channel_tx_rx_drops": {
+            "4": [
+              369485,
+              344483,
+              0
+            ]
+          },
+          "polls": 3859,
+          "poll_ms": [
+            1.99,
+            3.92,
+            52.31
+          ],
+          "signals_sent": 159,
+          "signals_read": 154,
+          "max_members": 500,
+          "last_ten_min_members": 500,
+          "first_full_s": 4.23
+        }
+      },
+      "acceptance_log_hub_to_west": {
+        "matching_accepted_ids": 32,
+        "first": 15461,
+        "last": 15492,
+        "between_followers_ms": [
+          3.0,
+          8.0,
+          17.0
+        ],
+        "last_follower_interval_ms": [
+          998.5,
+          1049.0,
+          1114.0
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "Earlier trial under high producer load recorded three channel drops before a reporting error.",
+    "Early driver attempted to send on first join during overload. Updated load driver waits for a full poll cycle.",
+    "Another reverse-placement HTTP sample had a gap. Its logs were checked separately, 36 matching accepted IDs at heights 15367-15402, maximum last-follower block interval 3170 ms."
+  ]
+}
